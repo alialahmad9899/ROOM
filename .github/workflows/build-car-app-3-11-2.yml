@@ -2,7 +2,7 @@ name: ALI CAR 3.11.2 Cockpit Functional Repair API21 x86
 
 on:
   push:
-    branches: ["ali-car-system/3.11.2-cockpit-functional-repair-2026-11-24"]
+    branches: ["main", "ali-car-system/3.11.2-cockpit-functional-repair-2026-11-24"]
     paths: ["ali-car-system/**","tools/rom/**","tools/maps/**",".github/workflows/build-car-app-3-11-2.yml"]
   workflow_dispatch:
 
