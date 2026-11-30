@@ -21,3 +21,9 @@ See [docs/DEVICE-BASELINE.md](docs/DEVICE-BASELINE.md) for the evidence-backed i
 ## Safety rule
 
 Do not flash a boot, recovery, system, or firmware image until the exact device/SKU, partition layout, boot image format, bootloader state, and a verified recovery path have been confirmed.
+
+## ALI CAR Android application
+
+The active application source baseline is **ALI CAR 3.11.2**. The complete Android project is in [ali-car-system](ali-car-system/), with VS Code setup and build notes in [ali-car-system/README.md](ali-car-system/README.md).
+
+Download the complete repository ZIP from the `main` branch to get the 3.11.2 source tree.
