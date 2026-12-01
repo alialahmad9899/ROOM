@@ -5,11 +5,11 @@ on:
   schedule:
     - cron: "0 4 * * 1"
   push:
-    branches: ["ali-car-system/3.0.0-clean-rebuild"]
+    branches: ["main","ali-car-system/3.11.2-cockpit-functional-repair-2026-11-24"]
     paths:
       - "tools/maps/**"
       - ".github/workflows/build-syria-offline-maps.yml"
-      - ".github/workflows/build-car-app-3.yml"
+      - ".github/workflows/build-car-app-3-11-2.yml"
 
 permissions:
   contents: read

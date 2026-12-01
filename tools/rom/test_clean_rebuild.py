@@ -43,6 +43,7 @@ require("dashboard_speed_gauge" in MAIN and "dashboard_analog_clock" in MAIN
         "music strip with volume controls and equal responsive dashboard dials are installed")
 require(DASH.count("InstrumentDialStyle.drawFace(c,p,cx,cy,r)") == 2,"shared speedometer and analog clock face")
 require("import android.graphics.Path;" in NAV,"navigation dot heading Path import")
+require("import android.graphics.Typeface;" in NAV,"navigation maneuver labels use imported Typeface")
 require("new EmptyOfflineTileProvider(this)" in NAV
         and (SRC/"java/com/ali/carsystem/EmptyOfflineTileProvider.java").is_file(),
         "navigation starts with an empty offline tile provider and avoids osmdroid default approximater worker")
@@ -178,12 +179,12 @@ require("context.getFilesDir()" in (SRC/"java/com/ali/carsystem/OfflineMapsManag
 require("File root = new File(privateFiles, \"offline\")" in (SRC/"java/com/ali/carsystem/OfflineMapsManager.java").read_text(encoding="utf-8")
         and "getExternalFilesDir" not in (SRC/"java/com/ali/carsystem/OfflineMapsManager.java").read_text(encoding="utf-8"),
         "offline map installation always uses writable app-private internal storage")
-require("-sdcard /tmp/ali-car-sdcard.img" in (ROOT/".github/workflows/build-car-app-3.yml").read_text(encoding="utf-8"),
+require("-sdcard /tmp/ali-car-sdcard.img" in (ROOT/".github/workflows/build-car-app-3-11-2.yml").read_text(encoding="utf-8"),
         "API21 emulator is provisioned with writable SD storage for music and map installation")
 
 require((SRC/"java/com/ali/carsystem/OpenMusicInstaller.java").is_file(),
         "legacy music archive cleanup exists")
-require("install_open_music.py" in (ROOT/".github/workflows/build-car-app-3.yml").read_text(encoding="utf-8")
+require("install_open_music.py" in (ROOT/".github/workflows/build-car-app-3-11-2.yml").read_text(encoding="utf-8")
         and "MUSIC_ASSETS_OK" in (ROOT/"tools/rom/install_open_music.py").read_text(encoding="utf-8"),
         "CI verifies that no unrequested historical tracks are bundled")
 

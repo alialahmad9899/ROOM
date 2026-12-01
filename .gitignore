@@ -1,0 +1,18 @@
+# Gradle and Android build output
+.gradle/
+**/.gradle/
+**/build/
+**/local.properties
+*.iml
+.idea/
+
+# Generated local BRouter dependency (build it locally; CI prepares it automatically)
+ali-car-system/app/libs/brouter-1.7.10-ro.jar
+
+# Generated offline map bundle installed by the 3.11.2 build workflow
+ali-car-system/app/src/main/assets/offline/
+
+# Temporary build/package outputs
+offline-map-build/
+offline-map-output/
+output/

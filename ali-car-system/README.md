@@ -45,4 +45,4 @@ For the reproducible API 21 x86 build, use the **ALI CAR 3.11.2** workflow in Gi
 
 ## Scope
 
-This is the 3.11.2 source baseline. The rejected 3.11.3 visual redesign and its additional theme/audio changes are not part of this project tree.
+This directory contains the single active ALI CAR Android source baseline: **version 3.11.2**. Historical release notes and obsolete build workflows are kept out of the active source tree.
