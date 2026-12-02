@@ -6,6 +6,7 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../../domain/market/candle.dart';
 import '../../domain/market/candle_integrity_analyzer.dart';
+import '../../domain/market/candle_integrity_report.dart';
 import '../../domain/market/market_data_source.dart';
 import '../../domain/market/market_feed_event.dart';
 import '../../domain/market/market_interval.dart';
