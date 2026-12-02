@@ -36,6 +36,9 @@ class BinanceMarketDataSource implements MarketDataSource {
     ..connectionTimeout = const Duration(seconds: 12);
 
   WebSocketChannel? _channel;
+  // This long-lived subscription is owned by this adapter and is cancelled
+  // on stop(), reconnect, or disposal (not in the callback that creates it).
+  // ignore: cancel_subscriptions
   StreamSubscription<dynamic>? _socketSubscription;
   Timer? _reconnectTimer;
   Timer? _connectionRotationTimer;
@@ -258,7 +261,7 @@ class BinanceMarketDataSource implements MarketDataSource {
     final request = await _httpClient.getUrl(uri).timeout(
           const Duration(seconds: 12),
         );
-    request.headers.accept.add('application/json');
+    request.headers.set(HttpHeaders.acceptHeader, 'application/json');
 
     final response = await request.close().timeout(
           const Duration(seconds: 15),
