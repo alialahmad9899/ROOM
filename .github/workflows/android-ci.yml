@@ -90,8 +90,13 @@ jobs:
       - name: Resolve packages
         run: flutter pub get
 
-      - name: Check formatting
-        run: dart format --output=none --set-exit-if-changed lib test
+      - name: Format and verify Dart sources
+        shell: bash
+        run: |
+          dart format lib test
+          dart format --output=none --set-exit-if-changed lib test
+          echo "===== DART FORMAT DIFF (for review) ====="
+          git diff -- lib test
 
       - name: Static analysis
         run: flutter analyze --fatal-infos

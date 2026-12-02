@@ -38,6 +38,7 @@ class BinanceMarketDataSource implements MarketDataSource {
   WebSocketChannel? _channel;
   StreamSubscription<dynamic>? _socketSubscription;
   Timer? _reconnectTimer;
+  Timer? _connectionRotationTimer;
 
   bool _started = false;
   bool _backfillRunning = false;
@@ -69,6 +70,8 @@ class BinanceMarketDataSource implements MarketDataSource {
     _started = false;
     _reconnectTimer?.cancel();
     _reconnectTimer = null;
+    _connectionRotationTimer?.cancel();
+    _connectionRotationTimer = null;
 
     final subscription = _socketSubscription;
     _socketSubscription = null;
@@ -119,8 +122,14 @@ class BinanceMarketDataSource implements MarketDataSource {
         return;
       }
 
-      _retryAttempt = 0;
       _emitStatus(MarketConnectionStatus.connected);
+      _connectionRotationTimer?.cancel();
+      _connectionRotationTimer = Timer(
+        const Duration(hours: 23, minutes: 45),
+        () => _scheduleReconnect(
+          'تجديد استباقي لاتصال السوق قبل حد 24 ساعة.',
+        ),
+      );
       _socketSubscription = channel.stream.listen(
         _handleMessage,
         onError: (Object error, StackTrace stackTrace) {
@@ -143,6 +152,7 @@ class BinanceMarketDataSource implements MarketDataSource {
   void _handleMessage(dynamic rawMessage) {
     if (rawMessage is! String) return;
 
+    _retryAttempt = 0;
     try {
       final decoded = jsonDecode(rawMessage);
       if (decoded is! Map<String, dynamic>) return;
@@ -271,6 +281,8 @@ class BinanceMarketDataSource implements MarketDataSource {
     if (!_started || _reconnectTimer != null) return;
 
     _emitStatus(MarketConnectionStatus.reconnecting, detail: detail);
+    _connectionRotationTimer?.cancel();
+    _connectionRotationTimer = null;
 
     final exponent = _retryAttempt > 6 ? 6 : _retryAttempt;
     final unboundedDelaySeconds = 1 << exponent;
