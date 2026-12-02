@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/local/sqlite_candle_store.dart';
 import '../../domain/market/candle.dart';
+import '../../domain/market/candle_integrity_report.dart';
 import '../../domain/market/market_data_source.dart';
 import '../../domain/market/market_feed_event.dart';
 import '../../domain/market/market_interval.dart';
@@ -29,6 +30,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
   final Map<MarketInterval, Candle> _candles = {};
   MarketConnectionStatus _connectionStatus =
       MarketConnectionStatus.disconnected;
+  CandleIntegrityReport? _qualityReport;
   String? _connectionDetail;
   String? _storageError;
 
@@ -79,6 +81,11 @@ class _MarketHomePageState extends State<MarketHomePage> {
       return;
     }
 
+    if (event is MarketDataQualityEvent) {
+      setState(() => _qualityReport = event.report);
+      return;
+    }
+
     if (event is MarketCandleEvent) {
       final candle = event.candle;
       final previous = _candles[candle.interval];
@@ -90,7 +97,6 @@ class _MarketHomePageState extends State<MarketHomePage> {
       if (isNewer) {
         setState(() {
           _candles[candle.interval] = candle;
-          _connectionDetail = null;
         });
       }
       unawaited(_persistCandle(candle));
@@ -160,6 +166,10 @@ class _MarketHomePageState extends State<MarketHomePage> {
                     _buildHeader(),
                     const SizedBox(height: 22),
                     _buildConnectionCard(),
+                    if (_qualityReport != null) ...[
+                      const SizedBox(height: 12),
+                      _buildQualityCard(_qualityReport!),
+                    ],
                     const SizedBox(height: 14),
                     _buildPriceCard(latest),
                     const SizedBox(height: 20),
@@ -314,6 +324,65 @@ class _MarketHomePageState extends State<MarketHomePage> {
                   color: Color(0xFF7F8D9C),
                   fontSize: 10,
                 ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildQualityCard(CandleIntegrityReport report) {
+    final warning = !report.isClean;
+    final color = warning
+        ? const Color(0xFFFFB36C)
+        : const Color(0xFF55D7B7);
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              warning ? Icons.warning_amber_rounded : Icons.verified_rounded,
+              color: color,
+              size: 21,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    report.summary,
+                    style: TextStyle(
+                      color: color,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 12,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    'عدد الشموع المفحوصة: ${report.checkedCandles}',
+                    style: const TextStyle(
+                      color: Color(0xFF9AA7B4),
+                      fontSize: 10,
+                    ),
+                  ),
+                  ...report.issues.take(2).map(
+                    (issue) => Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        issue.detail,
+                        style: const TextStyle(
+                          color: Color(0xFF9AA7B4),
+                          fontSize: 10,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],

@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../../domain/market/candle.dart';
+import '../../domain/market/candle_integrity_analyzer.dart';
 import '../../domain/market/market_data_source.dart';
 import '../../domain/market/market_feed_event.dart';
 import '../../domain/market/market_interval.dart';
@@ -34,10 +35,11 @@ class BinanceMarketDataSource implements MarketDataSource {
   final StreamController<MarketFeedEvent> _events;
   final HttpClient _httpClient = HttpClient()
     ..connectionTimeout = const Duration(seconds: 12);
+  final CandleIntegrityAnalyzer _integrityAnalyzer =
+      const CandleIntegrityAnalyzer();
 
   WebSocketChannel? _channel;
-  // This long-lived subscription is owned by this adapter and is cancelled
-  // on stop(), reconnect, or disposal (not in the callback that creates it).
+  // This subscription is cancelled on stop(), reconnect, or disposal.
   // ignore: cancel_subscriptions
   StreamSubscription<dynamic>? _socketSubscription;
   Timer? _reconnectTimer;
@@ -155,7 +157,6 @@ class BinanceMarketDataSource implements MarketDataSource {
   void _handleMessage(dynamic rawMessage) {
     if (rawMessage is! String) return;
 
-    _retryAttempt = 0;
     try {
       final decoded = jsonDecode(rawMessage);
       if (decoded is! Map<String, dynamic>) return;
@@ -165,6 +166,16 @@ class BinanceMarketDataSource implements MarketDataSource {
         sourceClockOffsetMs: _serverClockOffsetMs,
         sourceId: 'binance_public_ws',
       );
+      final report = _integrityAnalyzer.analyze([candle]);
+
+      // Stale live updates are quarantined. A later REST backfill can recover
+      // the candle without presenting old data as a current market update.
+      if (report.staleLiveEventCount > 0 || report.invalidCount > 0) {
+        _emitQuality(report);
+        return;
+      }
+
+      _retryAttempt = 0;
       _emitCandle(candle);
     } on FormatException {
       // Unsupported or malformed payloads are not promoted to market data.
@@ -229,18 +240,29 @@ class BinanceMarketDataSource implements MarketDataSource {
           }
 
           final receivedAt = DateTime.now().toUtc();
+          final candles = <Candle>[];
+
           for (final row in payload) {
             if (!_started) break;
             if (row is! List) continue;
 
-            final candle = Candle.fromBinanceRestRow(
-              row,
-              symbol: symbol,
-              interval: interval,
-              receivedAt: receivedAt,
-              sourceClockOffsetMs: _serverClockOffsetMs,
-              sourceId: 'binance_public_rest',
+            candles.add(
+              Candle.fromBinanceRestRow(
+                row,
+                symbol: symbol,
+                interval: interval,
+                receivedAt: receivedAt,
+                sourceClockOffsetMs: _serverClockOffsetMs,
+                sourceId: 'binance_public_rest',
+              ),
             );
+          }
+
+          final report = _integrityAnalyzer.analyze(candles);
+          _emitQuality(report);
+
+          for (final candle in candles) {
+            if (!_started) break;
             _emitCandle(candle);
           }
         } catch (error) {
@@ -314,6 +336,12 @@ class BinanceMarketDataSource implements MarketDataSource {
   void _emitCandle(Candle candle) {
     if (!_events.isClosed) {
       _events.add(MarketCandleEvent(candle));
+    }
+  }
+
+  void _emitQuality(CandleIntegrityReport report) {
+    if (!_events.isClosed) {
+      _events.add(MarketDataQualityEvent(report));
     }
   }
 

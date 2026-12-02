@@ -1,4 +1,5 @@
 import 'candle.dart';
+import 'candle_integrity_report.dart';
 
 enum MarketConnectionStatus {
   disconnected,
@@ -22,4 +23,10 @@ class MarketCandleEvent extends MarketFeedEvent {
   const MarketCandleEvent(this.candle);
 
   final Candle candle;
+}
+
+class MarketDataQualityEvent extends MarketFeedEvent {
+  const MarketDataQualityEvent(this.report);
+
+  final CandleIntegrityReport report;
 }
