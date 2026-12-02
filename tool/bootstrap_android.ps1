@@ -34,7 +34,13 @@ try {
                 [Environment]::NewLine + '    $1',
             1
         )
-        Set-Content -Path $manifestPath -Value $manifestContent -Encoding utf8
+        $manifestContent = [regex]::Replace(
+        $manifestContent,
+        'android:label="[^"]+"',
+        'android:label="ORBIT AI"',
+        1
+    )
+    Set-Content -Path $manifestPath -Value $manifestContent -Encoding utf8
     }
 
     Write-Host "Android project files generated and internet permission added."
