@@ -110,12 +110,15 @@ jobs:
         run: flutter build apk --debug
 
       - name: Build personal release APK for TECNO Spark 20C (ARM64 only)
-        run: flutter build apk --release --target-platform android-arm64
+        run: |
+          flutter build apk --release --target-platform android-arm64 \
+            --build-name "0.1.${GITHUB_RUN_NUMBER}" \
+            --build-number "${GITHUB_RUN_NUMBER}"
 
       - name: Upload personal TECNO Spark 20C APK
         uses: actions/upload-artifact@v4
         with:
-          name: orbit-ai-tecno-spark-20c-arm64
+          name: orbit-ai-tecno-spark-20c-arm64-${{ github.run_number }}
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
