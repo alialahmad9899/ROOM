@@ -107,6 +107,40 @@ jobs:
       - name: Build debug APK
         run: flutter build apk --debug
 
+      - name: Install and launch on Android Emulator
+        uses: reactivecircus/android-emulator-runner@v2.38.0
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_2
+          disable-linux-hw-accel: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -euo pipefail
+            adb install -r build/app/outputs/flutter-apk/app-debug.apk
+            adb shell monkey -p com.orbitai.app 1
+
+            app_pid=""
+            for attempt in $(seq 1 15); do
+              app_pid="$(adb shell pidof com.orbitai.app | tr -d '\\r')"
+              if [ -n "$app_pid" ]; then
+                break
+              fi
+              sleep 2
+            done
+
+            if [ -z "$app_pid" ]; then
+              adb logcat -d -s AndroidRuntime:E
+              echo "ORBIT AI did not stay running after launch."
+              exit 1
+            fi
+
+            adb shell run-as com.orbitai.app test -f databases/orbit_ai.db
+            if adb logcat -d -s AndroidRuntime:E | grep -q "FATAL EXCEPTION"; then
+              adb logcat -d -s AndroidRuntime:E
+              exit 1
+            fi
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
