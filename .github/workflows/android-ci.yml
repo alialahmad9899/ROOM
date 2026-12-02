@@ -1,0 +1,111 @@
+name: ORBIT AI Android CI
+
+on:
+  push:
+    branches:
+      - main
+      - "orbit/**"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-and-build:
+    name: Inspect project plan, analyze, test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Inspect owner-provided project plan
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          from xml.etree import ElementTree as ET
+          import os
+
+          candidates = [
+              Path("خطة البرنامج يجب الالتزام بها.docx"),
+              Path("docs/خطة البرنامج يجب الالتزام بها.docx"),
+          ]
+          plan = next((path for path in candidates if path.exists()), None)
+          if plan is None:
+              print("No owner-provided DOCX plan was found.")
+              raise SystemExit(0)
+
+          ns = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
+          with ZipFile(plan) as archive:
+              root = ET.fromstring(archive.read("word/document.xml"))
+
+          lines = []
+          for paragraph in root.findall(".//w:p", ns):
+              value = "".join(node.text or "" for node in paragraph.findall(".//w:t", ns))
+              value = " ".join(value.split())
+              if value:
+                  lines.append(value)
+
+          content = "\n".join(lines)
+          print("===== OWNER PROJECT PLAN: BEGIN =====")
+          print(content)
+          print("===== OWNER PROJECT PLAN: END =====")
+
+          summary = Path(os.environ["GITHUB_STEP_SUMMARY"])
+          summary.write_text(
+              "# Owner-provided project plan\n\n"
+              "Extracted from: " + str(plan) + "\n\n"
+              + content + "\n",
+              encoding="utf-8",
+          )
+          PY
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.0"
+          channel: stable
+          cache: true
+
+      - name: Generate Android host project
+        shell: bash
+        run: |
+          flutter create --no-pub --platforms=android --org=com.orbitai --project-name=app "$RUNNER_TEMP/orbit_android_host"
+          mkdir -p android
+          cp -R "$RUNNER_TEMP/orbit_android_host/android/." android/
+          sed -i '/<application/i\    <uses-permission android:name="android.permission.INTERNET" />' android/app/src/main/AndroidManifest.xml
+
+      - name: Resolve packages
+        run: flutter pub get
+
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed lib test
+
+      - name: Static analysis
+        run: flutter analyze --fatal-infos
+
+      - name: Unit tests
+        run: flutter test --reporter expanded
+
+      - name: Build debug APK
+        run: flutter build apk --debug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: orbit-ai-debug-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

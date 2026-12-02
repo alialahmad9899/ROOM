@@ -1,0 +1,70 @@
+import 'package:flutter/material.dart';
+
+import 'app/orbit_app.dart';
+import 'data/local/sqlite_candle_store.dart';
+import 'data/market_data/binance_market_data_source.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  try {
+    final candleStore = await SqliteCandleStore.open();
+    final marketDataSource = BinanceMarketDataSource();
+    runApp(
+      OrbitApp(
+        candleStore: candleStore,
+        marketDataSource: marketDataSource,
+      ),
+    );
+  } catch (error) {
+    runApp(OrbitStartupFailure(error: error));
+  }
+}
+
+class OrbitStartupFailure extends StatelessWidget {
+  const OrbitStartupFailure({required this.error, super.key});
+
+  final Object error;
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'ORBIT AI',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        brightness: Brightness.dark,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF38C6A5),
+          brightness: Brightness.dark,
+        ),
+      ),
+      home: Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.storage_rounded, size: 48),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'تعذّر تشغيل قاعدة البيانات المحلية',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    error.toString(),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white70),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

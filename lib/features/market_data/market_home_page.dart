@@ -1,0 +1,578 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../../data/local/sqlite_candle_store.dart';
+import '../../domain/market/candle.dart';
+import '../../domain/market/market_data_source.dart';
+import '../../domain/market/market_feed_event.dart';
+import '../../domain/market/market_interval.dart';
+
+class MarketHomePage extends StatefulWidget {
+  const MarketHomePage({
+    required this.candleStore,
+    required this.marketDataSource,
+    super.key,
+  });
+
+  final SqliteCandleStore candleStore;
+  final MarketDataSource marketDataSource;
+
+  @override
+  State<MarketHomePage> createState() => _MarketHomePageState();
+}
+
+class _MarketHomePageState extends State<MarketHomePage> {
+  late final MarketDataSource _source;
+  StreamSubscription<MarketFeedEvent>? _subscription;
+
+  final Map<MarketInterval, Candle> _candles = {};
+  MarketConnectionStatus _connectionStatus =
+      MarketConnectionStatus.disconnected;
+  String? _connectionDetail;
+  String? _storageError;
+
+  @override
+  void initState() {
+    super.initState();
+    _source = widget.marketDataSource;
+    _subscription = _source.events.listen(_handleFeedEvent);
+    unawaited(_loadStoredCandles());
+    unawaited(_source.start());
+  }
+
+  Future<void> _loadStoredCandles() async {
+    for (final interval in MarketInterval.values) {
+      try {
+        final stored = await widget.candleStore.latestCandles(
+          symbol: 'BTCUSDT',
+          interval: interval,
+        );
+        if (stored.isNotEmpty && mounted) {
+          setState(() {
+            final existing = _candles[interval];
+            final cached = stored.first;
+            if (existing == null ||
+                cached.openTimeMs > existing.openTimeMs ||
+                (cached.openTimeMs == existing.openTimeMs &&
+                    cached.eventTimeMs > existing.eventTimeMs)) {
+              _candles[interval] = cached;
+            }
+          });
+        }
+      } catch (error) {
+        if (mounted) {
+          setState(() => _storageError = error.toString());
+        }
+      }
+    }
+  }
+
+  void _handleFeedEvent(MarketFeedEvent event) {
+    if (!mounted) return;
+
+    if (event is MarketStatusEvent) {
+      setState(() {
+        _connectionStatus = event.status;
+        _connectionDetail = event.detail;
+      });
+      return;
+    }
+
+    if (event is MarketCandleEvent) {
+      final candle = event.candle;
+      final previous = _candles[candle.interval];
+      final isNewer = previous == null ||
+          candle.openTimeMs > previous.openTimeMs ||
+          (candle.openTimeMs == previous.openTimeMs &&
+              candle.eventTimeMs >= previous.eventTimeMs);
+
+      if (isNewer) {
+        setState(() {
+          _candles[candle.interval] = candle;
+          _connectionDetail = null;
+        });
+      }
+      unawaited(_persistCandle(candle));
+    }
+  }
+
+  Future<void> _persistCandle(Candle candle) async {
+    try {
+      await widget.candleStore.upsert(candle);
+      if (mounted && _storageError != null) {
+        setState(() => _storageError = null);
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() => _storageError = error.toString());
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    unawaited(_subscription?.cancel());
+    unawaited(_source.dispose());
+    super.dispose();
+  }
+
+  String get _connectionLabel {
+    return switch (_connectionStatus) {
+      MarketConnectionStatus.disconnected => 'غير متصل',
+      MarketConnectionStatus.connecting => 'جارٍ الاتصال',
+      MarketConnectionStatus.connected => 'متصل مباشر',
+      MarketConnectionStatus.reconnecting => 'إعادة الاتصال',
+    };
+  }
+
+  Color get _connectionColor {
+    return switch (_connectionStatus) {
+      MarketConnectionStatus.disconnected => const Color(0xFF8C98A5),
+      MarketConnectionStatus.connecting => const Color(0xFFFFC66D),
+      MarketConnectionStatus.connected => const Color(0xFF38C6A5),
+      MarketConnectionStatus.reconnecting => const Color(0xFFFFA45B),
+    };
+  }
+
+  String get _latencyLabel {
+    final candle = _candles[MarketInterval.fifteenMinutes];
+    if (candle == null || !candle.sourceId.endsWith('_ws')) {
+      return 'زمن المصدر: —';
+    }
+    return 'تأخير تقريبي: ${candle.estimatedLatencyMs} ms';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final latest = _candles[MarketInterval.fifteenMinutes];
+
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        body: SafeArea(
+          child: CustomScrollView(
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(18, 18, 18, 28),
+                sliver: SliverList(
+                  delegate: SliverChildListDelegate([
+                    _buildHeader(),
+                    const SizedBox(height: 22),
+                    _buildConnectionCard(),
+                    const SizedBox(height: 14),
+                    _buildPriceCard(latest),
+                    const SizedBox(height: 20),
+                    _buildSectionTitle('الفواصل الزمنية'),
+                    const SizedBox(height: 10),
+                    ...MarketInterval.values.map(
+                      (interval) => Padding(
+                        padding: const EdgeInsets.only(bottom: 9),
+                        child: _buildIntervalCard(interval, _candles[interval]),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    _buildNoticeCard(),
+                    if (_storageError != null) ...[
+                      const SizedBox(height: 12),
+                      _buildErrorCard(
+                        'مشكلة في التخزين المحلي',
+                        _storageError!,
+                      ),
+                    ],
+                    if (_connectionDetail != null) ...[
+                      const SizedBox(height: 12),
+                      _buildErrorCard('تفاصيل الاتصال', _connectionDetail!),
+                    ],
+                    const SizedBox(height: 18),
+                    const Center(
+                      child: Text(
+                        'ORBIT AI V2  •  مرحلة تأسيس البيانات',
+                        style: TextStyle(
+                          color: Color(0xFF687583),
+                          fontSize: 11,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                    ),
+                  ]),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    return Row(
+      children: [
+        Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            color: const Color(0xFF173D3A),
+            borderRadius: BorderRadius.circular(15),
+          ),
+          child: const Icon(
+            Icons.cyclone_rounded,
+            color: Color(0xFF55D7B7),
+            size: 29,
+          ),
+        ),
+        const SizedBox(width: 12),
+        const Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'ORBIT AI',
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.4,
+                ),
+              ),
+              SizedBox(height: 2),
+              Text(
+                'ذكاء السوق والتحليل',
+                style: TextStyle(color: Color(0xFF8996A4), fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+          decoration: BoxDecoration(
+            color: const Color(0xFF17232D),
+            borderRadius: BorderRadius.circular(30),
+            border: Border.all(color: const Color(0xFF273543)),
+          ),
+          child: const Text(
+            'V2 • BETA',
+            style: TextStyle(
+              color: Color(0xFF9FB1C0),
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildConnectionCard() {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 9,
+                  height: 9,
+                  decoration: BoxDecoration(
+                    color: _connectionColor,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: _connectionColor.withValues(alpha: 0.35),
+                        blurRadius: 8,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 9),
+                const Expanded(
+                  child: Text(
+                    'مصدر بيانات BTCUSDT',
+                    style: TextStyle(
+                      color: Color(0xFFD5DEE6),
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+                Text(
+                  _connectionLabel,
+                  style: TextStyle(
+                    color: _connectionColor,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Text(
+                _latencyLabel,
+                style: const TextStyle(
+                  color: Color(0xFF7F8D9C),
+                  fontSize: 10,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPriceCard(Candle? candle) {
+    final hasPrice = candle != null;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(19),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Bitcoin / Tether',
+                    style: TextStyle(
+                      color: Color(0xFFAAB6C2),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                Text(
+                  'SPOT',
+                  style: TextStyle(
+                    color: Color(0xFF6C7B89),
+                    fontSize: 10,
+                    letterSpacing: 1,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 13),
+            Text(
+              hasPrice ? '\$${_formatPrice(candle.close)}' : '—',
+              textDirection: TextDirection.ltr,
+              style: const TextStyle(
+                fontSize: 35,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -1.2,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              hasPrice
+                  ? 'آخر تحديث: ${_formatUtc(candle.receivedAtUtc)} UTC'
+                  : 'بانتظار أول تحديث من السوق',
+              style: const TextStyle(
+                color: Color(0xFF82909E),
+                fontSize: 11,
+              ),
+            ),
+            const SizedBox(height: 18),
+            const Divider(color: Color(0xFF27323E), height: 1),
+            const SizedBox(height: 15),
+            Row(
+              children: [
+                _priceMetric('الافتتاح', candle?.open),
+                _priceMetric('الأعلى', candle?.high),
+                _priceMetric('الأدنى', candle?.low),
+                _priceMetric('الحجم', candle?.volume, isVolume: true),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _priceMetric(String label, double? value, {bool isVolume = false}) {
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(color: Color(0xFF748291), fontSize: 10),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            value == null
+                ? '—'
+                : isVolume
+                    ? value.toStringAsFixed(4)
+                    : _formatPrice(value),
+            textDirection: TextDirection.ltr,
+            style: const TextStyle(
+              color: Color(0xFFD8E0E8),
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSectionTitle(String title) {
+    return Text(
+      title,
+      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+    );
+  }
+
+  Widget _buildIntervalCard(MarketInterval interval, Candle? candle) {
+    final value = candle?.close;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+        child: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: const Color(0xFF1A2732),
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: const Icon(
+                Icons.candlestick_chart_rounded,
+                color: Color(0xFF50CDB0),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    interval.arabicLabel,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    candle == null
+                        ? 'بانتظار البيانات'
+                        : candle.isClosed
+                            ? 'شمعة مغلقة'
+                            : 'شمعة قيد التكوين',
+                    style: const TextStyle(
+                      color: Color(0xFF7D8A98),
+                      fontSize: 10,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Text(
+              value == null ? '—' : '\$${_formatPrice(value)}',
+              textDirection: TextDirection.ltr,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNoticeCard() {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(
+              Icons.info_outline_rounded,
+              color: Color(0xFF63BDA8),
+              size: 21,
+            ),
+            const SizedBox(width: 10),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'مرحلة مراقبة البيانات',
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                  ),
+                  SizedBox(height: 5),
+                  Text(
+                    'هذه النسخة تختبر الاتصال والشموع والتخزين المحلي فقط. '
+                    'لم نفعّل توصيات شراء أو بيع قبل التحقق من جودة البيانات.',
+                    style: TextStyle(
+                      color: Color(0xFF9AA7B4),
+                      height: 1.55,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildErrorCard(String title, String message) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: const TextStyle(
+                color: Color(0xFFFFB48F),
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              message,
+              style: const TextStyle(color: Color(0xFFB1BBC5), fontSize: 11),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _formatPrice(double value) {
+    final fixed = value.toStringAsFixed(2);
+    final parts = fixed.split('.');
+    final digits = parts.first;
+    final grouped = StringBuffer();
+
+    for (var index = 0; index < digits.length; index++) {
+      if (index > 0 && (digits.length - index) % 3 == 0) {
+        grouped.write(',');
+      }
+      grouped.write(digits[index]);
+    }
+
+    return '${grouped.toString()}.${parts.last}';
+  }
+
+  String _formatUtc(DateTime value) {
+    final date = value.toUtc();
+    final hour = date.hour.toString().padLeft(2, '0');
+    final minute = date.minute.toString().padLeft(2, '0');
+    final second = date.second.toString().padLeft(2, '0');
+    return '$hour:$minute:$second';
+  }
+}

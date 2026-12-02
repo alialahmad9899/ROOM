@@ -1,0 +1,314 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:web_socket_channel/web_socket_channel.dart';
+
+import '../../domain/market/candle.dart';
+import '../../domain/market/market_data_source.dart';
+import '../../domain/market/market_feed_event.dart';
+import '../../domain/market/market_interval.dart';
+
+/// Public market-data-only adapter. It never authenticates or submits orders.
+class BinanceMarketDataSource implements MarketDataSource {
+  BinanceMarketDataSource({
+    this.symbol = 'BTCUSDT',
+    List<MarketInterval>? intervals,
+    this.restHost = 'data-api.binance.vision',
+    this.webSocketHost = 'data-stream.binance.vision',
+  })  : intervals = intervals ?? MarketInterval.values,
+        _events = StreamController<MarketFeedEvent>.broadcast() {
+    if (symbol.isEmpty) {
+      throw ArgumentError.value(symbol, 'symbol', 'Cannot be empty.');
+    }
+    if (this.intervals.isEmpty) {
+      throw ArgumentError.value(intervals, 'intervals', 'Cannot be empty.');
+    }
+  }
+
+  final String symbol;
+  final List<MarketInterval> intervals;
+  final String restHost;
+  final String webSocketHost;
+
+  final StreamController<MarketFeedEvent> _events;
+  final HttpClient _httpClient = HttpClient()
+    ..connectionTimeout = const Duration(seconds: 12);
+
+  WebSocketChannel? _channel;
+  StreamSubscription<dynamic>? _socketSubscription;
+  Timer? _reconnectTimer;
+
+  bool _started = false;
+  bool _backfillRunning = false;
+  bool _initialBackfillCompleted = false;
+  int _retryAttempt = 0;
+  int _serverClockOffsetMs = 0;
+  MarketConnectionStatus _lastStatus =
+      MarketConnectionStatus.disconnected;
+
+  @override
+  Stream<MarketFeedEvent> get events => _events.stream;
+
+  @override
+  Future<void> start() async {
+    if (_started) return;
+
+    _started = true;
+    _emitStatus(
+      MarketConnectionStatus.connecting,
+      detail: 'مزامنة ساعة مصدر البيانات...',
+    );
+    await _synchronizeServerClock();
+    await _connect();
+    unawaited(_backfillHistory(limit: 100));
+  }
+
+  @override
+  Future<void> stop() async {
+    _started = false;
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+
+    final subscription = _socketSubscription;
+    _socketSubscription = null;
+    await subscription?.cancel();
+
+    final channel = _channel;
+    _channel = null;
+    await channel?.sink.close();
+
+    _emitStatus(MarketConnectionStatus.disconnected);
+  }
+
+  @override
+  Future<void> dispose() async {
+    await stop();
+    _httpClient.close(force: true);
+    await _events.close();
+  }
+
+  Uri _buildStreamUri() {
+    final streams = intervals
+        .map(
+          (interval) =>
+              '${symbol.toLowerCase()}@kline_${interval.exchangeCode}',
+        )
+        .join('/');
+
+    return Uri(
+      scheme: 'wss',
+      host: webSocketHost,
+      port: 443,
+      path: '/stream',
+      queryParameters: {'streams': streams},
+    );
+  }
+
+  Future<void> _connect() async {
+    if (!_started) return;
+
+    _emitStatus(MarketConnectionStatus.connecting);
+    try {
+      final channel = WebSocketChannel.connect(_buildStreamUri());
+      _channel = channel;
+      await channel.ready.timeout(const Duration(seconds: 15));
+
+      if (!_started) {
+        await channel.sink.close();
+        return;
+      }
+
+      _retryAttempt = 0;
+      _emitStatus(MarketConnectionStatus.connected);
+      _socketSubscription = channel.stream.listen(
+        _handleMessage,
+        onError: (Object error, StackTrace stackTrace) {
+          _scheduleReconnect('انقطع اتصال السوق: $error');
+        },
+        onDone: () {
+          _scheduleReconnect('أُغلق اتصال مصدر البيانات.');
+        },
+        cancelOnError: true,
+      );
+
+      if (_initialBackfillCompleted) {
+        unawaited(_backfillHistory(limit: 10));
+      }
+    } catch (error) {
+      _scheduleReconnect('تعذر الاتصال بمصدر البيانات: $error');
+    }
+  }
+
+  void _handleMessage(dynamic rawMessage) {
+    if (rawMessage is! String) return;
+
+    try {
+      final decoded = jsonDecode(rawMessage);
+      if (decoded is! Map<String, dynamic>) return;
+
+      final candle = Candle.fromBinanceEnvelope(
+        decoded,
+        sourceClockOffsetMs: _serverClockOffsetMs,
+        sourceId: 'binance_public_ws',
+      );
+      _emitCandle(candle);
+    } on FormatException {
+      // Unsupported or malformed payloads are not promoted to market data.
+    } catch (error) {
+      _emitStatus(
+        _lastStatus,
+        detail: 'تعذر معالجة تحديث سوق: $error',
+      );
+    }
+  }
+
+  Future<void> _synchronizeServerClock() async {
+    try {
+      final requestStartedAt =
+          DateTime.now().toUtc().millisecondsSinceEpoch;
+      final payload = await _getJson(
+        Uri.https(restHost, '/api/v3/time'),
+      );
+      final receivedAt =
+          DateTime.now().toUtc().millisecondsSinceEpoch;
+
+      if (payload is! Map<String, dynamic> ||
+          payload['serverTime'] is! num) {
+        throw const FormatException('Invalid server-time response.');
+      }
+
+      final midpoint = (requestStartedAt + receivedAt) ~/ 2;
+      _serverClockOffsetMs = (payload['serverTime'] as num).toInt() - midpoint;
+    } catch (error) {
+      // Continue with zero offset, but expose that clock sync failed.
+      _serverClockOffsetMs = 0;
+      _emitStatus(
+        _lastStatus,
+        detail: 'تعذرت مزامنة ساعة المصدر؛ قياس التأخير غير متاح: $error',
+      );
+    }
+  }
+
+  Future<void> _backfillHistory({required int limit}) async {
+    if (!_started || _backfillRunning) return;
+    _backfillRunning = true;
+
+    try {
+      await _synchronizeServerClock();
+
+      for (final interval in intervals) {
+        if (!_started) break;
+
+        try {
+          final uri = Uri.https(
+            restHost,
+            '/api/v3/klines',
+            {
+              'symbol': symbol,
+              'interval': interval.exchangeCode,
+              'limit': '$limit',
+            },
+          );
+          final payload = await _getJson(uri);
+          if (payload is! List) {
+            throw const FormatException('Invalid kline history response.');
+          }
+
+          final receivedAt = DateTime.now().toUtc();
+          for (final row in payload) {
+            if (!_started) break;
+            if (row is! List) continue;
+
+            final candle = Candle.fromBinanceRestRow(
+              row,
+              symbol: symbol,
+              interval: interval,
+              receivedAt: receivedAt,
+              sourceClockOffsetMs: _serverClockOffsetMs,
+              sourceId: 'binance_public_rest',
+            );
+            _emitCandle(candle);
+          }
+        } catch (error) {
+          _emitStatus(
+            _lastStatus,
+            detail: 'تعذر استرجاع شموع ${interval.exchangeCode}: $error',
+          );
+        }
+      }
+
+      _initialBackfillCompleted = true;
+    } finally {
+      _backfillRunning = false;
+    }
+  }
+
+  Future<dynamic> _getJson(Uri uri) async {
+    final request = await _httpClient.getUrl(uri).timeout(
+          const Duration(seconds: 12),
+        );
+    request.headers.accept.add('application/json');
+
+    final response = await request.close().timeout(
+          const Duration(seconds: 15),
+        );
+    final body = await response.transform(utf8.decoder).join().timeout(
+          const Duration(seconds: 20),
+        );
+
+    if (response.statusCode != HttpStatus.ok) {
+      throw HttpException(
+        'Market data HTTP ${response.statusCode}.',
+        uri: uri,
+      );
+    }
+
+    return jsonDecode(body);
+  }
+
+  void _scheduleReconnect(String detail) {
+    if (!_started || _reconnectTimer != null) return;
+
+    _emitStatus(MarketConnectionStatus.reconnecting, detail: detail);
+
+    final exponent = _retryAttempt > 6 ? 6 : _retryAttempt;
+    final unboundedDelaySeconds = 1 << exponent;
+    final delaySeconds =
+        unboundedDelaySeconds > 60 ? 60 : unboundedDelaySeconds;
+    _retryAttempt++;
+
+    final oldSubscription = _socketSubscription;
+    _socketSubscription = null;
+    if (oldSubscription != null) {
+      unawaited(oldSubscription.cancel());
+    }
+
+    final oldChannel = _channel;
+    _channel = null;
+    if (oldChannel != null) {
+      unawaited(oldChannel.sink.close());
+    }
+
+    _reconnectTimer = Timer(Duration(seconds: delaySeconds), () {
+      _reconnectTimer = null;
+      unawaited(_connect());
+    });
+  }
+
+  void _emitCandle(Candle candle) {
+    if (!_events.isClosed) {
+      _events.add(MarketCandleEvent(candle));
+    }
+  }
+
+  void _emitStatus(
+    MarketConnectionStatus status, {
+    String? detail,
+  }) {
+    _lastStatus = status;
+    if (!_events.isClosed) {
+      _events.add(MarketStatusEvent(status, detail: detail));
+    }
+  }
+}
