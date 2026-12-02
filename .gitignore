@@ -1,18 +1,59 @@
-# Gradle and Android build output
-.gradle/
-**/.gradle/
-**/build/
-**/local.properties
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+coverage/
 *.iml
 .idea/
+.vscode/
+android/.gradle/
+android/local.properties
 
-# Generated local BRouter dependency (build it locally; CI prepares it automatically)
-ali-car-system/app/libs/brouter-1.7.10-ro.jar
+# Android signing material and local configuration
+key.properties
+*.jks
+*.keystore
+*.p12
+*.pem
+.env
+.env.*
+!.env.example
 
-# Generated offline map bundle installed by the 3.11.2 build workflow
-ali-car-system/app/src/main/assets/offline/
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+.pyenv/
+.python-version
 
-# Temporary build/package outputs
-offline-map-build/
-offline-map-output/
-output/
+# Local market data and databases
+data/raw/
+data/cache/
+data/local/
+*.sqlite
+*.sqlite3
+*.db
+*.duckdb
+
+# Model weights and generated training outputs
+models/checkpoints/
+models/local/
+*.onnx
+*.pt
+*.pth
+*.pkl
+*.joblib
+
+# Editors and operating systems
+.DS_Store
+Thumbs.db
+*.swp
+*.swo

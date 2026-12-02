@@ -1,29 +1,43 @@
-# ASUS ZenPad C 7.0 (Z170CG / P01Y) — Car Tablet ROM Project
+# ORBIT AI V2 — برنامج تحليل التداول
 
-This repository tracks the verified device baseline and the work needed to create a safer, car-oriented Android setup.
+**ORBIT AI** هو تطبيق Android لتحليل الأسواق المالية ومراقبتها وإصدار فرص تداول مصنّفة، دون تنفيذ الصفقات أو الاتصال بحسابات التداول لتنفيذ أوامر.
 
-## Current status
+> **الحالة الحالية: مرحلة ما قبل التطوير.** هذا المستودع أُعيد تخصيصه للمشروع الجديد. لم يُنشأ تطبيق قابل للبناء بعد.
 
-- Original ASUS kernel-source archive is stored as a GitHub Release asset, not expanded into Git history.
-- The uploaded archive passed SHA-256 and ZIP CRC verification.
-- Kernel and board-source inspection is complete for the available source package.
-- The original stock firmware package has been added as a Release asset and its SHA-256 matches the GitHub-published asset digest.
-- No custom ROM has been built and no flashing has been attempted.
+## النطاق المعتمد
 
-## Confirmed device baseline
+- المنصة: Android فقط في الإصدار الأول.
+- الدور: تحليل السوق وإصدار التوصيات ومتابعة الصفقات التي يسجلها المستخدم يدوياً؛ لا يوجد تنفيذ آلي أو يدوي للصفقات من التطبيق.
+- الفرص: عرض الفرص المتوسطة (Medium) والقوية (Strong)، مع السماح للنظام بإصدار WAIT وعدم فرض توصية عند غياب شروط موثوقة.
+- التعلم: الاستفادة من بيانات السوق والأخبار والتوصيات والتجارب ونتائج صفقات المستخدم، مع عدم اعتماد أي نموذج جديد قبل اختبارات مستقلة ومقارنة Champion/Challenger.
+- الذاكرة: تخزين محلي ديناميكي يتوسع ضمن المساحة الآمنة المتاحة على الهاتف، مع ضغط وأرشفة وسياسة احتفاظ.
+- الأسواق: إثبات خط البيانات أولاً على Bitcoin، ثم دراسة وإضافة الذهب والفضة والنفط والناسداك تدريجياً بعد التحقق من مزودي البيانات وحقوق استخدامها.
+- الفواصل الزمنية الابتدائية: 15 دقيقة، ساعة، 4 ساعات، ويومي.
 
-See [docs/DEVICE-BASELINE.md](docs/DEVICE-BASELINE.md) for the evidence-backed inventory and the next required input.
+## الوثائق
 
-## Original kernel source release
+- [المتطلبات الفنية والهندسية V2](docs/ORBIT_AI_V2_REQUIREMENTS.md)
+- [خارطة التنفيذ ومراحل القبول](docs/ROADMAP.md)
 
-[ASUS Z170CG Kernel Source 12.26.4.69](https://github.com/alialahmad9899/ROOM/releases/tag/kernel-source-v1)
+## مبادئ لا يجوز تجاوزها
 
-## Safety rule
+1. لا وعود بنسبة نجاح أو أرباح، ولا تصنيف إشارة على أنها قوية دون معايرة واختبار.
+2. لا استخدام لمعلومات لم تكن متاحة وقت إصدار الإشارة، سواء في الأخبار أو الشموع أو البيانات متعددة الأسواق.
+3. لا اعتبار الشمعة المفتوحة شمعة مكتملة.
+4. قياس الأداء بعد تكاليف التداول والانزلاق، مع الفصل بين نتيجة التوصية النظرية ومحاكاة التنفيذ وصفقة المستخدم الفعلية.
+5. لا تدريب تلقائي يغيّر النموذج المعتمد بعد كل صفقة؛ كل تغيير يمر عبر التقييم والمقارنة وإمكانية الرجوع.
+6. لا مفاتيح API خاصة أو أسرار داخل مستودع Git أو ملف APK.
+7. لا افتراض أن واجهات البيانات المجانية تسمح بالاستخدام التجاري أو إعادة عرض البيانات.
 
-Do not flash a boot, recovery, system, or firmware image until the exact device/SKU, partition layout, boot image format, bootloader state, and a verified recovery path have been confirmed.
+## التقنية المخططة
 
-## ALI CAR Android application
+- Android: Flutter / Dart.
+- التخزين المحلي: SQLite (مع طبقة وصول منظمة مثل Drift عند اعتمادها).
+- التحليل والتقييم والتجارب البحثية: Python خارج التطبيق عند الحاجة.
+- تشغيل التحليل محلياً قدر الإمكان، دون اشتراط خادم دائم مدفوع في النسخة الأولى.
 
-The active application source baseline is **ALI CAR 3.11.2**. The complete Android project is in [ali-car-system](ali-car-system/), with VS Code setup and build notes in [ali-car-system/README.md](ali-car-system/README.md).
+هذه اختيارات معمارية مبدئية وليست دليلاً على وجود تنفيذ مكتمل. يجب تثبيت إصدارات الأدوات والمكتبات عند بدء مرحلة التأسيس.
 
-Download the complete repository ZIP from the `main` branch to get the 3.11.2 source tree.
+## نقطة البداية
+
+ابدأ من المرحلة صفر في [خارطة التنفيذ](docs/ROADMAP.md): اختبار مصدر Bitcoin، ودقة الطوابع الزمنية، وبناء الشموع، واستعادة الاتصال، وتخزين البيانات محلياً قبل بناء محللات أو توصيات.
