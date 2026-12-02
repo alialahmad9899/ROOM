@@ -41,23 +41,16 @@
 - نسخة Debug مخصصة لاختبارات CI، ونسخة Release هي المخصصة للتثبيت الشخصي.
 - يجب تثبيت مفتاح توقيع شخصي ثابت وآمن قبل اعتماد آلية التحديثات المتكررة فوق النسخة المثبتة؛ لا يوضع المفتاح داخل مستودع عام.
 
-## تشغيل المشروع على Windows
+## عملية البناء والتسليم
 
-المتطلبات الأولية: Git، وFlutter stable 3.50 أو أحدث، وAndroid SDK/Platform Tools، وJava 17، وVS Code مع إضافتي Flutter وDart.
+بناء النسخ يتم من GitHub Actions، ولا يحتاج مالك التطبيق إلى تثبيت Flutter أو Android Studio أو VS Code أو تشغيل أوامر برمجية.
 
-بعد تنزيل المستودع وفتح PowerShell في مجلده:
+- نسخة Debug تستخدم للفحوص الآلية داخل CI فقط.
+- نسخة Release الشخصية تُبنى لجهاز TECNO Spark 20C بمعمارية arm64-v8a فقط.
+- كل بناء Release يحصل على رقم إصدار متزايد تلقائياً.
+- لا يوجد نشر على Google Play ولا إصدار متعدد الأجهزة.
 
-```powershell
-flutter --version
-powershell -ExecutionPolicy Bypass -File .\tool\bootstrap_android.ps1
-flutter pub get
-dart format lib test
-flutter analyze --fatal-infos
-flutter test
-flutter run
-```
-
-يولّد سكربت التهيئة مجلد Android الأصلي من Flutter SDK المثبت عندك، ولا يستبدل مجلداً موجوداً.
+قبل تسليم تحديثات متكررة فوق النسخة المثبتة يجب اعتماد مفتاح توقيع ثابت وآمن؛ لا يوضع مفتاح التوقيع في هذا المستودع العام.
 
 ## مبادئ لا يجوز تجاوزها
 
