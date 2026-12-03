@@ -117,6 +117,96 @@ void main() {
       }
     },
   );
+  test(
+    'reconnects the market WebSocket after the server closes the stream',
+    () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final sockets = <WebSocket>[];
+      var streamConnections = 0;
+      final firstConnected = Completer<void>();
+      final reconnected = Completer<void>();
+
+      server.listen((request) async {
+        if (request.uri.path == '/stream') {
+          final socket = await WebSocketTransformer.upgrade(request);
+          streamConnections++;
+          sockets.add(socket);
+          socket.listen(
+            (_) {},
+            onDone: () {},
+            onError: (Object _) {},
+          );
+          return;
+        }
+
+        request.response.headers.contentType = ContentType.json;
+        if (request.uri.path == '/api/v3/time') {
+          request.response.write(
+            jsonEncode({
+              'serverTime': DateTime.now().toUtc().millisecondsSinceEpoch,
+            }),
+          );
+          await request.response.close();
+          return;
+        }
+
+        if (request.uri.path == '/api/v3/klines') {
+          request.response.write('[]');
+          await request.response.close();
+          return;
+        }
+
+        request.response.statusCode = HttpStatus.notFound;
+        await request.response.close();
+      });
+
+      final source = BinanceMarketDataSource(
+        intervals: [MarketInterval.fifteenMinutes],
+        restHost: InternetAddress.loopbackIPv4.address,
+        restScheme: 'http',
+        restPort: server.port,
+        webSocketHost: InternetAddress.loopbackIPv4.address,
+        webSocketScheme: 'ws',
+        webSocketPort: server.port,
+      );
+      var connectedEvents = 0;
+      final subscription = source.events.listen((event) {
+        if (event is MarketStatusEvent &&
+            event.status == MarketConnectionStatus.connected) {
+          connectedEvents++;
+          if (connectedEvents == 1 && !firstConnected.isCompleted) {
+            firstConnected.complete();
+          } else if (connectedEvents >= 2 && !reconnected.isCompleted) {
+            reconnected.complete();
+          }
+        }
+      });
+
+      try {
+        await source.start();
+        await firstConnected.future.timeout(const Duration(seconds: 3));
+        expect(streamConnections, 1);
+
+        await sockets.first.close();
+        await reconnected.future.timeout(const Duration(seconds: 6));
+
+        expect(streamConnections, greaterThanOrEqualTo(2));
+        expect(connectedEvents, greaterThanOrEqualTo(2));
+      } finally {
+        await subscription.cancel();
+        await source.dispose();
+        for (final socket in sockets) {
+          try {
+            await socket.close();
+          } catch (_) {
+            // The socket may already be closed by the test or source.
+          }
+        }
+        await server.close(force: true);
+      }
+    },
+  );
+
   test('does not claim the source clock is synchronized after a failed time request',
       () async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
