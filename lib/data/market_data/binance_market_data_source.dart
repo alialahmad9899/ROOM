@@ -29,7 +29,13 @@ class BinanceMarketDataSource implements MarketDataSource {
     Map<MarketInterval, int>? resumeFromOpenTimeMs,
     this.persistHistoricalPage,
     this.restHost = 'data-api.binance.vision',
+    this.restScheme = 'https',
+    this.restPort = 443,
     this.webSocketHost = 'data-stream.binance.vision',
+    this.webSocketScheme = 'wss',
+    this.webSocketPort = 443,
+    this.backfillRetryBaseDelay = const Duration(seconds: 5),
+    this.backfillRetryMaxDelay = const Duration(minutes: 5),
     this.canGrowArchive,
   })  : intervals = intervals ?? MarketInterval.values,
         _resumeFromOpenTimeMs = Map<MarketInterval, int>.of(
@@ -50,7 +56,13 @@ class BinanceMarketDataSource implements MarketDataSource {
   final String symbol;
   final List<MarketInterval> intervals;
   final String restHost;
+  final String restScheme;
+  final int restPort;
   final String webSocketHost;
+  final String webSocketScheme;
+  final int webSocketPort;
+  final Duration backfillRetryBaseDelay;
+  final Duration backfillRetryMaxDelay;
 
   // Only completed REST page persistence can advance this cursor.
   final Map<MarketInterval, int> _resumeFromOpenTimeMs;
@@ -71,11 +83,13 @@ class BinanceMarketDataSource implements MarketDataSource {
   Timer? _reconnectTimer;
   Timer? _connectionRotationTimer;
   Timer? _backfillContinuationTimer;
+  Timer? _backfillRetryTimer;
 
   bool _started = false;
   bool _backfillRunning = false;
   bool _initialBackfillCompleted = false;
   int _pendingBackfillLimit = 0;
+  int _backfillRetryAttempt = 0;
   int _retryAttempt = 0;
   int _serverClockOffsetMs = 0;
   MarketConnectionStatus _lastStatus =
@@ -89,6 +103,7 @@ class BinanceMarketDataSource implements MarketDataSource {
     if (_started) return;
 
     _started = true;
+    _backfillRetryAttempt = 0;
     _emitStatus(
       MarketConnectionStatus.connecting,
       detail: 'مزامنة ساعة مصدر البيانات...',
@@ -107,6 +122,9 @@ class BinanceMarketDataSource implements MarketDataSource {
     _connectionRotationTimer = null;
     _backfillContinuationTimer?.cancel();
     _backfillContinuationTimer = null;
+    _backfillRetryTimer?.cancel();
+    _backfillRetryTimer = null;
+    _backfillRetryAttempt = 0;
 
     final subscription = _socketSubscription;
     _socketSubscription = null;
@@ -135,11 +153,21 @@ class BinanceMarketDataSource implements MarketDataSource {
         .join('/');
 
     return Uri(
-      scheme: 'wss',
+      scheme: webSocketScheme,
       host: webSocketHost,
-      port: 443,
+      port: webSocketPort,
       path: '/stream',
       queryParameters: {'streams': streams},
+    );
+  }
+
+  Uri _buildRestUri(String path, [Map<String, String>? query]) {
+    return Uri(
+      scheme: restScheme,
+      host: restHost,
+      port: restPort,
+      path: path,
+      queryParameters: query,
     );
   }
 
@@ -244,7 +272,7 @@ class BinanceMarketDataSource implements MarketDataSource {
       final requestStartedAt =
           DateTime.now().toUtc().millisecondsSinceEpoch;
       final payload = await _getJson(
-        Uri.https(restHost, '/api/v3/time'),
+        _buildRestUri('/api/v3/time'),
       );
       final receivedAt =
           DateTime.now().toUtc().millisecondsSinceEpoch;
@@ -276,7 +304,10 @@ class BinanceMarketDataSource implements MarketDataSource {
     }
     _backfillContinuationTimer?.cancel();
     _backfillContinuationTimer = null;
+    _backfillRetryTimer?.cancel();
+    _backfillRetryTimer = null;
     _backfillRunning = true;
+    var hadFailure = false;
 
     try {
       await _synchronizeServerClock();
@@ -319,7 +350,7 @@ class BinanceMarketDataSource implements MarketDataSource {
             }
 
             final payload = await _getJson(
-              Uri.https(restHost, '/api/v3/klines', query),
+              _buildRestUri('/api/v3/klines', query),
             );
             if (payload is! List) {
               throw const FormatException('Invalid kline history response.');
@@ -389,6 +420,7 @@ class BinanceMarketDataSource implements MarketDataSource {
             }
           }
         } catch (error) {
+          hadFailure = true;
           _emitStatus(
             _lastStatus,
             detail: 'تعذر استرجاع شموع ${interval.exchangeCode}: $error',
@@ -401,8 +433,7 @@ class BinanceMarketDataSource implements MarketDataSource {
       _backfillRunning = false;
       final pendingLimit = _pendingBackfillLimit;
       _pendingBackfillLimit = 0;
-      if (_started && pendingLimit > 0) {
-        _backfillContinuationTimer?.cancel();
+      if (_started && pendingLimit > 0 && _backfillContinuationTimer == null) {
         _backfillContinuationTimer = Timer(
           const Duration(seconds: 2),
           () {
@@ -412,8 +443,40 @@ class BinanceMarketDataSource implements MarketDataSource {
             }
           },
         );
+      } else if (_started && hadFailure && _backfillContinuationTimer == null) {
+        _scheduleBackfillRetry();
+      } else if (_started && !hadFailure) {
+        _backfillRetryAttempt = 0;
       }
     }
+  }
+
+  void _scheduleBackfillRetry() {
+    if (!_started || _backfillRetryTimer != null) return;
+
+    final exponent = _backfillRetryAttempt > 6 ? 6 : _backfillRetryAttempt;
+    final multiplier = 1 << exponent;
+    final requestedDelayMs =
+        backfillRetryBaseDelay.inMilliseconds * multiplier;
+    final delayMs = requestedDelayMs > backfillRetryMaxDelay.inMilliseconds
+        ? backfillRetryMaxDelay.inMilliseconds
+        : requestedDelayMs;
+    _backfillRetryAttempt++;
+
+    _emitStatus(
+      _lastStatus,
+      detail:
+          'تعذر استكمال التاريخ مؤقتاً؛ ستتم إعادة المحاولة تلقائياً بعد $delayMs ms.',
+    );
+    _backfillRetryTimer = Timer(
+      Duration(milliseconds: delayMs),
+      () {
+        _backfillRetryTimer = null;
+        if (_started) {
+          unawaited(_backfillHistory(limit: 1000));
+        }
+      },
+    );
   }
 
   Future<bool> _canGrowArchive({bool forceRefresh = false}) async {
