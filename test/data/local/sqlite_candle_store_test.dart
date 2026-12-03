@@ -776,6 +776,17 @@ void main() {
         [older, newer],
         nextOpenTimeMs: newer.openTimeMs,
       );
+      // A second source may store the same symbol and timestamp. It must not
+      // leak into a backup scoped to the Binance instrument/source.
+      await store.upsert(
+        makeCandle(
+          openTimeMs: older.openTimeMs,
+          eventTimeMs: older.eventTimeMs + 100,
+          close: 42150,
+          instrumentId: 'crypto.spot.alternate.BTC.USDT',
+          sourceId: 'alternate_public',
+        ),
+      );
       final backup = await store.exportBackup(
         symbol: 'BTCUSDT',
         instrumentId: 'crypto.spot.binance.BTC.USDT',
@@ -811,6 +822,13 @@ void main() {
         expect(restored, hasLength(2));
         expect(restored.first.close, newer.close);
         expect(restored.last.close, older.close);
+        final alternateRows = await restoredStore.latestCandles(
+          symbol: 'BTCUSDT',
+          instrumentId: 'crypto.spot.alternate.BTC.USDT',
+          sourceId: 'alternate_public',
+          interval: MarketInterval.fifteenMinutes,
+        );
+        expect(alternateRows, isEmpty);
 
         final cursors = await restoredStore.loadResumeCursors(
           symbol: 'BTCUSDT',
