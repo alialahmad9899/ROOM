@@ -146,26 +146,10 @@ jobs:
             adb install -r build/app/outputs/flutter-apk/app-debug.apk
             adb shell monkey -p com.orbitai.app 1
 
-            app_pid=""
-            for attempt in $(seq 1 15); do
-              app_pid="$(adb shell pidof com.orbitai.app | tr -d '\\r')"
-              if [ -n "$app_pid" ]; then
-                break
-              fi
-              sleep 2
-            done
-
-            if [ -z "$app_pid" ]; then
-              adb logcat -d -s AndroidRuntime:E
-              echo "ORBIT AI did not stay running after launch."
-              exit 1
-            fi
-
+            sleep 10
+            adb shell pidof com.orbitai.app | grep -Eq '[0-9]+'
             adb shell run-as com.orbitai.app test -f databases/orbit_ai.db
-            if adb logcat -d -s AndroidRuntime:E | grep -q "FATAL EXCEPTION"; then
-              adb logcat -d -s AndroidRuntime:E
-              exit 1
-            fi
+            ! adb logcat -d -s AndroidRuntime:E | grep -q "FATAL EXCEPTION"
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
