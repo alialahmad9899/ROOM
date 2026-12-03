@@ -25,6 +25,13 @@ class MarketCandleEvent extends MarketFeedEvent {
   final Candle candle;
 }
 
+class MarketCandlesEvent extends MarketFeedEvent {
+  MarketCandlesEvent(Iterable<Candle> candles)
+      : candles = List<Candle>.unmodifiable(candles);
+
+  final List<Candle> candles;
+}
+
 class MarketDataQualityEvent extends MarketFeedEvent {
   const MarketDataQualityEvent(this.report);
 

@@ -86,6 +86,24 @@ class _MarketHomePageState extends State<MarketHomePage> {
       return;
     }
 
+    if (event is MarketCandlesEvent) {
+      var changed = false;
+      for (final candle in event.candles) {
+        final previous = _candles[candle.interval];
+        final isNewer = previous == null ||
+            candle.openTimeMs > previous.openTimeMs ||
+            (candle.openTimeMs == previous.openTimeMs &&
+                candle.eventTimeMs >= previous.eventTimeMs);
+        if (isNewer) {
+          _candles[candle.interval] = candle;
+          changed = true;
+        }
+      }
+      if (changed) setState(() {});
+      unawaited(_persistCandles(event.candles));
+      return;
+    }
+
     if (event is MarketCandleEvent) {
       final candle = event.candle;
       final previous = _candles[candle.interval];
@@ -99,13 +117,13 @@ class _MarketHomePageState extends State<MarketHomePage> {
           _candles[candle.interval] = candle;
         });
       }
-      unawaited(_persistCandle(candle));
+      unawaited(_persistCandles([candle]));
     }
   }
 
-  Future<void> _persistCandle(Candle candle) async {
+  Future<void> _persistCandles(Iterable<Candle> candles) async {
     try {
-      await widget.candleStore.upsert(candle);
+      await widget.candleStore.upsertAll(candles);
       if (mounted && _storageError != null) {
         setState(() => _storageError = null);
       }

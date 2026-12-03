@@ -49,6 +49,7 @@ class BinanceMarketDataSource implements MarketDataSource {
   bool _started = false;
   bool _backfillRunning = false;
   bool _initialBackfillCompleted = false;
+  int _pendingBackfillLimit = 0;
   int _retryAttempt = 0;
   int _serverClockOffsetMs = 0;
   MarketConnectionStatus _lastStatus =
@@ -68,7 +69,7 @@ class BinanceMarketDataSource implements MarketDataSource {
     );
     await _synchronizeServerClock();
     await _connect();
-    unawaited(_backfillHistory(limit: 100));
+    unawaited(_backfillHistory(limit: 1000));
   }
 
   @override
@@ -147,8 +148,11 @@ class BinanceMarketDataSource implements MarketDataSource {
         cancelOnError: true,
       );
 
-      if (_initialBackfillCompleted) {
-        unawaited(_backfillHistory(limit: 10));
+      if (_initialBackfillCompleted || _backfillRunning) {
+        // A reconnect can happen while the startup history request is still
+        // running. Queue another reconciliation instead of silently skipping
+        // the recovery pass.
+        unawaited(_backfillHistory(limit: 1000));
       }
     } catch (error) {
       _scheduleReconnect('تعذر الاتصال بمصدر البيانات: $error');
@@ -216,7 +220,13 @@ class BinanceMarketDataSource implements MarketDataSource {
   }
 
   Future<void> _backfillHistory({required int limit}) async {
-    if (!_started || _backfillRunning) return;
+    if (!_started) return;
+    if (_backfillRunning) {
+      if (limit > _pendingBackfillLimit) {
+        _pendingBackfillLimit = limit;
+      }
+      return;
+    }
     _backfillRunning = true;
 
     try {
@@ -262,9 +272,8 @@ class BinanceMarketDataSource implements MarketDataSource {
           final report = _integrityAnalyzer.analyze(candles);
           _emitQuality(report);
 
-          for (final candle in candles) {
-            if (!_started) break;
-            _emitCandle(candle);
+          if (_started && candles.isNotEmpty) {
+            _emitCandles(candles);
           }
         } catch (error) {
           _emitStatus(
@@ -277,6 +286,11 @@ class BinanceMarketDataSource implements MarketDataSource {
       _initialBackfillCompleted = true;
     } finally {
       _backfillRunning = false;
+      final pendingLimit = _pendingBackfillLimit;
+      _pendingBackfillLimit = 0;
+      if (_started && pendingLimit > 0) {
+        unawaited(_backfillHistory(limit: pendingLimit));
+      }
     }
   }
 
@@ -337,6 +351,14 @@ class BinanceMarketDataSource implements MarketDataSource {
   void _emitCandle(Candle candle) {
     if (!_events.isClosed) {
       _events.add(MarketCandleEvent(candle));
+    }
+  }
+
+  void _emitCandles(Iterable<Candle> candles) {
+    if (_events.isClosed) return;
+    final values = candles.toList(growable: false);
+    if (values.isNotEmpty) {
+      _events.add(MarketCandlesEvent(values));
     }
   }
 
