@@ -337,6 +337,142 @@ void main() {
     },
   );
 
+  test(
+    'honors Retry-After before continuing pages for another interval',
+    () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final sockets = <WebSocket>[];
+      var fifteenMinuteRequests = 0;
+      var oneHourRequests = 0;
+      DateTime? rateLimitedAt;
+      DateTime? retriedAt;
+      final retriedOneHour = Completer<void>();
+
+      final fifteenMinutes = MarketInterval.fifteenMinutes;
+      final oneHour = MarketInterval.oneHour;
+      final fifteenMinuteMs = fifteenMinutes.duration.inMilliseconds;
+      final oneHourMs = oneHour.duration.inMilliseconds;
+      final nowMs = DateTime.now().toUtc().millisecondsSinceEpoch;
+      final fifteenMinuteOpen =
+          (nowMs ~/ fifteenMinuteMs) * fifteenMinuteMs -
+              fifteenMinuteMs * 2000;
+      final oneHourOpen =
+          (nowMs ~/ oneHourMs) * oneHourMs - oneHourMs * 5;
+      final firstIntervalRows = [
+        for (var index = 0; index < 1000; index++)
+          [
+            fifteenMinuteOpen + index * fifteenMinuteMs,
+            '42000',
+            '42200',
+            '41900',
+            '42100',
+            '12',
+            fifteenMinuteOpen + index * fifteenMinuteMs + fifteenMinuteMs - 1,
+            '0',
+            '2',
+            '10',
+            '10',
+            '0',
+          ],
+      ];
+
+      server.listen((request) async {
+        if (request.uri.path == '/stream') {
+          final socket = await WebSocketTransformer.upgrade(request);
+          sockets.add(socket);
+          socket.listen((_) {}, onDone: () {}, onError: (Object _) {});
+          return;
+        }
+
+        request.response.headers.contentType = ContentType.json;
+        if (request.uri.path == '/api/v3/time') {
+          request.response.write(
+            jsonEncode({
+              'serverTime': DateTime.now().toUtc().millisecondsSinceEpoch,
+            }),
+          );
+          await request.response.close();
+          return;
+        }
+
+        if (request.uri.path == '/api/v3/klines') {
+          final interval = request.uri.queryParameters['interval'];
+          if (interval == fifteenMinutes.exchangeCode) {
+            fifteenMinuteRequests++;
+            request.response.write(
+              jsonEncode(
+                fifteenMinuteRequests == 1 ? firstIntervalRows : <Object>[],
+              ),
+            );
+            await request.response.close();
+            return;
+          }
+
+          if (interval == oneHour.exchangeCode) {
+            oneHourRequests++;
+            if (oneHourRequests == 1) {
+              rateLimitedAt = DateTime.now().toUtc();
+              request.response.headers.set('retry-after', '3');
+              request.response.statusCode = HttpStatus.tooManyRequests;
+            } else {
+              retriedAt = DateTime.now().toUtc();
+              if (!retriedOneHour.isCompleted) {
+                retriedOneHour.complete();
+              }
+            }
+            request.response.write('[]');
+            await request.response.close();
+            return;
+          }
+        }
+
+        request.response.statusCode = HttpStatus.notFound;
+        await request.response.close();
+      });
+
+      final source = BinanceMarketDataSource(
+        intervals: [fifteenMinutes, oneHour],
+        resumeFromOpenTimeMs: {
+          fifteenMinutes: fifteenMinuteOpen,
+          oneHour: oneHourOpen,
+        },
+        restHost: InternetAddress.loopbackIPv4.address,
+        restScheme: 'http',
+        restPort: server.port,
+        webSocketHost: InternetAddress.loopbackIPv4.address,
+        webSocketScheme: 'ws',
+        webSocketPort: server.port,
+        maxHistoricalPagesPerInterval: 1,
+      );
+      final subscription = source.events.listen((_) {});
+
+      try {
+        await source.start();
+        await retriedOneHour.future.timeout(const Duration(seconds: 8));
+
+        expect(fifteenMinuteRequests, greaterThanOrEqualTo(2));
+        expect(oneHourRequests, 2);
+        expect(rateLimitedAt, isNotNull);
+        expect(retriedAt, isNotNull);
+        expect(
+          retriedAt!.difference(rateLimitedAt!).inMilliseconds,
+          greaterThanOrEqualTo(2800),
+        );
+      } finally {
+        await subscription.cancel();
+        await source.dispose();
+        for (final socket in sockets) {
+          try {
+            await socket.close();
+          } catch (_) {
+            // The source may already have closed the rotated socket.
+          }
+        }
+        await server.close(force: true);
+      }
+    },
+  );
+
   test('does not claim the source clock is synchronized after a failed time request',
       () async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);

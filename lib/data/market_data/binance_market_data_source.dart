@@ -85,6 +85,7 @@ class BinanceMarketDataSource implements MarketDataSource {
     this.backfillRetryBaseDelay = const Duration(seconds: 5),
     this.backfillRetryMaxDelay = const Duration(minutes: 5),
     this.connectionRotationDelay = const Duration(hours: 23, minutes: 45),
+    this.maxHistoricalPagesPerInterval = 10,
     this.canGrowArchive,
   })  : intervals = intervals ?? MarketInterval.values,
         _resumeFromOpenTimeMs = Map<MarketInterval, int>.of(
@@ -121,6 +122,14 @@ class BinanceMarketDataSource implements MarketDataSource {
         webSocketPort > 65535) {
       throw ArgumentError('Invalid market-data endpoint configuration.');
     }
+    if (maxHistoricalPagesPerInterval < 1 ||
+        maxHistoricalPagesPerInterval > 10) {
+      throw ArgumentError.value(
+        maxHistoricalPagesPerInterval,
+        'maxHistoricalPagesPerInterval',
+        'Must be between 1 and 10.',
+      );
+    }
     if (connectionRotationDelay.inMilliseconds < 1 ||
         connectionRotationDelay >= const Duration(hours: 24)) {
       throw ArgumentError.value(
@@ -153,6 +162,7 @@ class BinanceMarketDataSource implements MarketDataSource {
   final Duration backfillRetryBaseDelay;
   final Duration backfillRetryMaxDelay;
   final Duration connectionRotationDelay;
+  final int maxHistoricalPagesPerInterval;
 
   // Only completed REST page persistence can advance this cursor.
   final Map<MarketInterval, int> _resumeFromOpenTimeMs;
@@ -426,7 +436,7 @@ class BinanceMarketDataSource implements MarketDataSource {
         // last atomically persisted REST page for this exact interval.
         var resumeCursor = _resumeFromOpenTimeMs[interval];
         final isResuming = resumeCursor != null;
-        const maxPagesPerInterval = 10;
+        final maxPagesPerInterval = maxHistoricalPagesPerInterval;
 
         try {
           for (var pageIndex = 0;
