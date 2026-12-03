@@ -59,6 +59,7 @@ class BinanceMarketDataSource implements MarketDataSource {
   StreamSubscription<dynamic>? _socketSubscription;
   Timer? _reconnectTimer;
   Timer? _connectionRotationTimer;
+  Timer? _backfillContinuationTimer;
 
   bool _started = false;
   bool _backfillRunning = false;
@@ -93,6 +94,8 @@ class BinanceMarketDataSource implements MarketDataSource {
     _reconnectTimer = null;
     _connectionRotationTimer?.cancel();
     _connectionRotationTimer = null;
+    _backfillContinuationTimer?.cancel();
+    _backfillContinuationTimer = null;
 
     final subscription = _socketSubscription;
     _socketSubscription = null;
@@ -241,6 +244,8 @@ class BinanceMarketDataSource implements MarketDataSource {
       }
       return;
     }
+    _backfillContinuationTimer?.cancel();
+    _backfillContinuationTimer = null;
     _backfillRunning = true;
 
     try {
@@ -325,10 +330,11 @@ class BinanceMarketDataSource implements MarketDataSource {
             }
 
             if (pageIndex == maxPagesPerInterval - 1) {
+              _pendingBackfillLimit = limit;
               _emitStatus(
                 _lastStatus,
                 detail:
-                    'استرداد ${interval.exchangeCode} وصل إلى حد الصفحات لهذه الجولة؛ سيكمل من المؤشر المحفوظ في الجولة التالية.',
+                    'استرداد ${interval.exchangeCode} وصل إلى حد الصفحات لهذه الجولة؛ ستكمل المزامنة تلقائياً بعد استراحة قصيرة.',
               );
             }
           }
@@ -346,7 +352,16 @@ class BinanceMarketDataSource implements MarketDataSource {
       final pendingLimit = _pendingBackfillLimit;
       _pendingBackfillLimit = 0;
       if (_started && pendingLimit > 0) {
-        unawaited(_backfillHistory(limit: pendingLimit));
+        _backfillContinuationTimer?.cancel();
+        _backfillContinuationTimer = Timer(
+          const Duration(seconds: 2),
+          () {
+            _backfillContinuationTimer = null;
+            if (_started) {
+              unawaited(_backfillHistory(limit: pendingLimit));
+            }
+          },
+        );
       }
     }
   }
