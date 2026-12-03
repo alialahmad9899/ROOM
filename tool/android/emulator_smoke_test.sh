@@ -93,10 +93,9 @@ DB_DIAG_DIR="$DIAG_DIR/database-check"
 mkdir -p "$DB_DIAG_DIR"
 DB_COPY="$DB_DIAG_DIR/$DATABASE_NAME"
 adb exec-out run-as "$PACKAGE_NAME" cat "$database_path" > "$DB_COPY"
-for suffix in "-wal" "-shm"; do
-  adb exec-out run-as "$PACKAGE_NAME" cat "${database_path}${suffix}" \
-    > "${DB_COPY}${suffix}" 2>/dev/null || rm -f "${DB_COPY}${suffix}"
-done
+WAL_COPY="${DB_COPY}-wal"
+adb exec-out run-as "$PACKAGE_NAME" cat "${database_path}-wal" \
+  > "$WAL_COPY" 2>/dev/null || rm -f "$WAL_COPY"
 
 python - "$DB_COPY" <<'PY'
 import sqlite3
