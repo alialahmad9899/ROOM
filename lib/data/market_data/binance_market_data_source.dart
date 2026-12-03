@@ -29,9 +29,6 @@ class BinanceMarketDataSource implements MarketDataSource {
         _resumeFromOpenTimeMs = Map<MarketInterval, int>.of(
           resumeFromOpenTimeMs ?? const {},
         ),
-        _resumeFromOpenTimeMs = Map<MarketInterval, int>.of(
-          resumeFromOpenTimeMs ?? const {},
-        ),
         _events = StreamController<MarketFeedEvent>.broadcast() {
     if (symbol.isEmpty) {
       throw ArgumentError.value(symbol, 'symbol', 'Cannot be empty.');
