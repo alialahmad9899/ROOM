@@ -1,3 +1,7 @@
+abstract interface class DeviceStorageCapacityProvider {
+  Future<DeviceStorageCapacity> read();
+}
+
 class DeviceStorageCapacity {
   const DeviceStorageCapacity({
     required this.totalBytes,

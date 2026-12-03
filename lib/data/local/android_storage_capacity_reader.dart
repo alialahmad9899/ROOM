@@ -2,13 +2,14 @@ import 'package:flutter/services.dart';
 
 import '../../domain/market/device_storage_capacity.dart';
 
-class AndroidStorageCapacityReader {
+class AndroidStorageCapacityReader implements DeviceStorageCapacityProvider {
   const AndroidStorageCapacityReader({
     this._channel = const MethodChannel('com.orbitai.app/storage'),
   });
 
   final MethodChannel _channel;
 
+  @override
   Future<DeviceStorageCapacity> read() async {
     final values = await _channel.invokeMapMethod<String, Object?>(
       'readCapacity',

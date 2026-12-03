@@ -624,7 +624,6 @@ class _MarketHomePageState extends State<MarketHomePage> {
 
   Widget _buildStorageCard() {
     final snapshot = _storageSnapshot;
-    final capacity = _deviceStorageCapacity;
     final budget = _storageBudget;
 
     return Card(
