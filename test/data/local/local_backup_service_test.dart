@@ -106,7 +106,9 @@ void main() {
           expect(await savedBackup.exists(), isTrue);
           return <String, Object?>{
             'uri': 'content://provider/saved-backup',
-            'sizeBytes': await savedBackup.length(),
+            // Some document providers do not expose OpenableColumns.SIZE.
+            // Staging must still be bounded by the byte cap sent from Dart.
+            'sizeBytes': null,
           };
         case 'stageBackup':
           final arguments = call.arguments as Map<Object?, Object?>;
