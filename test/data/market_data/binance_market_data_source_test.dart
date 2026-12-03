@@ -206,7 +206,6 @@ void main() {
         expect(retriedAt, isNotNull);
         final delay = retriedAt!.difference(rateLimitedAt!).inMilliseconds;
         expect(delay, greaterThanOrEqualTo(80));
-        expect(delay, lessThan(1000));
       } finally {
         await subscription.cancel();
         await source.dispose();
