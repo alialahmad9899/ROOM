@@ -11,9 +11,10 @@ import '../../domain/market/market_interval.dart';
 import '../../domain/market/local_backup_import_report.dart';
 
 class SqliteCandleStore {
-  SqliteCandleStore._(this._database);
+  SqliteCandleStore._(this._database, this._supportsConditionalUpsert);
 
   final sqflite.Database _database;
+  final bool _supportsConditionalUpsert;
 
   /// Opens the app database.
   ///
@@ -43,7 +44,32 @@ class SqliteCandleStore {
       ),
     );
 
-    return SqliteCandleStore._(database);
+    var supportsConditionalUpsert = false;
+    try {
+      final rows = await database.rawQuery(
+        'SELECT sqlite_version() AS version',
+      );
+      final version = rows.first['version'];
+      if (version is String) {
+        supportsConditionalUpsert = _sqliteSupportsConditionalUpsert(version);
+      }
+    } catch (_) {
+      // Older or restricted SQLite builds retain the compatible two-step path.
+    }
+
+    return SqliteCandleStore._(database, supportsConditionalUpsert);
+  }
+
+  static bool _sqliteSupportsConditionalUpsert(String version) {
+    final match = RegExp(r'^(\\d+)\\.(\\d+)\\.(\\d+)').firstMatch(version);
+    if (match == null) return false;
+    final major = int.tryParse(match.group(1) ?? '');
+    final minor = int.tryParse(match.group(2) ?? '');
+    final patch = int.tryParse(match.group(3) ?? '');
+    if (major == null || minor == null || patch == null) return false;
+    if (major != 3) return major > 3;
+    if (minor != 24) return minor > 24;
+    return patch >= 0;
   }
 
   static Future<void> _createCandleSchema(
@@ -511,7 +537,61 @@ class SqliteCandleStore {
     sqflite.DatabaseExecutor transaction,
     List<Candle> values,
   ) async {
+    const conditionalUpsertSql = '''
+      INSERT INTO market_candles (
+        symbol, instrument_id, transport, interval_code, open_time_ms,
+        close_time_ms, open, high, low, close, volume, is_closed,
+        event_time_ms, received_at_ms, processed_at_ms,
+        source_clock_offset_ms, source_id
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(instrument_id, source_id, interval_code, open_time_ms)
+      DO UPDATE SET
+        symbol = excluded.symbol,
+        transport = excluded.transport,
+        close_time_ms = excluded.close_time_ms,
+        open = excluded.open,
+        high = excluded.high,
+        low = excluded.low,
+        close = excluded.close,
+        volume = excluded.volume,
+        is_closed = excluded.is_closed,
+        event_time_ms = excluded.event_time_ms,
+        received_at_ms = excluded.received_at_ms,
+        processed_at_ms = excluded.processed_at_ms,
+        source_clock_offset_ms = excluded.source_clock_offset_ms
+      WHERE excluded.event_time_ms >= market_candles.event_time_ms
+    ''';
+
     for (final candle in values) {
+      if (_supportsConditionalUpsert) {
+        await transaction.rawInsert(
+          conditionalUpsertSql,
+          [
+            candle.symbol,
+            candle.instrumentId,
+            candle.transport.databaseValue,
+            candle.interval.exchangeCode,
+            candle.openTimeMs,
+            candle.closeTimeMs,
+            candle.open,
+            candle.high,
+            candle.low,
+            candle.close,
+            candle.volume,
+            candle.isClosed ? 1 : 0,
+            candle.eventTimeMs,
+            candle.receivedAtMs,
+            candle.processedAtMs,
+            candle.sourceClockOffsetMs,
+            candle.sourceId,
+          ],
+        );
+        continue;
+      }
+
+      // SQLite versions before 3.24.0 use the compatible insert/update path.
+      // REST and WebSocket remain one source identity; older events cannot
+      // overwrite a row with a later event timestamp.
       final candleMap = candle.toDatabaseMap();
       final key = [
         candle.instrumentId,
@@ -519,9 +599,6 @@ class SqliteCandleStore {
         candle.interval.exchangeCode,
         candle.openTimeMs,
       ];
-
-      // REST and WebSocket are transports, not separate source identities.
-      // They therefore update the same provider candle row.
       await transaction.insert(
         'market_candles',
         candleMap,
