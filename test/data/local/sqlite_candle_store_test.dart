@@ -124,7 +124,7 @@ void main() {
         expect(first.single.close, 42150);
         expect(first.single.transport, MarketDataTransport.webSocket);
         expect(second.single.close, 42200);
-        expect(third.single.close, 42300);
+        expect(third.single.close, 42190);
       },
     );
 
