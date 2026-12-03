@@ -522,10 +522,12 @@ void main() {
     () async {
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       final sockets = <WebSocket>[];
+      var streamConnections = 0;
       var fifteenMinuteRequests = 0;
       var oneHourRequests = 0;
       DateTime? rateLimitedAt;
       DateTime? retriedAt;
+      final reconnected = Completer<void>();
       final retriedOneHour = Completer<void>();
 
       final fifteenMinutes = MarketInterval.fifteenMinutes;
@@ -560,6 +562,10 @@ void main() {
         if (request.uri.path == '/stream') {
           final socket = await WebSocketTransformer.upgrade(request);
           sockets.add(socket);
+          streamConnections++;
+          if (streamConnections >= 2 && !reconnected.isCompleted) {
+            reconnected.complete();
+          }
           socket.listen((_) {}, onDone: () {}, onError: (Object _) {});
           return;
         }
@@ -606,6 +612,11 @@ void main() {
             }
             request.response.write('[]');
             await request.response.close();
+            if (!signalRetry && oneHourRequests == 1) {
+              // Simulate a WebSocket reconnect during Retry-After. It must not
+              // force an early historical REST request.
+              await sockets.first.close();
+            }
             if (signalRetry && !retriedOneHour.isCompleted) {
               retriedOneHour.complete();
             }
@@ -635,8 +646,10 @@ void main() {
 
       try {
         await source.start();
+        await reconnected.future.timeout(const Duration(seconds: 5));
         await retriedOneHour.future.timeout(const Duration(seconds: 8));
 
+        expect(streamConnections, greaterThanOrEqualTo(2));
         expect(fifteenMinuteRequests, greaterThanOrEqualTo(2));
         expect(oneHourRequests, 2);
         expect(rateLimitedAt, isNotNull);

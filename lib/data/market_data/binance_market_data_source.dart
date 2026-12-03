@@ -432,7 +432,10 @@ class BinanceMarketDataSource implements MarketDataSource {
     _MarketDataHttpException? clockSyncFailure,
   }) async {
     if (!_started) return;
-    if (_backfillRunning) {
+    if (_backfillRunning || _backfillRetryTimer != null) {
+      // A reconnect, gap or out-of-order event must not bypass a provider's
+      // Retry-After delay. Keep the largest requested backfill and let the
+      // existing retry timer resume it when the delay expires.
       if (limit > _pendingBackfillLimit) {
         _pendingBackfillLimit = limit;
       }
@@ -440,8 +443,6 @@ class BinanceMarketDataSource implements MarketDataSource {
     }
     _backfillContinuationTimer?.cancel();
     _backfillContinuationTimer = null;
-    _backfillRetryTimer?.cancel();
-    _backfillRetryTimer = null;
     _backfillRunning = true;
     var hadFailure = false;
     Duration? serverRetryAfter;
