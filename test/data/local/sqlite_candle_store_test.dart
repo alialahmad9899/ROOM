@@ -39,6 +39,9 @@ void main() {
     double close = 42100,
     MarketInterval interval = MarketInterval.fifteenMinutes,
     bool valid = true,
+    String instrumentId = 'crypto.spot.binance.BTC.USDT',
+    String sourceId = 'binance_public',
+    MarketDataTransport transport = MarketDataTransport.rest,
   }) {
     return Candle(
       symbol: 'BTCUSDT',
@@ -55,12 +58,121 @@ void main() {
       receivedAtMs: eventTimeMs + 2,
       processedAtMs: eventTimeMs + 3,
       sourceClockOffsetMs: 0,
-      instrumentId: 'crypto.spot.binance.BTC.USDT',
-      sourceId: 'binance_public',
+      instrumentId: instrumentId,
+      sourceId: sourceId,
+      transport: transport,
     );
   }
 
   group('SqliteCandleStore integration', () {
+    test(
+      'keeps identical candle timestamps isolated by instrument and source',
+      () async {
+        const openTime = 1796258700000;
+        final binance = makeCandle(
+          openTimeMs: openTime,
+          eventTimeMs: openTime + 100,
+          close: 42100,
+        );
+        final alternateSource = makeCandle(
+          openTimeMs: openTime,
+          eventTimeMs: openTime + 200,
+          close: 42200,
+          sourceId: 'alternate_public',
+        );
+        final alternateInstrument = makeCandle(
+          openTimeMs: openTime,
+          eventTimeMs: openTime + 300,
+          close: 42300,
+          instrumentId: 'crypto.spot.othervenue.BTC.USDT',
+          sourceId: 'othervenue_public',
+        );
+        final webSocketRevision = makeCandle(
+          openTimeMs: openTime,
+          eventTimeMs: openTime + 400,
+          close: 42150,
+          transport: MarketDataTransport.webSocket,
+        );
+
+        await store.upsertAll([
+          binance,
+          alternateSource,
+          alternateInstrument,
+        ]);
+        await store.upsert(webSocketRevision);
+
+        final first = await store.latestCandles(
+          symbol: 'BTCUSDT',
+          instrumentId: binance.instrumentId,
+          sourceId: binance.sourceId,
+          interval: MarketInterval.fifteenMinutes,
+        );
+        final second = await store.latestCandles(
+          symbol: 'BTCUSDT',
+          instrumentId: alternateSource.instrumentId,
+          sourceId: alternateSource.sourceId,
+          interval: MarketInterval.fifteenMinutes,
+        );
+        final third = await store.latestCandles(
+          symbol: 'BTCUSDT',
+          instrumentId: alternateInstrument.instrumentId,
+          sourceId: alternateInstrument.sourceId,
+          interval: MarketInterval.fifteenMinutes,
+        );
+
+        expect(first, hasLength(1));
+        expect(first.single.close, 42150);
+        expect(first.single.transport, MarketDataTransport.webSocket);
+        expect(second.single.close, 42200);
+        expect(third.single.close, 42300);
+      },
+    );
+
+    test(
+      'keeps historical resume cursors independent for each instrument/source',
+      () async {
+        const openTime = 1796258700000;
+        final binance = makeCandle(
+          openTimeMs: openTime,
+          eventTimeMs: openTime + 899999,
+        );
+        final alternate = makeCandle(
+          openTimeMs: openTime,
+          eventTimeMs: openTime + 899999,
+          sourceId: 'alternate_public',
+        );
+
+        await store.upsertHistoricalPage(
+          [binance],
+          nextOpenTimeMs: openTime + 900000,
+        );
+        await store.upsertHistoricalPage(
+          [alternate],
+          nextOpenTimeMs: openTime + 1800000,
+        );
+
+        final binanceCursor = await store.loadResumeCursors(
+          symbol: 'BTCUSDT',
+          instrumentId: binance.instrumentId,
+          sourceId: binance.sourceId,
+        );
+        final alternateCursor = await store.loadResumeCursors(
+          symbol: 'BTCUSDT',
+          instrumentId: alternate.instrumentId,
+          sourceId: alternate.sourceId,
+        );
+
+        expect(
+          binanceCursor[MarketInterval.fifteenMinutes],
+          openTime + 900000,
+        );
+        expect(
+          alternateCursor[MarketInterval.fifteenMinutes],
+          openTime + 1800000,
+        );
+      },
+    );
+
     test('persists candles after closing and reopening the database', () async {
       final expected = makeCandle(
         openTimeMs: 1796258700000,
@@ -540,6 +652,8 @@ void main() {
       );
       final backup = await store.exportBackup(
         symbol: 'BTCUSDT',
+        instrumentId: 'crypto.spot.binance.BTC.USDT',
+        sourceId: 'binance_public',
         directory: temporaryDirectory,
         pageSize: 1,
       );
@@ -599,6 +713,8 @@ void main() {
 
       final backup = await store.exportBackup(
         symbol: 'BTCUSDT',
+        instrumentId: 'crypto.spot.binance.BTC.USDT',
+        sourceId: 'binance_public',
         directory: temporaryDirectory,
       );
       final records = await backup.readAsLines();
@@ -660,6 +776,8 @@ void main() {
       );
       final backup = await store.exportBackup(
         symbol: 'BTCUSDT',
+        instrumentId: 'crypto.spot.binance.BTC.USDT',
+        sourceId: 'binance_public',
         directory: temporaryDirectory,
       );
 
