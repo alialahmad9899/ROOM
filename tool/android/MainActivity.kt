@@ -214,9 +214,9 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    /// Copies a selected document only after Dart has checked the current
-    /// storage budget. The streaming cap also protects providers that cannot
-    /// report an accurate OpenableColumns.SIZE value.
+    // Copies a selected document only after Dart has checked the current
+    // storage budget. The streaming cap also protects providers that cannot
+    // report an accurate OpenableColumns.SIZE value.
     private fun stageBackupFile(uriString: String?, maxBytes: Long?): String {
         if (uriString.isNullOrBlank()) {
             throw IllegalArgumentException("Selected backup URI is missing.")
