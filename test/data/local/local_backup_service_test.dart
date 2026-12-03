@@ -183,45 +183,46 @@ void main() {
   test(
     'rejects an oversized backup before asking Android to stage it',
     () async {
-    var stageCalls = 0;
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(backupChannel, (call) async {
-      switch (call.method) {
-        case 'openBackup':
-          return <String, Object?>{
-            'uri': 'content://provider/oversized-backup',
-            'sizeBytes': 30 * 1024 * 1024,
-          };
-        case 'stageBackup':
-          stageCalls++;
-          throw StateError(
-            'stageBackup must not be called for an oversized file',
-          );
-        default:
-          throw MissingPluginException(
-            'Unexpected backup action: ${call.method}',
-          );
-      }
-    });
+      var stageCalls = 0;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(backupChannel, (call) async {
+        switch (call.method) {
+          case 'openBackup':
+            return <String, Object?>{
+              'uri': 'content://provider/oversized-backup',
+              'sizeBytes': 30 * 1024 * 1024,
+            };
+          case 'stageBackup':
+            stageCalls++;
+            throw StateError(
+              'stageBackup must not be called for an oversized file',
+            );
+          default:
+            throw MissingPluginException(
+              'Unexpected backup action: ${call.method}',
+            );
+        }
+      });
 
-    final service = LocalBackupService(
-      candleStore: targetStore,
-      storageBudgetGuard: storageGuard(
-        availableBytes: 600 * 1024 * 1024,
-      ),
-    );
+      final service = LocalBackupService(
+        candleStore: targetStore,
+        storageBudgetGuard: storageGuard(
+          availableBytes: 600 * 1024 * 1024,
+        ),
+      );
 
-    await expectLater(
-      service.importBackupFromUser(
-        expectedSymbol: 'BTCUSDT',
-        expectedInstrumentId: instrumentId,
-        expectedSourceId: sourceId,
-      ),
-      throwsStateError,
-    );
-    expect(stageCalls, 0);
-    expect(await stagedBackup.exists(), isFalse);
-  });
+      await expectLater(
+        service.importBackupFromUser(
+          expectedSymbol: 'BTCUSDT',
+          expectedInstrumentId: instrumentId,
+          expectedSourceId: sourceId,
+        ),
+        throwsStateError,
+      );
+      expect(stageCalls, 0);
+      expect(await stagedBackup.exists(), isFalse);
+    },
+  );;
 }
 
 class _FakeStorageCapacityProvider implements DeviceStorageCapacityProvider {
