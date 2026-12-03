@@ -177,6 +177,14 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: bash tool/android/emulator_smoke_test.sh
 
+      - name: Upload emulator diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: orbit-ai-emulator-diagnostics-${{ github.run_number }}
+          path: ${{ runner.temp }}/orbit-ai-emulator-diagnostics
+          if-no-files-found: warn
+          retention-days: 7
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:

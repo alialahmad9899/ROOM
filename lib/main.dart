@@ -29,7 +29,9 @@ Future<void> main() async {
         storageBudgetGuard: storageBudgetGuard,
       ),
     );
-  } catch (error) {
+  } catch (error, stackTrace) {
+    print('ORBIT_AI_STARTUP_FAILURE: $error');
+    print(stackTrace);
     runApp(OrbitStartupFailure(error: error));
   }
 }
