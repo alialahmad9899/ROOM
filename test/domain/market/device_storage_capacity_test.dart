@@ -152,8 +152,10 @@ void main() {
       expect(provider.readCount, 1);
       provider.fail(StateError('temporary platform failure'));
 
-      await expectLater(first, throwsStateError);
-      await expectLater(concurrent, throwsStateError);
+      await Future.wait([
+        expectLater(first, throwsStateError),
+        expectLater(concurrent, throwsStateError),
+      ]);
 
       provider.capacity = const DeviceStorageCapacity(
         totalBytes: 16 * 1024 * 1024 * 1024,
