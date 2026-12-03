@@ -2,7 +2,9 @@ package com.orbitai.app
 
 import android.app.Activity
 import android.content.Intent
+import android.net.Uri
 import android.os.StatFs
+import android.provider.OpenableColumns
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -114,6 +116,19 @@ class MainActivity : FlutterActivity() {
                         )
                     }
                 }
+                "stageBackup" -> {
+                    try {
+                        val uri = call.argument<String>("uri")
+                        val maxBytes = call.argument<Number>("maxBytes")?.toLong()
+                        result.success(stageBackupFile(uri, maxBytes))
+                    } catch (error: Exception) {
+                        result.error(
+                            "BACKUP_STAGE_FAILED",
+                            error.message ?: "Unable to stage the selected backup safely.",
+                            null
+                        )
+                    }
+                }
                 else -> result.notImplemented()
             }
         }
@@ -160,18 +175,12 @@ class MainActivity : FlutterActivity() {
                     result.success(true)
                 }
                 "open" -> {
-                    val importFile = File(
-                        cacheDir,
-                        "orbit_ai_backup_import_${System.currentTimeMillis()}.orbitbackup"
+                    result.success(
+                        mapOf(
+                            "uri" to selectedUri.toString(),
+                            "sizeBytes" to queryDocumentSize(selectedUri)
+                        )
                     )
-                    val input = contentResolver.openInputStream(selectedUri)
-                        ?: throw FileNotFoundException("Unable to open the selected backup.")
-                    input.use { source ->
-                        importFile.outputStream().buffered().use { output ->
-                            source.copyTo(output)
-                        }
-                    }
-                    result.success(importFile.absolutePath)
                 }
                 else -> result.error(
                     "BACKUP_PICKER_STATE_INVALID",
@@ -185,6 +194,69 @@ class MainActivity : FlutterActivity() {
                 error.message ?: "Backup file transfer failed.",
                 null
             )
+        }
+    }
+
+    private fun queryDocumentSize(uri: Uri): Long? {
+        return contentResolver.query(
+            uri,
+            arrayOf(OpenableColumns.SIZE),
+            null,
+            null,
+            null
+        )?.use { cursor ->
+            val sizeColumn = cursor.getColumnIndex(OpenableColumns.SIZE)
+            if (sizeColumn < 0 || !cursor.moveToFirst()) {
+                null
+            } else {
+                cursor.getLong(sizeColumn).takeIf { it >= 0L }
+            }
+        }
+    }
+
+    /// Copies a selected document only after Dart has checked the current
+    /// storage budget. The streaming cap also protects providers that cannot
+    /// report an accurate OpenableColumns.SIZE value.
+    private fun stageBackupFile(uriString: String?, maxBytes: Long?): String {
+        if (uriString.isNullOrBlank()) {
+            throw IllegalArgumentException("Selected backup URI is missing.")
+        }
+        if (maxBytes == null || maxBytes <= 0L) {
+            throw IllegalArgumentException("Safe backup staging limit is invalid.")
+        }
+
+        val sourceUri = Uri.parse(uriString)
+        val importFile = File.createTempFile(
+            "orbit_ai_backup_import_",
+            ".orbitbackup",
+            cacheDir
+        )
+        try {
+            val input = contentResolver.openInputStream(sourceUri)
+                ?: throw FileNotFoundException("Unable to open the selected backup.")
+            input.use { source ->
+                importFile.outputStream().buffered().use { output ->
+                    val buffer = ByteArray(16 * 1024)
+                    var copiedBytes = 0L
+                    while (true) {
+                        val count = source.read(buffer)
+                        if (count < 0) break
+                        if (count == 0) continue
+                        val nextBytes = count.toLong()
+                        if (nextBytes > maxBytes - copiedBytes) {
+                            throw FileNotFoundException(
+                                "Selected backup exceeds the safe temporary storage limit."
+                            )
+                        }
+                        copiedBytes += nextBytes
+                        output.write(buffer, 0, count)
+                    }
+                }
+            }
+            return importFile.absolutePath
+        } catch (error: Exception) {
+            importFile.delete()
+            throw error
         }
     }
 

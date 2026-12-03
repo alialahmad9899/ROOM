@@ -24,6 +24,7 @@ void main() {
   late SqliteCandleStore sourceStore;
   late SqliteCandleStore targetStore;
   late File savedBackup;
+  late File stagedBackup;
 
   setUp(() async {
     temporaryDirectory = await Directory.systemTemp.createTemp(
@@ -40,6 +41,9 @@ void main() {
     savedBackup = File(
       p.join(temporaryDirectory.path, 'saved_by_android.orbitbackup'),
     );
+    stagedBackup = File(
+      p.join(temporaryDirectory.path, 'staged_by_android.orbitbackup'),
+    );
   });
 
   tearDown(() async {
@@ -52,8 +56,13 @@ void main() {
     }
   });
 
-  StorageBudgetGuard storageGuard() => StorageBudgetGuard(
-        capacityProvider: _FakeStorageCapacityProvider(),
+  StorageBudgetGuard storageGuard({
+    int availableBytes = 8 * 1024 * 1024 * 1024,
+  }) =>
+      StorageBudgetGuard(
+        capacityProvider: _FakeStorageCapacityProvider(
+          availableBytes: availableBytes,
+        ),
       );
 
   test('exports through Android file picker and restores through the channel',
@@ -95,7 +104,19 @@ void main() {
           return true;
         case 'openBackup':
           expect(await savedBackup.exists(), isTrue);
-          return savedBackup.path;
+          return <String, Object?>{
+            'uri': 'content://provider/saved-backup',
+            'sizeBytes': await savedBackup.length(),
+          };
+        case 'stageBackup':
+          final arguments = call.arguments as Map<Object?, Object?>;
+          expect(arguments['uri'], 'content://provider/saved-backup');
+          expect(
+            arguments['maxBytes']! as int,
+            greaterThan(await savedBackup.length()),
+          );
+          await savedBackup.copy(stagedBackup.path);
+          return stagedBackup.path;
         default:
           throw MissingPluginException('Unexpected backup action: ${call.method}');
       }
@@ -132,7 +153,8 @@ void main() {
 
     expect(report, isNotNull);
     expect(report!.candleRecords, 1);
-    expect(await savedBackup.exists(), isFalse);
+    expect(await savedBackup.exists(), isTrue);
+    expect(await stagedBackup.exists(), isFalse);
 
     final restored = await targetStore.latestCandles(
       symbol: 'BTCUSDT',
@@ -153,13 +175,56 @@ void main() {
       openTime + 900000,
     );
   });
+
+  test('rejects an oversized backup before asking Android to stage it', () async {
+    var stageCalls = 0;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(backupChannel, (call) async {
+      switch (call.method) {
+        case 'openBackup':
+          return <String, Object?>{
+            'uri': 'content://provider/oversized-backup',
+            'sizeBytes': 30 * 1024 * 1024,
+          };
+        case 'stageBackup':
+          stageCalls++;
+          throw StateError('stageBackup must not be called for an oversized file');
+        default:
+          throw MissingPluginException('Unexpected backup action: ${call.method}');
+      }
+    });
+
+    final service = LocalBackupService(
+      candleStore: targetStore,
+      storageBudgetGuard: storageGuard(
+        availableBytes: 600 * 1024 * 1024,
+      ),
+    );
+
+    await expectLater(
+      service.importBackupFromUser(
+        expectedSymbol: 'BTCUSDT',
+        expectedInstrumentId: instrumentId,
+        expectedSourceId: sourceId,
+      ),
+      throwsStateError,
+    );
+    expect(stageCalls, 0);
+    expect(await stagedBackup.exists(), isFalse);
+  });
 }
 
 class _FakeStorageCapacityProvider implements DeviceStorageCapacityProvider {
+  const _FakeStorageCapacityProvider({
+    this.availableBytes = 8 * 1024 * 1024 * 1024,
+  });
+
+  final int availableBytes;
+
   @override
-  Future<DeviceStorageCapacity> read() async => const DeviceStorageCapacity(
+  Future<DeviceStorageCapacity> read() async => DeviceStorageCapacity(
         totalBytes: 32 * 1024 * 1024 * 1024,
-        availableBytes: 8 * 1024 * 1024 * 1024,
-        freeBytes: 8 * 1024 * 1024 * 1024,
+        availableBytes: availableBytes,
+        freeBytes: availableBytes,
       );
 }

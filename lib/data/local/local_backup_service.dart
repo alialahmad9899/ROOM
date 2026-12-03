@@ -69,19 +69,64 @@ class LocalBackupService {
     String? expectedInstrumentId,
     String? expectedSourceId,
   }) async {
-    final selectedPath = await _channel.invokeMethod<String>('openBackup');
-    if (selectedPath == null || selectedPath.isEmpty) return null;
+    final selection =
+        await _channel.invokeMapMethod<String, Object?>('openBackup');
+    if (selection == null) return null;
+
+    final selectedUri = selection['uri'];
+    if (selectedUri is! String || selectedUri.isEmpty) {
+      throw const FormatException('لم يُرجع منتقي Android رابط النسخة الاحتياطية.');
+    }
+
+    final rawFileBytes = selection['sizeBytes'];
+    if (rawFileBytes != null && rawFileBytes is! num) {
+      throw const FormatException('حجم ملف النسخة الاحتياطية غير صالح.');
+    }
+    if (rawFileBytes is num && rawFileBytes < 0) {
+      throw const FormatException('حجم ملف النسخة الاحتياطية غير صالح.');
+    }
+
+    // Check capacity before Android copies the selected document into app cache.
+    const restoreOverheadBytes = 8 * 1024 * 1024;
+    final budget = await storageBudgetGuard.readBudget(forceRefresh: true);
+    final availableForArchive = budget.availableForArchiveBytes;
+    final maximumStagingBytes = availableForArchive > restoreOverheadBytes
+        ? (availableForArchive - restoreOverheadBytes) ~/ 4
+        : 0;
+    if (maximumStagingBytes <= 0) {
+      throw StateError(
+        'المساحة المتاحة لا تكفي لتجهيز النسخة مع الحفاظ على هامش الأمان.',
+      );
+    }
+    if (rawFileBytes is num && rawFileBytes.toInt() > maximumStagingBytes) {
+      throw StateError(
+        'حجم النسخة الاحتياطية يتجاوز المساحة الآمنة المتاحة قبل الاستعادة.',
+      );
+    }
+
+    final selectedPath = await _channel.invokeMethod<String>(
+      'stageBackup',
+      {
+        'uri': selectedUri,
+        'maxBytes': maximumStagingBytes,
+      },
+    );
+    if (selectedPath == null || selectedPath.isEmpty) {
+      throw const FormatException('تعذر تجهيز ملف النسخة الاحتياطية للاستعادة.');
+    }
 
     final backupFile = File(selectedPath);
     try {
       if (!await backupFile.exists()) {
-        throw const FormatException('لم يتم العثور على ملف النسخة الاحتياطية.');
+        throw const FormatException('لم يتم العثور على ملف النسخة الاحتياطية المؤقت.');
       }
 
+      // Recheck after staging in case available space changed during the copy.
       final fileBytes = await backupFile.length();
-      final budget = await storageBudgetGuard.readBudget(forceRefresh: true);
-      final requiredRestoreBytes = (fileBytes * 4) + 8 * 1024 * 1024;
-      if (budget.availableForArchiveBytes < requiredRestoreBytes) {
+      final refreshedBudget =
+          await storageBudgetGuard.readBudget(forceRefresh: true);
+      final requiredRestoreBytes = (fileBytes * 4) + restoreOverheadBytes;
+      if (refreshedBudget.availableForArchiveBytes < requiredRestoreBytes) {
         throw StateError(
           'المساحة المتاحة لا تكفي لاستعادة النسخة مع الحفاظ على هامش الأمان.',
         );
