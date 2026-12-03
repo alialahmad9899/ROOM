@@ -17,6 +17,10 @@ typedef HistoricalPagePersister = Future<void> Function(
   required int nextOpenTimeMs,
 });
 
+typedef ArchiveGrowthCheck = Future<bool> Function({
+  required bool forceRefresh,
+});
+
 /// Public market-data-only adapter. It never authenticates or submits orders.
 class BinanceMarketDataSource implements MarketDataSource {
   BinanceMarketDataSource({
@@ -26,6 +30,7 @@ class BinanceMarketDataSource implements MarketDataSource {
     this.persistHistoricalPage,
     this.restHost = 'data-api.binance.vision',
     this.webSocketHost = 'data-stream.binance.vision',
+    this.canGrowArchive,
   })  : intervals = intervals ?? MarketInterval.values,
         _resumeFromOpenTimeMs = Map<MarketInterval, int>.of(
           resumeFromOpenTimeMs ?? const {},
@@ -50,6 +55,7 @@ class BinanceMarketDataSource implements MarketDataSource {
   // Only completed REST page persistence can advance this cursor.
   final Map<MarketInterval, int> _resumeFromOpenTimeMs;
   final HistoricalPagePersister? persistHistoricalPage;
+  final ArchiveGrowthCheck? canGrowArchive;
 
   final StreamController<MarketFeedEvent> _events;
   final HttpClient _httpClient = HttpClient()
@@ -290,6 +296,16 @@ class BinanceMarketDataSource implements MarketDataSource {
               pageIndex++) {
             if (!_started) break;
 
+            if (!await _canGrowArchive()) {
+              _emitStatus(
+                _lastStatus,
+                detail:
+                    'توقفت مزامنة التاريخ لحماية مساحة الهاتف المتبقية. ستتم إعادة فحص المساحة تلقائياً.',
+              );
+              _scheduleStorageRetry(limit);
+              return;
+            }
+
             final previousCursor = resumeCursor;
             final query = <String, String>{
               'symbol': symbol,
@@ -336,6 +352,15 @@ class BinanceMarketDataSource implements MarketDataSource {
             // another page. A failed write must never skip historical data.
             final persistPage = persistHistoricalPage;
             if (persistPage != null) {
+              if (!await _canGrowArchive()) {
+                _emitStatus(
+                  _lastStatus,
+                  detail:
+                      'توقفت مزامنة التاريخ لحماية مساحة الهاتف المتبقية. لم يتم تحريك مؤشر الاستئناف.',
+                );
+                _scheduleStorageRetry(limit);
+                return;
+              }
               await persistPage(candles, nextOpenTimeMs: nextCursor);
             }
             resumeCursor = nextCursor;
@@ -389,6 +414,35 @@ class BinanceMarketDataSource implements MarketDataSource {
         );
       }
     }
+  }
+
+  Future<bool> _canGrowArchive({bool forceRefresh = false}) async {
+    final check = canGrowArchive;
+    if (check == null) return true;
+    try {
+      return await check(forceRefresh: forceRefresh);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  void _scheduleStorageRetry(int limit) {
+    if (!_started) return;
+    _backfillContinuationTimer?.cancel();
+    _backfillContinuationTimer = Timer(
+      const Duration(seconds: 35),
+      () async {
+        _backfillContinuationTimer = null;
+        if (!_started) return;
+
+        final canGrow = await _canGrowArchive(forceRefresh: true);
+        if (canGrow) {
+          unawaited(_backfillHistory(limit: limit));
+        } else {
+          _scheduleStorageRetry(limit);
+        }
+      },
+    );
   }
 
   Future<dynamic> _getJson(Uri uri) async {

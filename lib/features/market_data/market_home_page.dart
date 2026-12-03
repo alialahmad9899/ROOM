@@ -2,13 +2,11 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../data/local/android_storage_capacity_reader.dart';
-
 import '../../data/local/sqlite_candle_store.dart';
+import '../../data/local/storage_budget_guard.dart';
 import '../../domain/market/candle.dart';
 import '../../domain/market/candle_integrity_report.dart';
 import '../../domain/market/candle_storage_snapshot.dart';
-import '../../domain/market/device_storage_capacity.dart';
 import '../../domain/market/market_data_source.dart';
 import '../../domain/market/market_feed_event.dart';
 import '../../domain/market/market_interval.dart';
@@ -17,11 +15,13 @@ class MarketHomePage extends StatefulWidget {
   const MarketHomePage({
     required this.candleStore,
     required this.marketDataSource,
+    required this.storageBudgetGuard,
     super.key,
   });
 
   final SqliteCandleStore candleStore;
   final MarketDataSource marketDataSource;
+  final StorageBudgetGuard storageBudgetGuard;
 
   @override
   State<MarketHomePage> createState() => _MarketHomePageState();
@@ -38,7 +38,6 @@ class _MarketHomePageState extends State<MarketHomePage> {
   String? _connectionDetail;
   String? _storageError;
   CandleStorageSnapshot? _storageSnapshot;
-  DeviceStorageCapacity? _deviceStorageCapacity;
   StorageBudget? _storageBudget;
   String? _capacityError;
 
@@ -134,14 +133,12 @@ class _MarketHomePageState extends State<MarketHomePage> {
 
   Future<void> _loadStorageSnapshot() async {
     try {
-      final capacity = await const AndroidStorageCapacityReader().read();
+      final budget = await widget.storageBudgetGuard.readBudget();
       final snapshot = await widget.candleStore.storageSnapshot(
         symbol: 'BTCUSDT',
       );
-      final budget = const StorageBudgetPolicy().evaluate(capacity);
       if (!mounted) return;
       setState(() {
-        _deviceStorageCapacity = capacity;
         _storageSnapshot = snapshot;
         _storageBudget = budget;
         _capacityError = null;
@@ -154,9 +151,19 @@ class _MarketHomePageState extends State<MarketHomePage> {
 
   Future<void> _persistCandles(Iterable<Candle> candles) async {
     try {
+      if (!await widget.storageBudgetGuard.canGrowArchive()) {
+        if (mounted) {
+          setState(
+            () => _storageError =
+                'توقف حفظ بيانات جديدة لحماية المساحة المتبقية. لم يتم حذف أي بيانات.',
+          );
+        }
+        return;
+      }
       await widget.candleStore.upsertAll(candles);
       if (mounted && _storageError != null) {
         setState(() => _storageError = null);
+        unawaited(_loadStorageSnapshot());
       }
     } catch (error) {
       if (mounted) {
@@ -652,7 +659,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
             ),
             _storageMetric(
               'المساحة المتاحة في الهاتف',
-              capacity == null ? '—' : _formatBytes(capacity.availableBytes),
+              budget == null ? '—' : _formatBytes(budget.availableBytes),
             ),
             _storageMetric(
               'هامش الأمان المحمي',

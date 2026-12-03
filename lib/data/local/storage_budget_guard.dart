@@ -1,0 +1,58 @@
+import '../../domain/market/device_storage_capacity.dart';
+
+/// Caches the device-space reading and fails closed when Android cannot
+/// provide a trustworthy measurement. No cleanup or data deletion is done.
+class StorageBudgetGuard {
+  StorageBudgetGuard({
+    required this.capacityProvider,
+    this.policy = const StorageBudgetPolicy(),
+    this.cacheDuration = const Duration(seconds: 30),
+  });
+
+  final DeviceStorageCapacityProvider capacityProvider;
+  final StorageBudgetPolicy policy;
+  final Duration cacheDuration;
+
+  DateTime? _lastReadAt;
+  StorageBudget? _cachedBudget;
+  Object? _cachedError;
+
+  Future<StorageBudget> readBudget({bool forceRefresh = false}) async {
+    final now = DateTime.now();
+    final lastReadAt = _lastReadAt;
+    if (!forceRefresh &&
+        lastReadAt != null &&
+        now.difference(lastReadAt) < cacheDuration) {
+      final cachedError = _cachedError;
+      if (cachedError != null) {
+        throw StateError('Storage measurement failed: $cachedError');
+      }
+      final cached = _cachedBudget;
+      if (cached != null) return cached;
+    }
+
+    _lastReadAt = now;
+    try {
+      final capacity = await capacityProvider.read();
+      final budget = policy.evaluate(capacity);
+      _cachedBudget = budget;
+      _cachedError = null;
+      return budget;
+    } catch (error) {
+      _cachedBudget = null;
+      _cachedError = error;
+      rethrow;
+    }
+  }
+
+  /// Returns false when the reserve has been reached or capacity cannot be
+  /// measured. This protects the local archive without deleting user data.
+  Future<bool> canGrowArchive({bool forceRefresh = false}) async {
+    try {
+      final budget = await readBudget(forceRefresh: forceRefresh);
+      return budget.availableForArchiveBytes > 0;
+    } catch (_) {
+      return false;
+    }
+  }
+}

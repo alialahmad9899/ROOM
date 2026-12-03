@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'app/orbit_app.dart';
+import 'data/local/android_storage_capacity_reader.dart';
 import 'data/local/sqlite_candle_store.dart';
+import 'data/local/storage_budget_guard.dart';
 import 'data/market_data/binance_market_data_source.dart';
 
 Future<void> main() async {
@@ -9,17 +11,22 @@ Future<void> main() async {
 
   try {
     final candleStore = await SqliteCandleStore.open();
+    final storageBudgetGuard = StorageBudgetGuard(
+      capacityProvider: const AndroidStorageCapacityReader(),
+    );
     final resumeCursors = await candleStore.loadResumeCursors(
       symbol: 'BTCUSDT',
     );
     final marketDataSource = BinanceMarketDataSource(
       resumeFromOpenTimeMs: resumeCursors,
       persistHistoricalPage: candleStore.upsertHistoricalPage,
+      canGrowArchive: storageBudgetGuard.canGrowArchive,
     );
     runApp(
       OrbitApp(
         candleStore: candleStore,
         marketDataSource: marketDataSource,
+        storageBudgetGuard: storageBudgetGuard,
       ),
     );
   } catch (error) {

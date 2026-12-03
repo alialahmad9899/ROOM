@@ -2,17 +2,20 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/local/sqlite_candle_store.dart';
 import '../domain/market/market_data_source.dart';
+import '../data/local/storage_budget_guard.dart';
 import '../features/market_data/market_home_page.dart';
 
 class OrbitApp extends StatelessWidget {
   const OrbitApp({
     required this.candleStore,
     required this.marketDataSource,
+    required this.storageBudgetGuard,
     super.key,
   });
 
   final SqliteCandleStore candleStore;
   final MarketDataSource marketDataSource;
+  final StorageBudgetGuard storageBudgetGuard;
 
   @override
   Widget build(BuildContext context) {
@@ -42,6 +45,7 @@ class OrbitApp extends StatelessWidget {
       home: MarketHomePage(
         candleStore: candleStore,
         marketDataSource: marketDataSource,
+        storageBudgetGuard: storageBudgetGuard,
       ),
     );
   }

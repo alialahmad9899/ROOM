@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:orbit_ai/data/local/storage_budget_guard.dart';
 import 'package:orbit_ai/domain/market/device_storage_capacity.dart';
 
 void main() {
@@ -85,4 +86,108 @@ void main() {
       expect(() => policy.evaluate(invalid), throwsFormatException);
     });
   });
+
+  group('StorageBudgetGuard', () {
+    test('caches capacity measurements and refreshes on request', () async {
+      final provider = _FakeStorageProvider(
+        const DeviceStorageCapacity(
+          totalBytes: 16 * 1024 * 1024 * 1024,
+          availableBytes: 4 * 1024 * 1024 * 1024,
+          freeBytes: 4 * 1024 * 1024 * 1024,
+        ),
+      );
+      final guard = StorageBudgetGuard(
+        capacityProvider: provider,
+        cacheDuration: const Duration(minutes: 1),
+      );
+
+      final first = await guard.readBudget();
+      final cached = await guard.readBudget();
+      expect(provider.readCount, 1);
+      expect(cached.availableForArchiveBytes, first.availableForArchiveBytes);
+
+      await guard.readBudget(forceRefresh: true);
+      expect(provider.readCount, 2);
+    });
+
+    test('fails closed when Android storage capacity cannot be read', () async {
+      final guard = StorageBudgetGuard(
+        capacityProvider: _FailingStorageProvider(),
+      );
+
+      expect(await guard.canGrowArchive(), isFalse);
+    });
+
+    test('denies archive growth at the protected reserve', () async {
+      final guard = StorageBudgetGuard(
+        capacityProvider: _FakeStorageProvider(
+          const DeviceStorageCapacity(
+            totalBytes: 16 * 1024 * 1024 * 1024,
+            availableBytes: 128 * 1024 * 1024,
+            freeBytes: 128 * 1024 * 1024,
+          ),
+        ),
+      );
+
+      expect(await guard.canGrowArchive(), isFalse);
+    });
+
+    test('force refresh sees capacity after space becomes available', () async {
+      final provider = _MutableStorageProvider(
+        const DeviceStorageCapacity(
+          totalBytes: 16 * 1024 * 1024 * 1024,
+          availableBytes: 128 * 1024 * 1024,
+          freeBytes: 128 * 1024 * 1024,
+        ),
+      );
+      final guard = StorageBudgetGuard(
+        capacityProvider: provider,
+        cacheDuration: const Duration(minutes: 5),
+      );
+
+      expect(await guard.canGrowArchive(), isFalse);
+
+      provider.capacity = const DeviceStorageCapacity(
+        totalBytes: 16 * 1024 * 1024 * 1024,
+        availableBytes: 4 * 1024 * 1024 * 1024,
+        freeBytes: 4 * 1024 * 1024 * 1024,
+      );
+
+      expect(await guard.canGrowArchive(forceRefresh: true), isTrue);
+      expect(provider.readCount, 2);
+    });
+  });
+}
+
+class _FakeStorageProvider implements DeviceStorageCapacityProvider {
+  _FakeStorageProvider(this.capacity);
+
+  final DeviceStorageCapacity capacity;
+  int readCount = 0;
+
+  @override
+  Future<DeviceStorageCapacity> read() async {
+    readCount++;
+    return capacity;
+  }
+}
+
+class _MutableStorageProvider implements DeviceStorageCapacityProvider {
+  _MutableStorageProvider(this.capacity);
+
+  DeviceStorageCapacity capacity;
+  int readCount = 0;
+
+  @override
+  Future<DeviceStorageCapacity> read() async {
+    readCount++;
+    return capacity;
+  }
+}
+
+class _FailingStorageProvider implements DeviceStorageCapacityProvider {
+  @override
+  Future<DeviceStorageCapacity> read() {
+    throw StateError('Storage statistics are unavailable.');
+  }
 }
