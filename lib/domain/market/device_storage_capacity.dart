@@ -46,9 +46,9 @@ class StorageBudget {
 
 /// Computes a dynamic safety margin from the device's current free space.
 ///
-/// The defaults are deliberately conservative starting values and must be
-/// calibrated against real Spark 20C behavior before automatic retention or
-/// download stopping is enabled.
+/// The defaults are actively used to gate archive growth, but remain
+/// provisional until calibrated on a real Spark 20C. Automatic retention,
+/// compression and deletion policies are not enabled by this budget policy.
 class StorageBudgetPolicy {
   const StorageBudgetPolicy({
     this.minimumReserveBytes = 512 * 1024 * 1024,

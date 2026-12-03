@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit_ai/data/local/storage_budget_guard.dart';
 import 'package:orbit_ai/domain/market/device_storage_capacity.dart';
@@ -110,6 +112,64 @@ void main() {
       expect(provider.readCount, 2);
     });
 
+    test('coalesces concurrent requests into one platform storage read', () async {
+      final provider = _DeferredStorageProvider();
+      final guard = StorageBudgetGuard(
+        capacityProvider: provider,
+        cacheDuration: const Duration(minutes: 1),
+      );
+
+      final first = guard.readBudget();
+      final forced = guard.readBudget(forceRefresh: true);
+      final archiveCheck = guard.canGrowArchive(requiredBytes: 1024);
+
+      expect(provider.readCount, 1);
+      provider.complete(
+        const DeviceStorageCapacity(
+          totalBytes: 16 * 1024 * 1024 * 1024,
+          availableBytes: 4 * 1024 * 1024 * 1024,
+          freeBytes: 4 * 1024 * 1024 * 1024,
+        ),
+      );
+
+      final results = await Future.wait([first, forced]);
+      expect(results, hasLength(2));
+      expect(results[0].availableForArchiveBytes,
+          results[1].availableForArchiveBytes);
+      expect(await archiveCheck, isTrue);
+      expect(provider.readCount, 1);
+    });
+
+    test('clears a failed in-flight measurement so a later read can retry', () async {
+      final provider = _RetryableDeferredStorageProvider();
+      final guard = StorageBudgetGuard(
+        capacityProvider: provider,
+        cacheDuration: const Duration(minutes: 1),
+      );
+
+      final first = guard.readBudget();
+      final concurrent = guard.readBudget(forceRefresh: true);
+      expect(provider.readCount, 1);
+      provider.fail(StateError('temporary platform failure'));
+
+      await expectLater(first, throwsStateError);
+      await expectLater(concurrent, throwsStateError);
+
+      provider.capacity = const DeviceStorageCapacity(
+        totalBytes: 16 * 1024 * 1024 * 1024,
+        availableBytes: 4 * 1024 * 1024 * 1024,
+        freeBytes: 4 * 1024 * 1024 * 1024,
+      );
+      provider.nextRead = Completer<DeviceStorageCapacity>();
+
+      final retry = guard.readBudget(forceRefresh: true);
+      expect(provider.readCount, 2);
+      provider.completeRetry();
+      final budget = await retry;
+      expect(budget.availableForArchiveBytes, greaterThan(0));
+      expect(provider.readCount, 2);
+    });
+
     test('fails closed when Android storage capacity cannot be read', () async {
       final guard = StorageBudgetGuard(
         capacityProvider: _FailingStorageProvider(),
@@ -193,6 +253,49 @@ void main() {
       expect(provider.readCount, 2);
     });
   });
+}
+
+class _DeferredStorageProvider implements DeviceStorageCapacityProvider {
+  final Completer<DeviceStorageCapacity> _completer =
+      Completer<DeviceStorageCapacity>();
+  int readCount = 0;
+
+  @override
+  Future<DeviceStorageCapacity> read() {
+    readCount++;
+    return _completer.future;
+  }
+
+  void complete(DeviceStorageCapacity capacity) => _completer.complete(capacity);
+}
+
+class _RetryableDeferredStorageProvider
+    implements DeviceStorageCapacityProvider {
+  int readCount = 0;
+  DeviceStorageCapacity? capacity;
+  Completer<DeviceStorageCapacity>? nextRead =
+      Completer<DeviceStorageCapacity>();
+
+  @override
+  Future<DeviceStorageCapacity> read() {
+    readCount++;
+    final pending = nextRead;
+    if (pending == null) {
+      final current = capacity;
+      if (current == null) throw StateError('No retry capacity configured.');
+      return Future.value(current);
+    }
+    return pending.future;
+  }
+
+  void fail(Object error) => nextRead!.completeError(error);
+
+  void completeRetry() {
+    final pending = nextRead;
+    if (pending == null) throw StateError('No retry is pending.');
+    pending.complete(capacity!);
+    nextRead = null;
+  }
 }
 
 class _FakeStorageProvider implements DeviceStorageCapacityProvider {

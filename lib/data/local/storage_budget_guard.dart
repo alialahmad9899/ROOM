@@ -16,8 +16,15 @@ class StorageBudgetGuard {
   DateTime? _lastReadAt;
   StorageBudget? _cachedBudget;
   Object? _cachedError;
+  Future<StorageBudget>? _pendingRead;
 
   Future<StorageBudget> readBudget({bool forceRefresh = false}) async {
+    // REST and WebSocket can request a capacity check in the same event loop.
+    // Share the in-flight StatFs call rather than issuing concurrent platform
+    // channel reads for the same storage volume.
+    final pendingRead = _pendingRead;
+    if (pendingRead != null) return pendingRead;
+
     final now = DateTime.now();
     final lastReadAt = _lastReadAt;
     if (!forceRefresh &&
@@ -31,7 +38,19 @@ class StorageBudgetGuard {
       if (cached != null) return cached;
     }
 
-    _lastReadAt = now;
+    final request = _readFreshBudget(now);
+    _pendingRead = request;
+    try {
+      return await request;
+    } finally {
+      if (identical(_pendingRead, request)) {
+        _pendingRead = null;
+      }
+    }
+  }
+
+  Future<StorageBudget> _readFreshBudget(DateTime requestedAt) async {
+    _lastReadAt = requestedAt;
     try {
       final capacity = await capacityProvider.read();
       final budget = policy.evaluate(capacity);
