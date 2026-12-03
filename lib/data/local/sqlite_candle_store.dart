@@ -195,14 +195,20 @@ class SqliteCandleStore {
     for (final interval in MarketInterval.values) {
       if (cursors.containsKey(interval)) continue;
 
-      final latest = await latestCandles(
-        symbol: symbol,
-        interval: interval,
+      // A v1 database has no reliable record of how far its REST history
+      // reconciliation completed. Replay from its earliest stored candle so
+      // any gaps inside the retained legacy window are checked again.
+      final earliest = await _database.query(
+        'market_candles',
+        columns: ['open_time_ms'],
+        where: 'symbol = ? AND interval_code = ?',
+        whereArgs: [symbol, interval.exchangeCode],
+        orderBy: 'open_time_ms ASC',
         limit: 1,
       );
-      if (latest.isEmpty) continue;
+      if (earliest.isEmpty) continue;
 
-      final cursor = latest.first.openTimeMs;
+      final cursor = earliest.first['open_time_ms']! as int;
       cursors[interval] = cursor;
       await _database.insert(
         'market_sync_state',

@@ -235,7 +235,7 @@ void main() {
       expect(cursors[MarketInterval.fifteenMinutes], newer.openTimeMs);
     });
 
-    test('migrates a v1 database and seeds its cursor from stored candles',
+    test('migrates a v1 database and seeds from its earliest stored candle',
         () async {
       const openTime = 1796258700000;
       final legacyCandle = makeCandle(
@@ -282,6 +282,14 @@ void main() {
         'market_candles',
         legacyCandle.toDatabaseMap(),
       );
+      final laterLegacyCandle = makeCandle(
+        openTimeMs: openTime + 900000,
+        eventTimeMs: openTime + 1799999,
+      );
+      await legacyDatabase.insert(
+        'market_candles',
+        laterLegacyCandle.toDatabaseMap(),
+      );
       await legacyDatabase.close();
 
       store = await SqliteCandleStore.open(
@@ -293,8 +301,8 @@ void main() {
 
       await store.upsert(
         makeCandle(
-          openTimeMs: openTime + 900000,
-          eventTimeMs: openTime + 1799999,
+          openTimeMs: openTime + 1800000,
+          eventTimeMs: openTime + 2699999,
         ),
       );
       final unchanged = await store.loadResumeCursors(symbol: 'BTCUSDT');
