@@ -100,7 +100,8 @@ class _MarketHomePageState extends State<MarketHomePage> {
         }
       }
       if (changed) setState(() {});
-      unawaited(_persistCandles(event.candles));
+      // REST history pages are persisted with their resume cursor before the
+      // source emits this event. WebSocket candles use upsertAll separately.
       return;
     }
 

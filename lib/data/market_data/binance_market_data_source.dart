@@ -16,9 +16,18 @@ class BinanceMarketDataSource implements MarketDataSource {
   BinanceMarketDataSource({
     this.symbol = 'BTCUSDT',
     List<MarketInterval>? intervals,
+    Map<MarketInterval, int>? resumeFromOpenTimeMs,
+    Future<void> Function(
+      Iterable<Candle> candles, {
+      required int nextOpenTimeMs,
+    })? persistHistoricalPage,
     this.restHost = 'data-api.binance.vision',
     this.webSocketHost = 'data-stream.binance.vision',
   })  : intervals = intervals ?? MarketInterval.values,
+        _resumeFromOpenTimeMs = Map<MarketInterval, int>.of(
+          resumeFromOpenTimeMs ?? const {},
+        ),
+        _persistHistoricalPage = persistHistoricalPage,
         _events = StreamController<MarketFeedEvent>.broadcast() {
     if (symbol.isEmpty) {
       throw ArgumentError.value(symbol, 'symbol', 'Cannot be empty.');
@@ -32,6 +41,13 @@ class BinanceMarketDataSource implements MarketDataSource {
   final List<MarketInterval> intervals;
   final String restHost;
   final String webSocketHost;
+
+  // Only completed REST page persistence can advance this cursor.
+  final Map<MarketInterval, int> _resumeFromOpenTimeMs;
+  final Future<void> Function(
+    Iterable<Candle> candles, {
+    required int nextOpenTimeMs,
+  })? _persistHistoricalPage;
 
   final StreamController<MarketFeedEvent> _events;
   final HttpClient _httpClient = HttpClient()
@@ -235,45 +251,88 @@ class BinanceMarketDataSource implements MarketDataSource {
       for (final interval in intervals) {
         if (!_started) break;
 
+        // First install: seed the recent window. Later runs resume from the
+        // last atomically persisted REST page for this exact interval.
+        var resumeCursor = _resumeFromOpenTimeMs[interval];
+        final isResuming = resumeCursor != null;
+        const maxPagesPerInterval = 10;
+
         try {
-          final uri = Uri.https(
-            restHost,
-            '/api/v3/klines',
-            {
+          for (var pageIndex = 0;
+              pageIndex < (isResuming ? maxPagesPerInterval : 1);
+              pageIndex++) {
+            if (!_started) break;
+
+            final previousCursor = resumeCursor;
+            final query = <String, String>{
               'symbol': symbol,
               'interval': interval.exchangeCode,
               'limit': '$limit',
-            },
-          );
-          final payload = await _getJson(uri);
-          if (payload is! List) {
-            throw const FormatException('Invalid kline history response.');
-          }
+            };
+            if (resumeCursor != null) {
+              // Include the previous page's last candle to refresh a candle
+              // that may have been open when the app was last stopped.
+              query['startTime'] = '$resumeCursor';
+            }
 
-          final receivedAt = DateTime.now().toUtc();
-          final candles = <Candle>[];
-
-          for (final row in payload) {
-            if (!_started) break;
-            if (row is! List) continue;
-
-            candles.add(
-              Candle.fromBinanceRestRow(
-                row,
-                symbol: symbol,
-                interval: interval,
-                receivedAt: receivedAt,
-                sourceClockOffsetMs: _serverClockOffsetMs,
-                sourceId: 'binance_public_rest',
-              ),
+            final payload = await _getJson(
+              Uri.https(restHost, '/api/v3/klines', query),
             );
-          }
+            if (payload is! List) {
+              throw const FormatException('Invalid kline history response.');
+            }
 
-          final report = _integrityAnalyzer.analyze(candles);
-          _emitQuality(report);
+            final receivedAt = DateTime.now().toUtc();
+            final candles = <Candle>[];
+            for (final row in payload) {
+              if (!_started) break;
+              if (row is! List) continue;
+              candles.add(
+                Candle.fromBinanceRestRow(
+                  row,
+                  symbol: symbol,
+                  interval: interval,
+                  receivedAt: receivedAt,
+                  sourceClockOffsetMs: _serverClockOffsetMs,
+                  sourceId: 'binance_public_rest',
+                ),
+              );
+            }
 
-          if (_started && candles.isNotEmpty) {
+            if (!_started || candles.isEmpty) break;
+
+            final report = _integrityAnalyzer.analyze(candles);
+            _emitQuality(report);
+
+            final nextCursor = candles.last.openTimeMs;
+            // Store the page and its cursor before publishing or advancing to
+            // another page. A failed write must never skip historical data.
+            final persistPage = _persistHistoricalPage;
+            if (persistPage != null) {
+              await persistPage(candles, nextOpenTimeMs: nextCursor);
+            }
+            resumeCursor = nextCursor;
+            _resumeFromOpenTimeMs[interval] = nextCursor;
             _emitCandles(candles);
+
+            if (!isResuming || candles.length < limit) break;
+
+            if (previousCursor != null && nextCursor <= previousCursor) {
+              _emitStatus(
+                _lastStatus,
+                detail:
+                    'توقفت مزامنة ${interval.exchangeCode} لأن موضع الاستئناف لم يتقدم.',
+              );
+              break;
+            }
+
+            if (pageIndex == maxPagesPerInterval - 1) {
+              _emitStatus(
+                _lastStatus,
+                detail:
+                    'استرداد ${interval.exchangeCode} وصل إلى حد الصفحات لهذه الجولة؛ سيكمل من المؤشر المحفوظ في الجولة التالية.',
+              );
+            }
           }
         } catch (error) {
           _emitStatus(

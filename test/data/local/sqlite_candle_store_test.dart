@@ -5,6 +5,7 @@ import 'package:orbit_ai/data/local/sqlite_candle_store.dart';
 import 'package:orbit_ai/domain/market/candle.dart';
 import 'package:orbit_ai/domain/market/market_interval.dart';
 import 'package:path/path.dart' as p;
+import 'package:sqflite/sqflite.dart' as sqflite;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
@@ -186,5 +187,119 @@ void main() {
       expect(result, hasLength(1));
       expect(result.single.interval, MarketInterval.oneHour);
     });
+    test('restores a historical resume cursor after closing and reopening',
+        () async {
+      const openTime = 1796258700000;
+      final candle = makeCandle(
+        openTimeMs: openTime,
+        eventTimeMs: openTime + 899999,
+      );
+      const nextCursor = openTime + 900000;
+
+      await store.upsertHistoricalPage(
+        [candle],
+        nextOpenTimeMs: nextCursor,
+      );
+      await store.close();
+
+      store = await SqliteCandleStore.open(
+        factory: databaseFactoryFfi,
+        databasePath: databasePath,
+      );
+      final cursors = await store.loadResumeCursors(symbol: 'BTCUSDT');
+
+      expect(cursors[MarketInterval.fifteenMinutes], nextCursor);
+    });
+
+    test('does not move a historical resume cursor backwards', () async {
+      const firstOpen = 1796258700000;
+      final older = makeCandle(
+        openTimeMs: firstOpen,
+        eventTimeMs: firstOpen + 899999,
+      );
+      final newer = makeCandle(
+        openTimeMs: firstOpen + 900000,
+        eventTimeMs: firstOpen + 1799999,
+      );
+
+      await store.upsertHistoricalPage(
+        [newer],
+        nextOpenTimeMs: newer.openTimeMs,
+      );
+      await store.upsertHistoricalPage(
+        [older],
+        nextOpenTimeMs: older.openTimeMs,
+      );
+
+      final cursors = await store.loadResumeCursors(symbol: 'BTCUSDT');
+      expect(cursors[MarketInterval.fifteenMinutes], newer.openTimeMs);
+    });
+
+    test('migrates a v1 database and seeds its cursor from stored candles',
+        () async {
+      const openTime = 1796258700000;
+      final legacyCandle = makeCandle(
+        openTimeMs: openTime,
+        eventTimeMs: openTime + 899999,
+      );
+
+      await store.close();
+      await databaseFactoryFfi.deleteDatabase(databasePath);
+
+      final legacyDatabase = await databaseFactoryFfi.openDatabase(
+        databasePath,
+        options: sqflite.OpenDatabaseOptions(
+          version: 1,
+          onCreate: (db, version) async {
+            await db.execute('''
+              CREATE TABLE market_candles (
+                symbol TEXT NOT NULL,
+                interval_code TEXT NOT NULL,
+                open_time_ms INTEGER NOT NULL,
+                close_time_ms INTEGER NOT NULL,
+                open REAL NOT NULL,
+                high REAL NOT NULL,
+                low REAL NOT NULL,
+                close REAL NOT NULL,
+                volume REAL NOT NULL,
+                is_closed INTEGER NOT NULL,
+                event_time_ms INTEGER NOT NULL,
+                received_at_ms INTEGER NOT NULL,
+                processed_at_ms INTEGER NOT NULL,
+                source_clock_offset_ms INTEGER NOT NULL DEFAULT 0,
+                source_id TEXT NOT NULL,
+                PRIMARY KEY (symbol, interval_code, open_time_ms)
+              )
+            ''');
+            await db.execute('''
+              CREATE INDEX idx_market_candles_recent
+              ON market_candles(symbol, interval_code, open_time_ms DESC)
+            ''');
+          },
+        ),
+      );
+      await legacyDatabase.insert(
+        'market_candles',
+        legacyCandle.toDatabaseMap(),
+      );
+      await legacyDatabase.close();
+
+      store = await SqliteCandleStore.open(
+        factory: databaseFactoryFfi,
+        databasePath: databasePath,
+      );
+      final cursors = await store.loadResumeCursors(symbol: 'BTCUSDT');
+      expect(cursors[MarketInterval.fifteenMinutes], openTime);
+
+      await store.upsert(
+        makeCandle(
+          openTimeMs: openTime + 900000,
+          eventTimeMs: openTime + 1799999,
+        ),
+      );
+      final unchanged = await store.loadResumeCursors(symbol: 'BTCUSDT');
+      expect(unchanged[MarketInterval.fifteenMinutes], openTime);
+    });
+
   });
 }

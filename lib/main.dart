@@ -9,7 +9,13 @@ Future<void> main() async {
 
   try {
     final candleStore = await SqliteCandleStore.open();
-    final marketDataSource = BinanceMarketDataSource();
+    final resumeCursors = await candleStore.loadResumeCursors(
+      symbol: 'BTCUSDT',
+    );
+    final marketDataSource = BinanceMarketDataSource(
+      resumeFromOpenTimeMs: resumeCursors,
+      persistHistoricalPage: candleStore.upsertHistoricalPage,
+    );
     runApp(
       OrbitApp(
         candleStore: candleStore,
