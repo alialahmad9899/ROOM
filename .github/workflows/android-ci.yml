@@ -125,15 +125,22 @@ jobs:
 
       - name: Install and launch on Android Emulator
         timeout-minutes: 20
+        env:
+          # GitHub-hosted Linux VMs may not expose KVM. The emulator then
+          # requires explicit TCG software CPU emulation instead of -accel off.
+          ANDROID_I_WANT_MY_TCG: "yes"
         uses: reactivecircus/android-emulator-runner@v2.38.0
         with:
           api-level: 33
           arch: x86_64
           profile: pixel_2
           disable-linux-hw-accel: true
+          emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             set -euo pipefail
+            echo "Connected Android devices:"
+            adb devices -l
             adb install -r build/app/outputs/flutter-apk/app-debug.apk
             adb shell monkey -p com.orbitai.app 1
 

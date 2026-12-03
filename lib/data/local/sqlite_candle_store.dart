@@ -174,7 +174,7 @@ class SqliteCandleStore {
   /// Returns persisted cursors for all intervals present in the database.
   ///
   /// For a pre-v2 database with historical candles but no cursor row, the
-  /// cursor is initialized from that interval's latest stored candle.
+  /// cursor is initialized from that interval's earliest retained candle.
   Future<Map<MarketInterval, int>> loadResumeCursors({
     required String symbol,
   }) async {
