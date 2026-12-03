@@ -126,7 +126,7 @@ jobs:
           retention-days: 14
 
       - name: Install and launch on Android Emulator
-        timeout-minutes: 20
+        timeout-minutes: 25
         env:
           # GitHub-hosted Linux VMs may not expose KVM. The emulator then
           # requires explicit TCG software CPU emulation instead of -accel off.
@@ -139,36 +139,7 @@ jobs:
           disable-linux-hw-accel: true
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: |
-            set -euo pipefail
-            echo "Connected Android devices:"
-            adb devices -l
-            adb install -r build/app/outputs/flutter-apk/app-debug.apk
-            adb shell monkey -p com.orbitai.app 1
-
-            sleep 10
-            app_pid="$(adb shell pidof com.orbitai.app | tr -d '\\r')"
-            if [ -z "$app_pid" ]; then
-              adb logcat -d -v time -s AndroidRuntime:E flutter:E
-              echo "ORBIT AI process did not remain alive after launch."
-              exit 1
-            fi
-
-            echo "App process: $app_pid"
-            echo "Private app files:"
-            adb shell run-as com.orbitai.app ls -la
-            echo "Locating SQLite database:"
-            database_path="$(adb shell run-as com.orbitai.app find . -name orbit_ai.db -print -quit | tr -d '\\r')"
-            echo "Database path: $database_path"
-            if [ -z "$database_path" ]; then
-              adb shell run-as com.orbitai.app find . -maxdepth 4 -type f
-              adb logcat -d -v time -s AndroidRuntime:E flutter:E SQLiteLog:W
-              echo "ORBIT AI process is alive, but orbit_ai.db was not found."
-              exit 1
-            fi
-
-            adb shell run-as com.orbitai.app test -f "$database_path"
-            ! adb logcat -d -v time -s AndroidRuntime:E | grep -q "FATAL EXCEPTION"
+          script: bash tool/android/emulator_smoke_test.sh
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
