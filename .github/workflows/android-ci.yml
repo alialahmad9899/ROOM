@@ -95,6 +95,46 @@ jobs:
           sed -i 's/android:label="[^"]*"/android:label="ORBIT AI"/' android/app/src/main/AndroidManifest.xml
           grep -q 'android:label="ORBIT AI"' android/app/src/main/AndroidManifest.xml
 
+      - name: Install pinned Android NDK with retries
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [[ -z "$SDK_ROOT" ]]; then
+            echo "Android SDK root is not available."
+            exit 1
+          fi
+
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$SDKMANAGER" ]]; then
+            SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1)"
+          fi
+          if [[ -z "$SDKMANAGER" || ! -x "$SDKMANAGER" ]]; then
+            echo "Android sdkmanager was not found."
+            exit 1
+          fi
+
+          NDK_VERSION="28.2.13676358"
+          NDK_DIR="$SDK_ROOT/ndk/$NDK_VERSION"
+          for attempt in 1 2 3; do
+            echo "Installing Android NDK $NDK_VERSION (attempt $attempt/3)..."
+            if "$SDKMANAGER" --install "ndk;$NDK_VERSION" &&
+                [[ -f "$NDK_DIR/source.properties" ]] &&
+                grep -Fq "Pkg.Revision = $NDK_VERSION" "$NDK_DIR/source.properties"; then
+              echo "Android NDK $NDK_VERSION is ready."
+              exit 0
+            fi
+
+            echo "NDK installation failed or was incomplete; clearing partial SDK files."
+            rm -rf "$NDK_DIR" "$SDK_ROOT/.temp"
+            if [[ "$attempt" -lt 3 ]]; then
+              sleep $((attempt * 10))
+            fi
+          done
+
+          echo "Unable to install a verified Android NDK after three attempts."
+          exit 1
+
       - name: Configure stable personal release signing
         shell: bash
         env:
