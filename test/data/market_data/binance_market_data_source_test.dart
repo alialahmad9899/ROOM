@@ -173,10 +173,12 @@ void main() {
             request.response.statusCode = HttpStatus.tooManyRequests;
           } else {
             retriedAt = DateTime.now().toUtc();
-            if (!retried.isCompleted) retried.complete();
           }
           request.response.write('[]');
           await request.response.close();
+          if (klineRequests >= 2 && !retried.isCompleted) {
+            retried.complete();
+          }
           return;
         }
 
@@ -494,6 +496,7 @@ void main() {
 
           if (interval == oneHour.exchangeCode) {
             oneHourRequests++;
+            var signalRetry = false;
             if (oneHourRequests == 1) {
               rateLimitedAt = DateTime.now().toUtc();
               request.response.headers.set(
@@ -505,12 +508,13 @@ void main() {
               request.response.statusCode = HttpStatus.tooManyRequests;
             } else {
               retriedAt = DateTime.now().toUtc();
-              if (!retriedOneHour.isCompleted) {
-                retriedOneHour.complete();
-              }
+              signalRetry = true;
             }
             request.response.write('[]');
             await request.response.close();
+            if (signalRetry && !retriedOneHour.isCompleted) {
+              retriedOneHour.complete();
+            }
             return;
           }
         }
