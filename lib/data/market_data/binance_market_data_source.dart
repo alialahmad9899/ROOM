@@ -44,6 +44,7 @@ class BinanceMarketDataSource implements MarketDataSource {
     this.webSocketPort = 443,
     this.backfillRetryBaseDelay = const Duration(seconds: 5),
     this.backfillRetryMaxDelay = const Duration(minutes: 5),
+    this.connectionRotationDelay = const Duration(hours: 23, minutes: 45),
     this.canGrowArchive,
   })  : intervals = intervals ?? MarketInterval.values,
         _resumeFromOpenTimeMs = Map<MarketInterval, int>.of(
@@ -80,6 +81,13 @@ class BinanceMarketDataSource implements MarketDataSource {
         webSocketPort > 65535) {
       throw ArgumentError('Invalid market-data endpoint configuration.');
     }
+    if (connectionRotationDelay.inMilliseconds < 1) {
+      throw ArgumentError.value(
+        connectionRotationDelay,
+        'connectionRotationDelay',
+        'Must be positive.',
+      );
+    }
     if (backfillRetryBaseDelay.inMilliseconds < 1 ||
         backfillRetryMaxDelay.inMilliseconds <
             backfillRetryBaseDelay.inMilliseconds) {
@@ -103,6 +111,7 @@ class BinanceMarketDataSource implements MarketDataSource {
   final int webSocketPort;
   final Duration backfillRetryBaseDelay;
   final Duration backfillRetryMaxDelay;
+  final Duration connectionRotationDelay;
 
   // Only completed REST page persistence can advance this cursor.
   final Map<MarketInterval, int> _resumeFromOpenTimeMs;
@@ -236,7 +245,7 @@ class BinanceMarketDataSource implements MarketDataSource {
       _emitStatus(MarketConnectionStatus.connected);
       _connectionRotationTimer?.cancel();
       _connectionRotationTimer = Timer(
-        const Duration(hours: 23, minutes: 45),
+        connectionRotationDelay,
         () => _scheduleReconnect(
           'تجديد استباقي لاتصال السوق قبل حد 24 ساعة.',
         ),
