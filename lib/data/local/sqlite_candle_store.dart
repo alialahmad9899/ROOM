@@ -30,15 +30,14 @@ class SqliteCandleStore {
     final database = await selectedFactory.openDatabase(
       resolvedPath,
       options: sqflite.OpenDatabaseOptions(
-        version: 2,
+        version: 3,
         onCreate: (db, version) async {
           await _createCandleSchema(db);
           await _createSyncStateSchema(db);
         },
         onUpgrade: (db, oldVersion, newVersion) async {
-          if (oldVersion < 2) {
-            await _createSyncStateSchema(db);
-          }
+          if (oldVersion < 2) await _createSyncStateSchema(db);
+          if (oldVersion < 3) await _migrateInstrumentMetadata(db);
         },
       ),
     );
@@ -52,6 +51,8 @@ class SqliteCandleStore {
     await db.execute('''
       CREATE TABLE market_candles (
         symbol TEXT NOT NULL,
+        instrument_id TEXT NOT NULL,
+        transport TEXT NOT NULL,
         interval_code TEXT NOT NULL,
         open_time_ms INTEGER NOT NULL,
         close_time_ms INTEGER NOT NULL,
@@ -72,6 +73,42 @@ class SqliteCandleStore {
     await db.execute('''
       CREATE INDEX idx_market_candles_recent
       ON market_candles(symbol, interval_code, open_time_ms DESC)
+    ''');
+    await db.execute('''
+      CREATE INDEX idx_market_candles_instrument_recent
+      ON market_candles(instrument_id, interval_code, open_time_ms DESC)
+    ''');
+  }
+
+  static Future<void> _migrateInstrumentMetadata(
+    sqflite.DatabaseExecutor db,
+  ) async {
+    await db.execute('ALTER TABLE market_candles ADD COLUMN instrument_id TEXT NOT NULL DEFAULT ""');
+    await db.execute('ALTER TABLE market_candles ADD COLUMN transport TEXT NOT NULL DEFAULT "rest"');
+    await db.execute("""
+      UPDATE market_candles
+      SET instrument_id = CASE
+        WHEN symbol = 'BTCUSDT' THEN 'crypto.spot.binance.BTC.USDT'
+        ELSE 'legacy.' || lower(symbol)
+      END
+      WHERE instrument_id = ''
+    """);
+    await db.execute("""
+      UPDATE market_candles
+      SET transport = CASE WHEN source_id LIKE '%_ws'
+        THEN 'websocket' ELSE 'rest' END
+    """);
+    await db.execute("""
+      UPDATE market_candles
+      SET source_id = CASE
+        WHEN source_id LIKE '%_ws' THEN substr(source_id, 1, length(source_id) - 3)
+        WHEN source_id LIKE '%_rest' THEN substr(source_id, 1, length(source_id) - 5)
+        ELSE source_id
+      END
+    """);
+    await db.execute('''
+      CREATE INDEX idx_market_candles_instrument_recent
+      ON market_candles(instrument_id, interval_code, open_time_ms DESC)
     ''');
   }
 

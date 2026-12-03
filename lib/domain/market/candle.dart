@@ -1,8 +1,33 @@
 import 'market_interval.dart';
 
+enum MarketDataTransport {
+  rest('rest'),
+  webSocket('websocket');
+
+  const MarketDataTransport(this.databaseValue);
+
+  final String databaseValue;
+
+  static MarketDataTransport fromDatabaseValue(
+    Object? value, {
+    required String legacySourceId,
+  }) {
+    if (value == null) {
+      return legacySourceId.endsWith('_ws')
+          ? MarketDataTransport.webSocket
+          : MarketDataTransport.rest;
+    }
+    if (value == 'rest') return MarketDataTransport.rest;
+    if (value == 'websocket') return MarketDataTransport.webSocket;
+    throw FormatException('Unsupported candle transport: $value');
+  }
+}
+
 class Candle {
   const Candle({
     required this.symbol,
+    String? instrumentId,
+    this.transport = MarketDataTransport.rest,
     required this.interval,
     required this.openTimeMs,
     required this.closeTimeMs,
@@ -17,9 +42,13 @@ class Candle {
     required this.processedAtMs,
     required this.sourceClockOffsetMs,
     required this.sourceId,
-  });
+  }) : instrumentId = instrumentId ?? symbol;
 
+  /// Exchange/provider ticker, for example BTCUSDT.
   final String symbol;
+  /// Stable application-level identity independent of the provider ticker.
+  final String instrumentId;
+  final MarketDataTransport transport;
   final MarketInterval interval;
   final int openTimeMs;
   final int closeTimeMs;
@@ -29,20 +58,12 @@ class Candle {
   final double close;
   final double volume;
   final bool isClosed;
-
-  /// Source event time in UTC epoch milliseconds.
   final int eventTimeMs;
-
-  /// Local device receive time in UTC epoch milliseconds.
   final int receivedAtMs;
-
-  /// Local device processing time in UTC epoch milliseconds.
   final int processedAtMs;
-
-  /// Estimated source-server time minus local-device time.
   final int sourceClockOffsetMs;
 
-  /// Provider and transport identity (for example, Binance public WebSocket).
+  /// Stable provider identifier. REST/WebSocket is recorded separately.
   final String sourceId;
 
   DateTime get openTimeUtc =>
@@ -51,7 +72,6 @@ class Candle {
   DateTime get receivedAtUtc =>
       DateTime.fromMillisecondsSinceEpoch(receivedAtMs, isUtc: true);
 
-  /// Approximate transport delay for live source events.
   int get estimatedLatencyMs {
     final estimate = receivedAtMs + sourceClockOffsetMs - eventTimeMs;
     return estimate < 0 ? 0 : estimate;
@@ -62,16 +82,16 @@ class Candle {
     DateTime? receivedAt,
     DateTime? processedAt,
     int sourceClockOffsetMs = 0,
-    String sourceId = 'binance_spot_ws',
+    String? instrumentId,
+    MarketDataTransport transport = MarketDataTransport.webSocket,
+    String sourceId = 'binance_spot_public',
   }) {
     final data = envelope['data'];
     final payload = data is Map<String, dynamic> ? data : envelope;
     final rawKline = payload['k'];
-
     if (rawKline is! Map<String, dynamic>) {
       throw const FormatException('Missing Binance kline payload.');
     }
-
     final symbol = payload['s'];
     final intervalCode = rawKline['i'];
     if (symbol is! String || symbol.isEmpty || intervalCode is! String) {
@@ -80,6 +100,8 @@ class Candle {
 
     final candle = Candle(
       symbol: symbol,
+      instrumentId: instrumentId ?? symbol,
+      transport: transport,
       interval: MarketInterval.fromExchangeCode(intervalCode),
       openTimeMs: _readInt(rawKline['t'], 'open time'),
       closeTimeMs: _readInt(rawKline['T'], 'close time'),
@@ -99,7 +121,6 @@ class Candle {
       sourceClockOffsetMs: sourceClockOffsetMs,
       sourceId: sourceId,
     );
-
     candle.validate();
     return candle;
   }
@@ -111,12 +132,13 @@ class Candle {
     DateTime? receivedAt,
     DateTime? processedAt,
     int sourceClockOffsetMs = 0,
-    String sourceId = 'binance_spot_rest',
+    String? instrumentId,
+    MarketDataTransport transport = MarketDataTransport.rest,
+    String sourceId = 'binance_spot_public',
   }) {
     if (row.length < 7) {
       throw const FormatException('Incomplete Binance REST kline row.');
     }
-
     final receivedAtMs = (receivedAt ?? DateTime.now().toUtc())
         .toUtc()
         .millisecondsSinceEpoch;
@@ -127,6 +149,8 @@ class Candle {
 
     final candle = Candle(
       symbol: symbol,
+      instrumentId: instrumentId ?? symbol,
+      transport: transport,
       interval: interval,
       openTimeMs: openTimeMs,
       closeTimeMs: closeTimeMs,
@@ -144,14 +168,15 @@ class Candle {
       sourceClockOffsetMs: sourceClockOffsetMs,
       sourceId: sourceId,
     );
-
     candle.validate();
     return candle;
   }
 
   void validate() {
-    if (symbol.isEmpty) {
-      throw const FormatException('Symbol cannot be empty.');
+    if (symbol.isEmpty || instrumentId.isEmpty || sourceId.isEmpty) {
+      throw const FormatException(
+        'Candle symbol, instrument id and source id cannot be empty.',
+      );
     }
     if (openTimeMs <= 0 || closeTimeMs < openTimeMs || eventTimeMs <= 0) {
       throw const FormatException('Invalid candle timestamps.');
@@ -159,41 +184,43 @@ class Candle {
     if (open <= 0 || high <= 0 || low <= 0 || close <= 0 || volume < 0) {
       throw const FormatException('Invalid candle price or volume.');
     }
-    if (high < low ||
-        high < open ||
-        high < close ||
-        low > open ||
-        low > close) {
+    if (high < low || high < open || high < close || low > open || low > close) {
       throw const FormatException('Inconsistent candle OHLC values.');
     }
   }
 
-  Map<String, Object?> toDatabaseMap() {
-    return {
-      'symbol': symbol,
-      'interval_code': interval.exchangeCode,
-      'open_time_ms': openTimeMs,
-      'close_time_ms': closeTimeMs,
-      'open': open,
-      'high': high,
-      'low': low,
-      'close': close,
-      'volume': volume,
-      'is_closed': isClosed ? 1 : 0,
-      'event_time_ms': eventTimeMs,
-      'received_at_ms': receivedAtMs,
-      'processed_at_ms': processedAtMs,
-      'source_clock_offset_ms': sourceClockOffsetMs,
-      'source_id': sourceId,
-    };
-  }
+  Map<String, Object?> toDatabaseMap() => {
+        'symbol': symbol,
+        'instrument_id': instrumentId,
+        'transport': transport.databaseValue,
+        'interval_code': interval.exchangeCode,
+        'open_time_ms': openTimeMs,
+        'close_time_ms': closeTimeMs,
+        'open': open,
+        'high': high,
+        'low': low,
+        'close': close,
+        'volume': volume,
+        'is_closed': isClosed ? 1 : 0,
+        'event_time_ms': eventTimeMs,
+        'received_at_ms': receivedAtMs,
+        'processed_at_ms': processedAtMs,
+        'source_clock_offset_ms': sourceClockOffsetMs,
+        'source_id': sourceId,
+      };
 
   factory Candle.fromDatabaseMap(Map<String, Object?> map) {
+    final symbol = map['symbol']! as String;
+    final storedSourceId = map['source_id']! as String;
+    final transport = MarketDataTransport.fromDatabaseValue(
+      map['transport'],
+      legacySourceId: storedSourceId,
+    );
     return Candle(
-      symbol: map['symbol']! as String,
-      interval: MarketInterval.fromExchangeCode(
-        map['interval_code']! as String,
-      ),
+      symbol: symbol,
+      instrumentId: map['instrument_id'] as String? ?? _legacyInstrumentId(symbol),
+      transport: transport,
+      interval: MarketInterval.fromExchangeCode(map['interval_code']! as String),
       openTimeMs: map['open_time_ms']! as int,
       closeTimeMs: map['close_time_ms']! as int,
       open: (map['open']! as num).toDouble(),
@@ -206,8 +233,19 @@ class Candle {
       receivedAtMs: map['received_at_ms']! as int,
       processedAtMs: map['processed_at_ms']! as int,
       sourceClockOffsetMs: (map['source_clock_offset_ms'] as int?) ?? 0,
-      sourceId: map['source_id']! as String,
+      sourceId: _normalizeLegacySourceId(storedSourceId),
     );
+  }
+
+  static String _legacyInstrumentId(String symbol) {
+    if (symbol == 'BTCUSDT') return 'crypto.spot.binance.BTC.USDT';
+    return 'legacy.${symbol.toLowerCase()}';
+  }
+
+  static String _normalizeLegacySourceId(String sourceId) {
+    if (sourceId.endsWith('_ws')) return sourceId.substring(0, sourceId.length - 3);
+    if (sourceId.endsWith('_rest')) return sourceId.substring(0, sourceId.length - 5);
+    return sourceId;
   }
 
   static int _readInt(Object? value, String field) {

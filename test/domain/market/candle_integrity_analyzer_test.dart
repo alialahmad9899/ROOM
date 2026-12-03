@@ -10,7 +10,8 @@ void main() {
     required int openTimeMs,
     required int eventTimeMs,
     bool closed = true,
-    String sourceId = 'binance_public_rest',
+    String sourceId = 'binance_public',
+    MarketDataTransport transport = MarketDataTransport.rest,
     double close = 100,
     int receivedAtMs = 2000000000000,
     int sourceClockOffsetMs = 0,
@@ -31,6 +32,7 @@ void main() {
       receivedAtMs: receivedAtMs,
       processedAtMs: receivedAtMs + 2,
       sourceClockOffsetMs: sourceClockOffsetMs,
+      transport: transport,
       sourceId: sourceId,
     );
   }
@@ -73,13 +75,15 @@ void main() {
           openTimeMs: 1000000,
           eventTimeMs: 1200000,
           closed: false,
-          sourceId: 'binance_public_ws',
+          sourceId: 'binance_public',
+          transport: MarketDataTransport.webSocket,
         ),
         candle(
           openTimeMs: 1000000,
           eventTimeMs: 1300000,
           closed: false,
-          sourceId: 'binance_public_ws',
+          sourceId: 'binance_public',
+          transport: MarketDataTransport.webSocket,
           close: 101,
         ),
       ]);
@@ -104,13 +108,15 @@ void main() {
           openTimeMs: 1000000,
           eventTimeMs: 1500000,
           closed: false,
-          sourceId: 'binance_public_ws',
+          sourceId: 'binance_public',
+          transport: MarketDataTransport.webSocket,
         ),
         candle(
           openTimeMs: 1000000,
           eventTimeMs: 1400000,
           closed: false,
-          sourceId: 'binance_public_ws',
+          sourceId: 'binance_public',
+          transport: MarketDataTransport.webSocket,
         ),
       ]);
 
@@ -122,7 +128,7 @@ void main() {
         candle(
           openTimeMs: 1000000,
           eventTimeMs: 1899999,
-          sourceId: 'binance_public_rest',
+          sourceId: 'binance_public'
           receivedAtMs: 2000000000000,
         ),
       ]);
@@ -135,7 +141,8 @@ void main() {
         candle(
           openTimeMs: 1000000,
           eventTimeMs: 1999990000000,
-          sourceId: 'binance_public_ws',
+          sourceId: 'binance_public',
+          transport: MarketDataTransport.webSocket,
           receivedAtMs: 2000000000000,
         ),
       ]);
@@ -168,7 +175,7 @@ void main() {
         receivedAtMs: 2000000000000,
         processedAtMs: 2000000000001,
         sourceClockOffsetMs: 0,
-        sourceId: 'binance_public_rest',
+        sourceId: 'binance_public'
       );
 
       final report = analyzer.analyze([invalid]);

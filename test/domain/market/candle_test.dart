@@ -42,7 +42,9 @@ void main() {
         receivedAt: receivedAt,
         processedAt: processedAt,
         sourceClockOffsetMs: 120,
-        sourceId: 'binance_public_ws',
+        instrumentId: 'crypto.spot.binance.BTC.USDT',
+        transport: MarketDataTransport.webSocket,
+        sourceId: 'binance_public',
       );
 
       expect(candle.symbol, 'BTCUSDT');
@@ -54,7 +56,9 @@ void main() {
       expect(candle.receivedAtMs, receivedAt.millisecondsSinceEpoch);
       expect(candle.processedAtMs, processedAt.millisecondsSinceEpoch);
       expect(candle.sourceClockOffsetMs, 120);
-      expect(candle.sourceId, 'binance_public_ws');
+      expect(candle.sourceId, 'binance_public');
+      expect(candle.instrumentId, 'crypto.spot.binance.BTC.USDT');
+      expect(candle.transport, MarketDataTransport.webSocket);
     });
 
     test('accepts a closed candle', () {
@@ -89,6 +93,33 @@ void main() {
       );
     });
 
+    test('normalizes legacy source suffixes when reading old backups', () {
+      final legacyMap = Candle(
+        symbol: 'BTCUSDT',
+        interval: MarketInterval.fifteenMinutes,
+        openTimeMs: 1796258700000,
+        closeTimeMs: 1796259599999,
+        open: 42000,
+        high: 42100,
+        low: 41900,
+        close: 42001,
+        volume: 12,
+        isClosed: true,
+        eventTimeMs: 1796259599999,
+        receivedAtMs: 1796259600000,
+        processedAtMs: 1796259600001,
+        sourceClockOffsetMs: 0,
+        sourceId: 'binance_public_ws',
+      ).toDatabaseMap()
+        ..remove('instrument_id')
+        ..remove('transport');
+
+      final restored = Candle.fromDatabaseMap(legacyMap);
+      expect(restored.instrumentId, 'crypto.spot.binance.BTC.USDT');
+      expect(restored.transport, MarketDataTransport.webSocket);
+      expect(restored.sourceId, 'binance_public');
+    });
+
     test('round-trips a candle through its database map', () {
       final original = Candle.fromBinanceEnvelope(
         sample(closed: true),
@@ -107,6 +138,9 @@ void main() {
       expect(restored.isClosed, original.isClosed);
       expect(restored.eventTimeMs, original.eventTimeMs);
       expect(restored.sourceClockOffsetMs, -250);
+      expect(restored.instrumentId, original.instrumentId);
+      expect(restored.transport, original.transport);
+      expect(restored.sourceId, original.sourceId);
     });
   });
 
@@ -142,7 +176,8 @@ void main() {
       );
 
       expect(candle.isClosed, isTrue);
-      expect(candle.sourceId, 'binance_spot_rest');
+      expect(candle.sourceId, 'binance_spot_public');
+      expect(candle.transport, MarketDataTransport.rest);
       expect(candle.close, 42001.50);
     });
 

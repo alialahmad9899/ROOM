@@ -260,7 +260,9 @@ class BinanceMarketDataSource implements MarketDataSource {
       final candle = Candle.fromBinanceEnvelope(
         decoded,
         sourceClockOffsetMs: _serverClockOffsetMs,
-        sourceId: '${descriptor.id}_ws',
+        instrumentId: instrument.id,
+        transport: MarketDataTransport.webSocket,
+        sourceId: descriptor.id,
       );
       final report = _integrityAnalyzer.analyze([candle]);
 
@@ -403,7 +405,9 @@ class BinanceMarketDataSource implements MarketDataSource {
                   interval: interval,
                   receivedAt: receivedAt,
                   sourceClockOffsetMs: _serverClockOffsetMs,
-                  sourceId: '${descriptor.id}_rest',
+                  instrumentId: instrument.id,
+                  transport: MarketDataTransport.rest,
+                  sourceId: descriptor.id,
                 ),
               );
             }

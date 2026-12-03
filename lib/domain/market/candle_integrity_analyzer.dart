@@ -29,7 +29,7 @@ class CandleIntegrityAnalyzer {
         continue;
       }
 
-      final key = '${candle.symbol}|${candle.interval.exchangeCode}';
+      final key = '${candle.instrumentId}|${candle.interval.exchangeCode}';
       groups.putIfAbsent(key, () => <Candle>[]).add(candle);
 
       if (_isLiveWebSocketEvent(candle) &&
@@ -69,7 +69,7 @@ class CandleIntegrityAnalyzer {
 
     for (final current in candles) {
       final eventKey = [
-        current.symbol,
+        current.instrumentId,
         current.interval.exchangeCode,
         current.openTimeMs,
         current.eventTimeMs,
@@ -165,5 +165,5 @@ class CandleIntegrityAnalyzer {
   }
 
   bool _isLiveWebSocketEvent(Candle candle) =>
-      candle.sourceId.endsWith('_ws');
+      candle.transport == MarketDataTransport.webSocket;
 }

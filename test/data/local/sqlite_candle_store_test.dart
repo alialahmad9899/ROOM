@@ -55,7 +55,8 @@ void main() {
       receivedAtMs: eventTimeMs + 2,
       processedAtMs: eventTimeMs + 3,
       sourceClockOffsetMs: 0,
-      sourceId: 'binance_public_rest',
+      instrumentId: 'crypto.spot.binance.BTC.USDT',
+      sourceId: 'binance_public',
     );
   }
 
@@ -278,18 +279,20 @@ void main() {
           },
         ),
       );
-      await legacyDatabase.insert(
-        'market_candles',
-        legacyCandle.toDatabaseMap(),
-      );
+      final legacyMap = legacyCandle.toDatabaseMap()
+        ..remove('instrument_id')
+        ..remove('transport')
+        ..['source_id'] = 'binance_public_ws';
+      await legacyDatabase.insert('market_candles', legacyMap);
       final laterLegacyCandle = makeCandle(
         openTimeMs: openTime + 900000,
         eventTimeMs: openTime + 1799999,
       );
-      await legacyDatabase.insert(
-        'market_candles',
-        laterLegacyCandle.toDatabaseMap(),
-      );
+      final laterLegacyMap = laterLegacyCandle.toDatabaseMap()
+        ..remove('instrument_id')
+        ..remove('transport')
+        ..['source_id'] = 'binance_public_ws';
+      await legacyDatabase.insert('market_candles', laterLegacyMap);
       await legacyDatabase.close();
 
       store = await SqliteCandleStore.open(
@@ -298,6 +301,18 @@ void main() {
       );
       final cursors = await store.loadResumeCursors(symbol: 'BTCUSDT');
       expect(cursors[MarketInterval.fifteenMinutes], openTime);
+      final migratedCandles = await store.latestCandles(
+        symbol: 'BTCUSDT',
+        interval: MarketInterval.fifteenMinutes,
+        limit: 10,
+      );
+      expect(migratedCandles, hasLength(2));
+      expect(
+        migratedCandles.first.instrumentId,
+        'crypto.spot.binance.BTC.USDT',
+      );
+      expect(migratedCandles.first.transport, MarketDataTransport.webSocket);
+      expect(migratedCandles.first.sourceId, 'binance_public');
 
       await store.upsert(
         makeCandle(
