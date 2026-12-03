@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: orbit-ai-android-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   inspect-and-build:
     name: Inspect project plan, analyze, test and build
