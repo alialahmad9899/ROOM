@@ -7,6 +7,7 @@ import '../../data/local/storage_budget_guard.dart';
 import '../../domain/market/candle.dart';
 import '../../domain/market/candle_integrity_report.dart';
 import '../../domain/market/candle_storage_snapshot.dart';
+import '../../domain/market/device_storage_capacity.dart';
 import '../../domain/market/market_data_source.dart';
 import '../../domain/market/market_feed_event.dart';
 import '../../domain/market/market_interval.dart';

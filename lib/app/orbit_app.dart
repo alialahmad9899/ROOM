@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/local/sqlite_candle_store.dart';
-import '../domain/market/market_data_source.dart';
 import '../data/local/storage_budget_guard.dart';
+import '../domain/market/market_data_source.dart';
 import '../features/market_data/market_home_page.dart';
 
 class OrbitApp extends StatelessWidget {
