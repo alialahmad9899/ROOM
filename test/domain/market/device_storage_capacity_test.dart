@@ -14,7 +14,10 @@ void main() {
 
       final budget = policy.evaluate(capacity);
 
-      expect(budget.protectedReserveBytes, 8192 * 1024 * 1024 ~/ 10);
+      expect(
+        budget.protectedReserveBytes,
+        (capacity.availableBytes * 0.10).ceil(),
+      );
       expect(
         budget.availableForArchiveBytes,
         capacity.availableBytes - budget.protectedReserveBytes,
