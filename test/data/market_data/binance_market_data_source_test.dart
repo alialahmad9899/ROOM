@@ -14,6 +14,8 @@ void main() {
     () async {
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       var klineRequests = 0;
+      DateTime? rateLimitedAt;
+      DateTime? retriedAt;
       final interval = MarketInterval.fifteenMinutes;
       final intervalMs = interval.duration.inMilliseconds;
       final now = DateTime.now().toUtc().millisecondsSinceEpoch;
@@ -65,11 +67,14 @@ void main() {
         if (request.uri.path == '/api/v3/klines') {
           klineRequests++;
           if (klineRequests == 1) {
+            rateLimitedAt = DateTime.now().toUtc();
+            request.response.headers.set('retry-after', '1');
             request.response.statusCode = HttpStatus.tooManyRequests;
             request.response.write(
               jsonEncode({'code': -1003, 'msg': 'Temporary rate limit'}),
             );
           } else {
+            retriedAt = DateTime.now().toUtc();
             request.response.write(jsonEncode(rows));
           }
           await request.response.close();
@@ -107,6 +112,12 @@ void main() {
         expect(source.isServerClockSynchronized, isTrue);
         expect(source.serverClockOffsetMs, isNotNull);
         expect(klineRequests, 2);
+        expect(rateLimitedAt, isNotNull);
+        expect(retriedAt, isNotNull);
+        expect(
+          retriedAt!.difference(rateLimitedAt!).inMilliseconds,
+          greaterThanOrEqualTo(900),
+        );
         expect(candles, hasLength(3));
         expect(candles.first.openTimeMs, firstOpen);
         expect(candles.last.openTimeMs, firstOpen + intervalMs * 2);

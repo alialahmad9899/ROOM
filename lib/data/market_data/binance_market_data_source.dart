@@ -23,6 +23,46 @@ typedef ArchiveGrowthCheck = Future<bool> Function({
   required int requiredBytes,
 });
 
+class _MarketDataHttpException implements Exception {
+  const _MarketDataHttpException({
+    required this.statusCode,
+    this.retryAfter,
+  });
+
+  final int statusCode;
+  final Duration? retryAfter;
+
+  @override
+  String toString() => 'Market data HTTP $statusCode.';
+}
+
+Duration? _parseRetryAfter(String? headerValue) {
+  final value = headerValue?.trim();
+  if (value == null || value.isEmpty) return null;
+
+  final seconds = int.tryParse(value);
+  if (seconds != null) {
+    return _boundedRetryAfter(Duration(seconds: seconds));
+  }
+
+  try {
+    final retryAt = HttpDate.parse(value);
+    return _boundedRetryAfter(retryAt.difference(DateTime.now().toUtc()));
+  } on FormatException {
+    return null;
+  }
+}
+
+Duration _boundedRetryAfter(Duration delay) {
+  if (delay < const Duration(seconds: 1)) {
+    return const Duration(seconds: 1);
+  }
+  if (delay > const Duration(hours: 24)) {
+    return const Duration(hours: 24);
+  }
+  return delay;
+}
+
 // Conservative SQLite/index allowance per candle. The storage guard checks
 // the complete upcoming write against the remaining space above system reserve.
 const int _estimatedBytesPerCandle = 4 * 1024;
@@ -373,6 +413,7 @@ class BinanceMarketDataSource implements MarketDataSource {
     _backfillRetryTimer = null;
     _backfillRunning = true;
     var hadFailure = false;
+    Duration? serverRetryAfter;
 
     try {
       await _synchronizeServerClock();
@@ -497,6 +538,20 @@ class BinanceMarketDataSource implements MarketDataSource {
             _lastStatus,
             detail: 'تعذر استرجاع شموع ${interval.exchangeCode}: $error',
           );
+          if (error is _MarketDataHttpException) {
+            final retryAfter = error.retryAfter;
+            if (retryAfter != null &&
+                (serverRetryAfter == null || retryAfter > serverRetryAfter)) {
+              serverRetryAfter = retryAfter;
+            }
+            if (error.statusCode == HttpStatus.tooManyRequests ||
+                error.statusCode == 418 ||
+                retryAfter != null) {
+              // Stop requesting other intervals while the provider is
+              // rate-limiting this client or has supplied an explicit delay.
+              break;
+            }
+          }
         }
       }
 
@@ -516,23 +571,27 @@ class BinanceMarketDataSource implements MarketDataSource {
           },
         );
       } else if (_started && hadFailure && _backfillContinuationTimer == null) {
-        _scheduleBackfillRetry();
+        _scheduleBackfillRetry(retryAfter: serverRetryAfter);
       } else if (_started && !hadFailure) {
         _backfillRetryAttempt = 0;
       }
     }
   }
 
-  void _scheduleBackfillRetry() {
+  void _scheduleBackfillRetry({Duration? retryAfter}) {
     if (!_started || _backfillRetryTimer != null) return;
 
     final exponent = _backfillRetryAttempt > 6 ? 6 : _backfillRetryAttempt;
     final multiplier = 1 << exponent;
     final requestedDelayMs =
         backfillRetryBaseDelay.inMilliseconds * multiplier;
-    final delayMs = requestedDelayMs > backfillRetryMaxDelay.inMilliseconds
-        ? backfillRetryMaxDelay.inMilliseconds
-        : requestedDelayMs;
+    final exponentialDelayMs =
+        requestedDelayMs > backfillRetryMaxDelay.inMilliseconds
+            ? backfillRetryMaxDelay.inMilliseconds
+            : requestedDelayMs;
+    final delayMs = retryAfter == null
+        ? exponentialDelayMs
+        : retryAfter.inMilliseconds;
     _backfillRetryAttempt++;
 
     _emitStatus(
@@ -603,9 +662,11 @@ class BinanceMarketDataSource implements MarketDataSource {
         );
 
     if (response.statusCode != HttpStatus.ok) {
-      throw HttpException(
-        'Market data HTTP ${response.statusCode}.',
-        uri: uri,
+      throw _MarketDataHttpException(
+        statusCode: response.statusCode,
+        retryAfter: _parseRetryAfter(
+          response.headers.value('retry-after'),
+        ),
       );
     }
 
