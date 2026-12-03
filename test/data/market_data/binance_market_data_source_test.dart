@@ -412,7 +412,12 @@ void main() {
             oneHourRequests++;
             if (oneHourRequests == 1) {
               rateLimitedAt = DateTime.now().toUtc();
-              request.response.headers.set('retry-after', '3');
+              request.response.headers.set(
+                'retry-after',
+                HttpDate.format(
+                  DateTime.now().toUtc().add(const Duration(seconds: 4)),
+                ),
+              );
               request.response.statusCode = HttpStatus.tooManyRequests;
             } else {
               retriedAt = DateTime.now().toUtc();
