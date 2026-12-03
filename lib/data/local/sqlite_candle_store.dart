@@ -107,6 +107,11 @@ class SqliteCandleStore {
         ELSE source_id
       END
     """);
+    await db.execute("""
+      UPDATE market_candles
+      SET source_id = 'binance_spot_public'
+      WHERE source_id IN ('binance_public', 'binance_spot')
+    """);
     await db.execute('''
       CREATE INDEX idx_market_candles_instrument_recent
       ON market_candles(instrument_id, interval_code, open_time_ms DESC)
@@ -140,6 +145,11 @@ class SqliteCandleStore {
         source_clock_offset_ms, source_id
       FROM market_candles_v3
     ''');
+    await db.execute("""
+      UPDATE market_candles
+      SET source_id = 'binance_spot_public'
+      WHERE source_id IN ('binance_public', 'binance_spot')
+    """);
     await db.execute('DROP TABLE market_candles_v3');
 
     await db.execute(

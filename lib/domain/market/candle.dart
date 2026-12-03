@@ -243,13 +243,19 @@ class Candle {
   }
 
   static String _normalizeLegacySourceId(String sourceId) {
-    if (sourceId.endsWith('_ws')) {
-      return sourceId.substring(0, sourceId.length - 3);
+    var normalized = sourceId;
+    if (normalized.endsWith('_ws')) {
+      normalized = normalized.substring(0, normalized.length - 3);
+    } else if (normalized.endsWith('_rest')) {
+      normalized = normalized.substring(0, normalized.length - 5);
     }
-    if (sourceId.endsWith('_rest')) {
-      return sourceId.substring(0, sourceId.length - 5);
+
+    // Earlier app revisions used these aliases for the same Binance
+    // public Spot provider. Keep their rows visible under the stable catalog ID.
+    if (normalized == 'binance_public' || normalized == 'binance_spot') {
+      return 'binance_spot_public';
     }
-    return sourceId;
+    return normalized;
   }
 
   static int _readInt(Object? value, String field) {

@@ -424,7 +424,7 @@ void main() {
         'crypto.spot.binance.BTC.USDT',
       );
       expect(migratedCandles.first.transport, MarketDataTransport.webSocket);
-      expect(migratedCandles.first.sourceId, 'binance_public');
+      expect(migratedCandles.first.sourceId, 'binance_spot_public');
 
       await store.upsert(
         makeCandle(
@@ -512,7 +512,7 @@ void main() {
       expect(migrated, hasLength(1));
       expect(migrated.single.instrumentId, 'crypto.spot.binance.BTC.USDT');
       expect(migrated.single.transport, MarketDataTransport.rest);
-      expect(migrated.single.sourceId, 'binance_spot');
+      expect(migrated.single.sourceId, 'binance_spot_public');
 
       final cursors = await store.loadResumeCursors(symbol: 'BTCUSDT');
       expect(cursors[MarketInterval.fifteenMinutes], openTime);
