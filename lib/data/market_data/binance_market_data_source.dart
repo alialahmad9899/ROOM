@@ -10,6 +10,7 @@ import '../../domain/market/candle_integrity_report.dart';
 import '../../domain/market/candle_sequence_tracker.dart';
 import '../../domain/market/market_data_source.dart';
 import '../../domain/market/market_feed_event.dart';
+import '../../domain/market/market_catalog.dart';
 import '../../domain/market/market_interval.dart';
 
 typedef HistoricalPagePersister = Future<void> Function(
@@ -24,6 +25,8 @@ typedef ArchiveGrowthCheck = Future<bool> Function({
 /// Public market-data-only adapter. It never authenticates or submits orders.
 class BinanceMarketDataSource implements MarketDataSource {
   BinanceMarketDataSource({
+    this.instrument = MarketCatalog.btcUsdtSpot,
+    this.descriptor = MarketCatalog.binancePublicSpot,
     this.symbol = 'BTCUSDT',
     List<MarketInterval>? intervals,
     Map<MarketInterval, int>? resumeFromOpenTimeMs,
@@ -45,8 +48,21 @@ class BinanceMarketDataSource implements MarketDataSource {
     _sequenceTracker = CandleSequenceTracker(
       initialPositions: _resumeFromOpenTimeMs,
     );
-    if (symbol.isEmpty) {
-      throw ArgumentError.value(symbol, 'symbol', 'Cannot be empty.');
+    instrument.validate();
+    descriptor.validate();
+    if (!descriptor.supports(MarketDataCapability.restHistory) ||
+        !descriptor.supports(MarketDataCapability.liveCandles) ||
+        !descriptor.supports(MarketDataCapability.serverClock)) {
+      throw ArgumentError(
+        'The selected source does not support the required market-data capabilities.',
+      );
+    }
+    if (symbol.isEmpty || symbol != instrument.symbol) {
+      throw ArgumentError.value(
+        symbol,
+        'symbol',
+        'Must match the selected instrument symbol.',
+      );
     }
     if (this.intervals.isEmpty) {
       throw ArgumentError.value(intervals, 'intervals', 'Cannot be empty.');
@@ -65,6 +81,12 @@ class BinanceMarketDataSource implements MarketDataSource {
       throw ArgumentError('Invalid historical backfill retry delays.');
     }
   }
+
+  @override
+  final MarketInstrument instrument;
+
+  @override
+  final MarketSourceDescriptor descriptor;
 
   final String symbol;
   final List<MarketInterval> intervals;
@@ -238,7 +260,7 @@ class BinanceMarketDataSource implements MarketDataSource {
       final candle = Candle.fromBinanceEnvelope(
         decoded,
         sourceClockOffsetMs: _serverClockOffsetMs,
-        sourceId: 'binance_public_ws',
+        sourceId: '${descriptor.id}_ws',
       );
       final report = _integrityAnalyzer.analyze([candle]);
 
@@ -381,7 +403,7 @@ class BinanceMarketDataSource implements MarketDataSource {
                   interval: interval,
                   receivedAt: receivedAt,
                   sourceClockOffsetMs: _serverClockOffsetMs,
-                  sourceId: 'binance_public_rest',
+                  sourceId: '${descriptor.id}_rest',
                 ),
               );
             }

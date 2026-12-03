@@ -5,6 +5,7 @@ import 'data/local/android_storage_capacity_reader.dart';
 import 'data/local/sqlite_candle_store.dart';
 import 'data/local/storage_budget_guard.dart';
 import 'data/market_data/binance_market_data_source.dart';
+import 'domain/market/market_catalog.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -14,10 +15,14 @@ Future<void> main() async {
     final storageBudgetGuard = StorageBudgetGuard(
       capacityProvider: const AndroidStorageCapacityReader(),
     );
+    const instrument = MarketCatalog.btcUsdtSpot;
+    const sourceDescriptor = MarketCatalog.binancePublicSpot;
     final resumeCursors = await candleStore.loadResumeCursors(
-      symbol: 'BTCUSDT',
+      symbol: instrument.symbol,
     );
     final marketDataSource = BinanceMarketDataSource(
+      instrument: instrument,
+      descriptor: sourceDescriptor,
       resumeFromOpenTimeMs: resumeCursors,
       persistHistoricalPage: candleStore.upsertHistoricalPage,
       canGrowArchive: storageBudgetGuard.canGrowArchive,

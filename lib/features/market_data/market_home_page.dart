@@ -10,6 +10,7 @@ import '../../domain/market/candle_integrity_report.dart';
 import '../../domain/market/candle_storage_snapshot.dart';
 import '../../domain/market/device_storage_capacity.dart';
 import '../../domain/market/market_data_source.dart';
+import '../../domain/market/market_catalog.dart';
 import '../../domain/market/market_feed_event.dart';
 import '../../domain/market/market_interval.dart';
 
@@ -31,6 +32,9 @@ class MarketHomePage extends StatefulWidget {
 
 class _MarketHomePageState extends State<MarketHomePage> {
   late final MarketDataSource _source;
+
+  MarketInstrument get _instrument => _source.instrument;
+
   StreamSubscription<MarketFeedEvent>? _subscription;
 
   final Map<MarketInterval, Candle> _candles = {};
@@ -64,7 +68,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
     for (final interval in MarketInterval.values) {
       try {
         final stored = await widget.candleStore.latestCandles(
-          symbol: 'BTCUSDT',
+          symbol: _instrument.symbol,
           interval: interval,
         );
         if (stored.isNotEmpty && mounted) {
@@ -144,7 +148,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
     try {
       final budget = await widget.storageBudgetGuard.readBudget();
       final snapshot = await widget.candleStore.storageSnapshot(
-        symbol: 'BTCUSDT',
+        symbol: _instrument.symbol,
       );
       if (!mounted) return;
       setState(() {
@@ -373,7 +377,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
                 const SizedBox(width: 9),
                 const Expanded(
                   child: Text(
-                    'مصدر بيانات BTCUSDT',
+                    'مصدر البيانات: ${_source.descriptor.displayName}',
                     style: TextStyle(
                       color: Color(0xFFD5DEE6),
                       fontWeight: FontWeight.w600,
@@ -480,7 +484,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
               children: [
                 Expanded(
                   child: Text(
-                    'Bitcoin / Tether',
+                    '${_instrument.displayName}',
                     style: TextStyle(
                       color: Color(0xFFAAB6C2),
                       fontSize: 13,
@@ -489,7 +493,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
                   ),
                 ),
                 Text(
-                  'SPOT',
+                  '${_instrument.typeLabel}',
                   style: TextStyle(
                     color: Color(0xFF6C7B89),
                     fontSize: 10,
@@ -640,7 +644,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
     });
     try {
       final fileName = await _backupService.exportBackupToUser(
-        symbol: 'BTCUSDT',
+        symbol: _instrument.symbol,
       );
       if (!mounted) return;
       setState(() {
@@ -665,7 +669,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
     });
     try {
       final report = await _backupService.importBackupFromUser(
-        expectedSymbol: 'BTCUSDT',
+        expectedSymbol: _instrument.symbol,
       );
       if (report == null) {
         if (mounted) {
