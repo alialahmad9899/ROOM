@@ -198,19 +198,25 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun queryDocumentSize(uri: Uri): Long? {
-        return contentResolver.query(
-            uri,
-            arrayOf(OpenableColumns.SIZE),
-            null,
-            null,
-            null
-        )?.use { cursor ->
-            val sizeColumn = cursor.getColumnIndex(OpenableColumns.SIZE)
-            if (sizeColumn < 0 || !cursor.moveToFirst()) {
+        return try {
+            contentResolver.query(
+                uri,
+                arrayOf(OpenableColumns.SIZE),
+                null,
+                null,
                 null
-            } else {
-                cursor.getLong(sizeColumn).takeIf { it >= 0L }
+            )?.use { cursor ->
+                val sizeColumn = cursor.getColumnIndex(OpenableColumns.SIZE)
+                if (sizeColumn < 0 || !cursor.moveToFirst()) {
+                    null
+                } else {
+                    cursor.getLong(sizeColumn).takeIf { it >= 0L }
+                }
             }
+        } catch (_: Exception) {
+            // Providers may not expose OpenableColumns.SIZE. The staged
+            // streaming byte cap still protects the application cache.
+            null
         }
     }
 
