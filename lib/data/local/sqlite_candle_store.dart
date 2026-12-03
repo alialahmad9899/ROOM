@@ -83,8 +83,8 @@ class SqliteCandleStore {
   static Future<void> _migrateInstrumentMetadata(
     sqflite.DatabaseExecutor db,
   ) async {
-    await db.execute('ALTER TABLE market_candles ADD COLUMN instrument_id TEXT NOT NULL DEFAULT ""');
-    await db.execute('ALTER TABLE market_candles ADD COLUMN transport TEXT NOT NULL DEFAULT "rest"');
+    await db.execute("ALTER TABLE market_candles ADD COLUMN instrument_id TEXT NOT NULL DEFAULT ''");
+    await db.execute("ALTER TABLE market_candles ADD COLUMN transport TEXT NOT NULL DEFAULT 'rest'");
     await db.execute("""
       UPDATE market_candles
       SET instrument_id = CASE
