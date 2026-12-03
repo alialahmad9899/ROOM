@@ -149,7 +149,7 @@ jobs:
             STORE_PASSWORD="$(awk -F= '$1=="storePassword" {print substr($0, index($0,"=")+1)}' android/key.properties)"
             KEY_ALIAS="$(awk -F= '$1=="keyAlias" {print substr($0, index($0,"=")+1)}' android/key.properties)"
             EXPECTED_CERT="$(keytool -list -v -keystore android/app/orbit-ai-release-key.p12 -storetype PKCS12 -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" 2>/dev/null | awk '/SHA256:/ {print $2; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
-            APK_CERT="$(awk '/certificate SHA-256 digest:/ {print $NF; exit}' "$RUNNER_TEMP/orbit-ai-apk-signature.txt" | tr -d ':' | tr '[:upper:]' '[:lower:']
+            APK_CERT="$(awk '/certificate SHA-256 digest:/ {print $NF; exit}' "$RUNNER_TEMP/orbit-ai-apk-signature.txt" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
             if [[ -z "$EXPECTED_CERT" || "$EXPECTED_CERT" != "$APK_CERT" ]]; then
               echo "Release APK signer does not match the protected keystore."
               exit 1
