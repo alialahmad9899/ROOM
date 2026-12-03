@@ -69,6 +69,8 @@ class _MarketHomePageState extends State<MarketHomePage> {
       try {
         final stored = await widget.candleStore.latestCandles(
           symbol: _instrument.symbol,
+          instrumentId: _instrument.id,
+          sourceId: _source.descriptor.id,
           interval: interval,
         );
         if (stored.isNotEmpty && mounted) {
@@ -149,6 +151,8 @@ class _MarketHomePageState extends State<MarketHomePage> {
       final budget = await widget.storageBudgetGuard.readBudget();
       final snapshot = await widget.candleStore.storageSnapshot(
         symbol: _instrument.symbol,
+        instrumentId: _instrument.id,
+        sourceId: _source.descriptor.id,
       );
       if (!mounted) return;
       setState(() {
@@ -653,6 +657,8 @@ class _MarketHomePageState extends State<MarketHomePage> {
     try {
       final fileName = await _backupService.exportBackupToUser(
         symbol: _instrument.symbol,
+        instrumentId: _instrument.id,
+        sourceId: _source.descriptor.id,
       );
       if (!mounted) return;
       setState(() {
@@ -678,6 +684,8 @@ class _MarketHomePageState extends State<MarketHomePage> {
     try {
       final report = await _backupService.importBackupFromUser(
         expectedSymbol: _instrument.symbol,
+        expectedInstrumentId: _instrument.id,
+        expectedSourceId: _source.descriptor.id,
       );
       if (report == null) {
         if (mounted) {
