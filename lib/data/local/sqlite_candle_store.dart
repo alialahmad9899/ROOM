@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart' as sqflite;
 
 import '../../domain/market/candle.dart';
+import '../../domain/market/candle_storage_snapshot.dart';
 import '../../domain/market/market_interval.dart';
 
 class SqliteCandleStore {
@@ -230,30 +233,29 @@ class SqliteCandleStore {
     List<Candle> values,
   ) async {
     for (final candle in values) {
+      final candleMap = candle.toDatabaseMap();
       final key = [
         candle.symbol,
         candle.interval.exchangeCode,
         candle.openTimeMs,
       ];
-      final existing = await transaction.query(
-        'market_candles',
-        columns: ['event_time_ms'],
-        where: 'symbol = ? AND interval_code = ? AND open_time_ms = ?',
-        whereArgs: key,
-        limit: 1,
-      );
 
-      if (existing.isNotEmpty) {
-        final storedEventTime = existing.first['event_time_ms']! as int;
-        if (storedEventTime > candle.eventTimeMs) {
-          continue;
-        }
-      }
-
+      // Avoid a SELECT for every candle. INSERT OR IGNORE creates a missing
+      // row; the conditional UPDATE then accepts only an equal/newer event.
+      // This syntax works with the older SQLite versions on Android API 21.
       await transaction.insert(
         'market_candles',
-        candle.toDatabaseMap(),
-        conflictAlgorithm: sqflite.ConflictAlgorithm.replace,
+        candleMap,
+        conflictAlgorithm: sqflite.ConflictAlgorithm.ignore,
+      );
+      await transaction.update(
+        'market_candles',
+        candleMap,
+        where: '''
+          symbol = ? AND interval_code = ? AND open_time_ms = ?
+          AND event_time_ms <= ?
+        ''',
+        whereArgs: [...key, candle.eventTimeMs],
       );
     }
   }
@@ -276,6 +278,113 @@ class SqliteCandleStore {
     );
 
     return rows.map(Candle.fromDatabaseMap).toList(growable: false);
+  }
+
+  /// Reads a bounded, time-ordered history window for charting and replay.
+  ///
+  /// Both bounds are inclusive. The result is limited to protect mobile memory.
+  Future<List<Candle>> candlesBetween({
+    required String symbol,
+    required MarketInterval interval,
+    int? fromOpenTimeMs,
+    int? toOpenTimeMs,
+    int limit = 1000,
+    bool ascending = true,
+  }) async {
+    if (limit < 1 || limit > 1000) {
+      throw ArgumentError.value(limit, 'limit', 'Must be between 1 and 1000.');
+    }
+    if (fromOpenTimeMs != null && fromOpenTimeMs <= 0) {
+      throw ArgumentError.value(fromOpenTimeMs, 'fromOpenTimeMs');
+    }
+    if (toOpenTimeMs != null && toOpenTimeMs <= 0) {
+      throw ArgumentError.value(toOpenTimeMs, 'toOpenTimeMs');
+    }
+    if (fromOpenTimeMs != null &&
+        toOpenTimeMs != null &&
+        fromOpenTimeMs > toOpenTimeMs) {
+      throw ArgumentError('fromOpenTimeMs cannot be after toOpenTimeMs.');
+    }
+
+    final clauses = <String>[
+      'symbol = ?',
+      'interval_code = ?',
+    ];
+    final args = <Object?>[
+      symbol,
+      interval.exchangeCode,
+    ];
+    if (fromOpenTimeMs != null) {
+      clauses.add('open_time_ms >= ?');
+      args.add(fromOpenTimeMs);
+    }
+    if (toOpenTimeMs != null) {
+      clauses.add('open_time_ms <= ?');
+      args.add(toOpenTimeMs);
+    }
+
+    final rows = await _database.query(
+      'market_candles',
+      where: clauses.join(' AND '),
+      whereArgs: args,
+      orderBy: 'open_time_ms ${ascending ? 'ASC' : 'DESC'}',
+      limit: limit,
+    );
+    return rows.map(Candle.fromDatabaseMap).toList(growable: false);
+  }
+
+  /// Measures SQLite storage usage without imposing a fixed archive size.
+  Future<CandleStorageSnapshot> storageSnapshot({
+    required String symbol,
+  }) async {
+    final pageSizeRows = await _database.rawQuery('PRAGMA page_size');
+    final pageCountRows = await _database.rawQuery('PRAGMA page_count');
+    final reusableRows = await _database.rawQuery('PRAGMA freelist_count');
+    final counts = await _database.rawQuery(
+      '''
+        SELECT interval_code, COUNT(*) AS candle_count
+        FROM market_candles
+        WHERE symbol = ?
+        GROUP BY interval_code
+      ''',
+      [symbol],
+    );
+
+    final pageSize = _readPragmaInt(pageSizeRows);
+    final pageCount = _readPragmaInt(pageCountRows);
+    final reusablePages = _readPragmaInt(reusableRows);
+    final countsByInterval = <MarketInterval, int>{};
+    var totalCandles = 0;
+
+    for (final row in counts) {
+      final interval = MarketInterval.fromExchangeCode(
+        row['interval_code']! as String,
+      );
+      final count = (row['candle_count']! as num).toInt();
+      countsByInterval[interval] = count;
+      totalCandles += count;
+    }
+
+    final databaseFile = File(_database.path);
+    final databaseFileBytes = await databaseFile.exists()
+        ? await databaseFile.length()
+        : pageSize * pageCount;
+
+    return CandleStorageSnapshot(
+      databaseFileBytes: databaseFileBytes,
+      databasePageSizeBytes: pageSize,
+      databasePageCount: pageCount,
+      reusablePageCount: reusablePages,
+      totalCandleCount: totalCandles,
+      candleCountsByInterval: Map<MarketInterval, int>.unmodifiable(
+        countsByInterval,
+      ),
+    );
+  }
+
+  int _readPragmaInt(List<Map<String, Object?>> rows) {
+    if (rows.isEmpty || rows.single.isEmpty) return 0;
+    return (rows.single.values.single as num).toInt();
   }
 
   Future<void> close() => _database.close();

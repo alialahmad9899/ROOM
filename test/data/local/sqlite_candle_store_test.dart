@@ -309,5 +309,119 @@ void main() {
       expect(unchanged[MarketInterval.fifteenMinutes], openTime);
     });
 
+    test('reads an inclusive time window in ascending and descending order',
+        () async {
+      const start = 1796258700000;
+      final candles = [
+        makeCandle(openTimeMs: start, eventTimeMs: start + 1),
+        makeCandle(openTimeMs: start + 900000, eventTimeMs: start + 900001),
+        makeCandle(openTimeMs: start + 1800000, eventTimeMs: start + 1800001),
+      ];
+      await store.upsertAll(candles);
+
+      final ascending = await store.candlesBetween(
+        symbol: 'BTCUSDT',
+        interval: MarketInterval.fifteenMinutes,
+        fromOpenTimeMs: start + 900000,
+        toOpenTimeMs: start + 1800000,
+      );
+      expect(
+        ascending.map((candle) => candle.openTimeMs).toList(),
+        [candles[1].openTimeMs, candles[2].openTimeMs],
+      );
+
+      final descending = await store.candlesBetween(
+        symbol: 'BTCUSDT',
+        interval: MarketInterval.fifteenMinutes,
+        fromOpenTimeMs: start + 900000,
+        toOpenTimeMs: start + 1800000,
+        ascending: false,
+      );
+      expect(
+        descending.map((candle) => candle.openTimeMs).toList(),
+        [candles[2].openTimeMs, candles[1].openTimeMs],
+      );
+    });
+
+    test('rejects reversed history bounds and invalid page limits', () async {
+      await expectLater(
+        store.candlesBetween(
+          symbol: 'BTCUSDT',
+          interval: MarketInterval.fifteenMinutes,
+          fromOpenTimeMs: 2000,
+          toOpenTimeMs: 1000,
+        ),
+        throwsArgumentError,
+      );
+      await expectLater(
+        store.candlesBetween(
+          symbol: 'BTCUSDT',
+          interval: MarketInterval.fifteenMinutes,
+          limit: 1001,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('reports database size and candle counts by interval', () async {
+      const start = 1796258700000;
+      await store.upsertAll([
+        makeCandle(openTimeMs: start, eventTimeMs: start + 1),
+        makeCandle(
+          openTimeMs: start + 900000,
+          eventTimeMs: start + 900001,
+        ),
+        makeCandle(
+          openTimeMs: start,
+          eventTimeMs: start + 2,
+          interval: MarketInterval.oneHour,
+        ),
+      ]);
+
+      final snapshot = await store.storageSnapshot(symbol: 'BTCUSDT');
+
+      expect(snapshot.databaseFileBytes, greaterThan(0));
+      expect(snapshot.databasePageSizeBytes, greaterThan(0));
+      expect(snapshot.databasePageCount, greaterThan(0));
+      expect(snapshot.totalCandleCount, 3);
+      expect(
+        snapshot.candleCountsByInterval[MarketInterval.fifteenMinutes],
+        2,
+      );
+      expect(
+        snapshot.candleCountsByInterval[MarketInterval.oneHour],
+        1,
+      );
+      expect(
+        snapshot.activePageBytes,
+        lessThanOrEqualTo(snapshot.allocatedPageBytes),
+      );
+    });
+
+    test('does not advance the history cursor when a page is malformed',
+        () async {
+      const start = 1796258700000;
+      final valid = makeCandle(
+        openTimeMs: start,
+        eventTimeMs: start + 1,
+      );
+      final invalid = makeCandle(
+        openTimeMs: start + 900000,
+        eventTimeMs: start + 900001,
+        valid: false,
+      );
+
+      await expectLater(
+        store.upsertHistoricalPage(
+          [valid, invalid],
+          nextOpenTimeMs: invalid.openTimeMs,
+        ),
+        throwsFormatException,
+      );
+
+      final cursors = await store.loadResumeCursors(symbol: 'BTCUSDT');
+      expect(cursors, isEmpty);
+    });
+
   });
 }
