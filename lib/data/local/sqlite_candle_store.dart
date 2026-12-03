@@ -30,7 +30,7 @@ class SqliteCandleStore {
     final database = await selectedFactory.openDatabase(
       resolvedPath,
       options: sqflite.OpenDatabaseOptions(
-        version: 3,
+        version: 4,
         onCreate: (db, version) async {
           await _createCandleSchema(db);
           await _createSyncStateSchema(db);
@@ -38,6 +38,7 @@ class SqliteCandleStore {
         onUpgrade: (db, oldVersion, newVersion) async {
           if (oldVersion < 2) await _createSyncStateSchema(db);
           if (oldVersion < 3) await _migrateInstrumentMetadata(db);
+          if (oldVersion < 4) await _migrateSourceAwareIdentity(db);
         },
       ),
     );
@@ -67,7 +68,7 @@ class SqliteCandleStore {
         processed_at_ms INTEGER NOT NULL,
         source_clock_offset_ms INTEGER NOT NULL DEFAULT 0,
         source_id TEXT NOT NULL,
-        PRIMARY KEY (symbol, interval_code, open_time_ms)
+        PRIMARY KEY (instrument_id, source_id, interval_code, open_time_ms)
       )
     ''');
     await db.execute('''
@@ -76,7 +77,7 @@ class SqliteCandleStore {
     ''');
     await db.execute('''
       CREATE INDEX idx_market_candles_instrument_recent
-      ON market_candles(instrument_id, interval_code, open_time_ms DESC)
+      ON market_candles(instrument_id, source_id, interval_code, open_time_ms DESC)
     ''');
   }
 
@@ -112,18 +113,146 @@ class SqliteCandleStore {
     ''');
   }
 
+  /// Rebuilds v3 tables around canonical instrument/source identity.
+  ///
+  /// Every candle is copied. If an old cursor covered exactly one identity,
+  /// it is preserved. When several identities share the old symbol/interval,
+  /// each restarts from its own earliest retained candle to avoid skipping
+  /// data whose source-specific history cannot be proven complete.
+  static Future<void> _migrateSourceAwareIdentity(
+    sqflite.DatabaseExecutor db,
+  ) async {
+    await db.execute('DROP INDEX IF EXISTS idx_market_candles_recent');
+    await db.execute('DROP INDEX IF EXISTS idx_market_candles_instrument_recent');
+    await db.execute('ALTER TABLE market_candles RENAME TO market_candles_v3');
+    await _createCandleSchema(db);
+    await db.execute('''
+      INSERT INTO market_candles (
+        symbol, instrument_id, transport, interval_code, open_time_ms,
+        close_time_ms, open, high, low, close, volume, is_closed,
+        event_time_ms, received_at_ms, processed_at_ms,
+        source_clock_offset_ms, source_id
+      )
+      SELECT
+        symbol, instrument_id, transport, interval_code, open_time_ms,
+        close_time_ms, open, high, low, close, volume, is_closed,
+        event_time_ms, received_at_ms, processed_at_ms,
+        source_clock_offset_ms, source_id
+      FROM market_candles_v3
+    ''');
+    await db.execute('DROP TABLE market_candles_v3');
+
+    await db.execute(
+      'ALTER TABLE market_sync_state RENAME TO market_sync_state_v3',
+    );
+    await _createSyncStateSchema(db);
+    await db.execute('''
+      INSERT OR IGNORE INTO market_sync_state (
+        symbol, instrument_id, source_id, interval_code,
+        resume_open_time_ms, updated_at_ms
+      )
+      SELECT
+        legacy.symbol,
+        candles.instrument_id,
+        candles.source_id,
+        legacy.interval_code,
+        CASE
+          WHEN (
+            SELECT COUNT(*)
+            FROM (
+              SELECT DISTINCT instrument_id, source_id
+              FROM market_candles
+              WHERE symbol = legacy.symbol
+                AND interval_code = legacy.interval_code
+            )
+          ) = 1
+          THEN legacy.resume_open_time_ms
+          ELSE COALESCE(
+            (
+              SELECT MIN(scoped.open_time_ms)
+              FROM market_candles AS scoped
+              WHERE scoped.symbol = legacy.symbol
+                AND scoped.interval_code = legacy.interval_code
+                AND scoped.instrument_id = candles.instrument_id
+                AND scoped.source_id = candles.source_id
+            ),
+            legacy.resume_open_time_ms
+          )
+        END,
+        legacy.updated_at_ms
+      FROM market_sync_state_v3 AS legacy
+      INNER JOIN (
+        SELECT DISTINCT symbol, instrument_id, source_id, interval_code
+        FROM market_candles
+      ) AS candles
+        ON candles.symbol = legacy.symbol
+       AND candles.interval_code = legacy.interval_code
+    ''');
+    await db.execute('''
+      INSERT OR IGNORE INTO market_sync_state (
+        symbol, instrument_id, source_id, interval_code,
+        resume_open_time_ms, updated_at_ms
+      )
+      SELECT
+        legacy.symbol,
+        CASE
+          WHEN legacy.symbol = 'BTCUSDT'
+            THEN 'crypto.spot.binance.BTC.USDT'
+          ELSE 'legacy.' || lower(legacy.symbol)
+        END,
+        'legacy.unknown',
+        legacy.interval_code,
+        legacy.resume_open_time_ms,
+        legacy.updated_at_ms
+      FROM market_sync_state_v3 AS legacy
+      WHERE NOT EXISTS (
+        SELECT 1
+        FROM market_sync_state AS current
+        WHERE current.symbol = legacy.symbol
+          AND current.interval_code = legacy.interval_code
+      )
+    ''');
+    await db.execute('DROP TABLE market_sync_state_v3');
+  }
+
   static Future<void> _createSyncStateSchema(
     sqflite.DatabaseExecutor db,
   ) async {
     await db.execute('''
       CREATE TABLE market_sync_state (
         symbol TEXT NOT NULL,
+        instrument_id TEXT NOT NULL,
+        source_id TEXT NOT NULL,
         interval_code TEXT NOT NULL,
         resume_open_time_ms INTEGER NOT NULL,
         updated_at_ms INTEGER NOT NULL,
-        PRIMARY KEY (symbol, interval_code)
+        PRIMARY KEY (instrument_id, source_id, interval_code)
       )
     ''');
+  }
+
+  static void _appendIdentityFilter(
+    List<String> clauses,
+    List<Object?> args, {
+    String? instrumentId,
+    String? sourceId,
+  }) {
+    if ((instrumentId == null) != (sourceId == null)) {
+      throw ArgumentError(
+        'instrumentId and sourceId must be provided together.',
+      );
+    }
+    if (instrumentId != null) {
+      if (instrumentId.isEmpty || sourceId!.isEmpty) {
+        throw ArgumentError(
+          'Instrument and source identifiers cannot be empty.',
+        );
+      }
+      clauses.add('instrument_id = ?');
+      args.add(instrumentId);
+      clauses.add('source_id = ?');
+      args.add(sourceId);
+    }
   }
 
   Future<void> upsert(Candle candle) => upsertAll([candle]);
@@ -164,13 +293,18 @@ class SqliteCandleStore {
     }
 
     final symbol = values.first.symbol;
+    final instrumentId = values.first.instrumentId;
+    final sourceId = values.first.sourceId;
     final interval = values.first.interval;
     var previousOpenTimeMs = 0;
     for (final candle in values) {
       candle.validate();
-      if (candle.symbol != symbol || candle.interval != interval) {
+      if (candle.symbol != symbol ||
+          candle.instrumentId != instrumentId ||
+          candle.sourceId != sourceId ||
+          candle.interval != interval) {
         throw ArgumentError(
-          'A historical page must contain one symbol and one interval.',
+          'A historical page must contain one symbol, instrument, source and interval.',
         );
       }
       if (candle.openTimeMs < previousOpenTimeMs) {
@@ -190,8 +324,16 @@ class SqliteCandleStore {
       final existing = await transaction.query(
         'market_sync_state',
         columns: ['resume_open_time_ms'],
-        where: 'symbol = ? AND interval_code = ?',
-        whereArgs: [symbol, interval.exchangeCode],
+        where: '''
+          symbol = ? AND instrument_id = ? AND source_id = ?
+          AND interval_code = ?
+        ''',
+        whereArgs: [
+          symbol,
+          instrumentId,
+          sourceId,
+          interval.exchangeCode,
+        ],
         limit: 1,
       );
       final storedCursor = existing.isEmpty
@@ -204,6 +346,8 @@ class SqliteCandleStore {
           'market_sync_state',
           {
             'symbol': symbol,
+            'instrument_id': instrumentId,
+            'source_id': sourceId,
             'interval_code': interval.exchangeCode,
             'resume_open_time_ms': nextOpenTimeMs,
             'updated_at_ms': DateTime.now().toUtc().millisecondsSinceEpoch,
@@ -220,12 +364,25 @@ class SqliteCandleStore {
   /// cursor is initialized from that interval's earliest retained candle.
   Future<Map<MarketInterval, int>> loadResumeCursors({
     required String symbol,
+    String? instrumentId,
+    String? sourceId,
   }) async {
+    if (symbol.isEmpty) {
+      throw ArgumentError.value(symbol, 'symbol', 'Cannot be empty.');
+    }
+    final clauses = <String>['symbol = ?'];
+    final args = <Object?>[symbol];
+    _appendIdentityFilter(
+      clauses,
+      args,
+      instrumentId: instrumentId,
+      sourceId: sourceId,
+    );
     final rows = await _database.query(
       'market_sync_state',
       columns: ['interval_code', 'resume_open_time_ms'],
-      where: 'symbol = ?',
-      whereArgs: [symbol],
+      where: clauses.join(' AND '),
+      whereArgs: args,
     );
 
     final cursors = <MarketInterval, int>{};
@@ -238,25 +395,38 @@ class SqliteCandleStore {
     for (final interval in MarketInterval.values) {
       if (cursors.containsKey(interval)) continue;
 
-      // A v1 database has no reliable record of how far its REST history
-      // reconciliation completed. Replay from its earliest stored candle so
-      // any gaps inside the retained legacy window are checked again.
+      final earliestClauses = <String>[
+        'symbol = ?',
+        'interval_code = ?',
+      ];
+      final earliestArgs = <Object?>[symbol, interval.exchangeCode];
+      _appendIdentityFilter(
+        earliestClauses,
+        earliestArgs,
+        instrumentId: instrumentId,
+        sourceId: sourceId,
+      );
       final earliest = await _database.query(
         'market_candles',
-        columns: ['open_time_ms'],
-        where: 'symbol = ? AND interval_code = ?',
-        whereArgs: [symbol, interval.exchangeCode],
+        columns: ['open_time_ms', 'instrument_id', 'source_id'],
+        where: earliestClauses.join(' AND '),
+        whereArgs: earliestArgs,
         orderBy: 'open_time_ms ASC',
         limit: 1,
       );
       if (earliest.isEmpty) continue;
 
-      final cursor = earliest.first['open_time_ms']! as int;
+      final row = earliest.first;
+      final cursor = row['open_time_ms']! as int;
+      final rowInstrumentId = row['instrument_id']! as String;
+      final rowSourceId = row['source_id']! as String;
       cursors[interval] = cursor;
       await _database.insert(
         'market_sync_state',
         {
           'symbol': symbol,
+          'instrument_id': rowInstrumentId,
+          'source_id': rowSourceId,
           'interval_code': interval.exchangeCode,
           'resume_open_time_ms': cursor,
           'updated_at_ms': DateTime.now().toUtc().millisecondsSinceEpoch,
@@ -275,14 +445,14 @@ class SqliteCandleStore {
     for (final candle in values) {
       final candleMap = candle.toDatabaseMap();
       final key = [
-        candle.symbol,
+        candle.instrumentId,
+        candle.sourceId,
         candle.interval.exchangeCode,
         candle.openTimeMs,
       ];
 
-      // Avoid a SELECT for every candle. INSERT OR IGNORE creates a missing
-      // row; the conditional UPDATE then accepts only an equal/newer event.
-      // This syntax works with the older SQLite versions on Android API 21.
+      // REST and WebSocket are transports, not separate source identities.
+      // They therefore update the same provider candle row.
       await transaction.insert(
         'market_candles',
         candleMap,
@@ -292,8 +462,8 @@ class SqliteCandleStore {
         'market_candles',
         candleMap,
         where: '''
-          symbol = ? AND interval_code = ? AND open_time_ms = ?
-          AND event_time_ms <= ?
+          instrument_id = ? AND source_id = ? AND interval_code = ?
+          AND open_time_ms = ? AND event_time_ms <= ?
         ''',
         whereArgs: [...key, candle.eventTimeMs],
       );
@@ -303,20 +473,29 @@ class SqliteCandleStore {
   Future<List<Candle>> latestCandles({
     required String symbol,
     required MarketInterval interval,
+    String? instrumentId,
+    String? sourceId,
     int limit = 1,
   }) async {
     if (limit < 1 || limit > 1000) {
       throw ArgumentError.value(limit, 'limit', 'Must be between 1 and 1000.');
     }
 
+    final clauses = <String>['symbol = ?', 'interval_code = ?'];
+    final args = <Object?>[symbol, interval.exchangeCode];
+    _appendIdentityFilter(
+      clauses,
+      args,
+      instrumentId: instrumentId,
+      sourceId: sourceId,
+    );
     final rows = await _database.query(
       'market_candles',
-      where: 'symbol = ? AND interval_code = ?',
-      whereArgs: [symbol, interval.exchangeCode],
+      where: clauses.join(' AND '),
+      whereArgs: args,
       orderBy: 'open_time_ms DESC',
       limit: limit,
     );
-
     return rows.map(Candle.fromDatabaseMap).toList(growable: false);
   }
 
@@ -326,6 +505,8 @@ class SqliteCandleStore {
   Future<List<Candle>> candlesBetween({
     required String symbol,
     required MarketInterval interval,
+    String? instrumentId,
+    String? sourceId,
     int? fromOpenTimeMs,
     int? toOpenTimeMs,
     int limit = 1000,
@@ -346,14 +527,14 @@ class SqliteCandleStore {
       throw ArgumentError('fromOpenTimeMs cannot be after toOpenTimeMs.');
     }
 
-    final clauses = <String>[
-      'symbol = ?',
-      'interval_code = ?',
-    ];
-    final args = <Object?>[
-      symbol,
-      interval.exchangeCode,
-    ];
+    final clauses = <String>['symbol = ?', 'interval_code = ?'];
+    final args = <Object?>[symbol, interval.exchangeCode];
+    _appendIdentityFilter(
+      clauses,
+      args,
+      instrumentId: instrumentId,
+      sourceId: sourceId,
+    );
     if (fromOpenTimeMs != null) {
       clauses.add('open_time_ms >= ?');
       args.add(fromOpenTimeMs);
@@ -376,18 +557,28 @@ class SqliteCandleStore {
   /// Measures SQLite storage usage without imposing a fixed archive size.
   Future<CandleStorageSnapshot> storageSnapshot({
     required String symbol,
+    String? instrumentId,
+    String? sourceId,
   }) async {
     final pageSizeRows = await _database.rawQuery('PRAGMA page_size');
     final pageCountRows = await _database.rawQuery('PRAGMA page_count');
     final reusableRows = await _database.rawQuery('PRAGMA freelist_count');
+    final clauses = <String>['symbol = ?'];
+    final args = <Object?>[symbol];
+    _appendIdentityFilter(
+      clauses,
+      args,
+      instrumentId: instrumentId,
+      sourceId: sourceId,
+    );
     final counts = await _database.rawQuery(
       '''
         SELECT interval_code, COUNT(*) AS candle_count
         FROM market_candles
-        WHERE symbol = ?
+        WHERE ${clauses.join(' AND ')}
         GROUP BY interval_code
       ''',
-      [symbol],
+      args,
     );
 
     final pageSize = _readPragmaInt(pageSizeRows);
@@ -427,20 +618,25 @@ class SqliteCandleStore {
     return (rows.single.values.single as num).toInt();
   }
 
-  /// Exports candles and REST resume cursors into a checksummed JSONL file.
+  /// Exports one instrument/source archive and its resume cursors.
   ///
-  /// Records are streamed in bounded pages so the complete archive is never
-  /// materialized in memory. A read transaction keeps the export consistent.
+  /// Records are streamed in bounded pages and protected by a SHA-256 footer.
   Future<File> exportBackup({
     required String symbol,
+    required String instrumentId,
+    required String sourceId,
     required Directory directory,
     int pageSize = 500,
   }) async {
-    if (symbol.isEmpty) {
-      throw ArgumentError.value(symbol, 'symbol', 'Cannot be empty.');
+    if (symbol.isEmpty || instrumentId.isEmpty || sourceId.isEmpty) {
+      throw ArgumentError('Symbol, instrumentId and sourceId cannot be empty.');
     }
     if (pageSize < 1 || pageSize > 1000) {
-      throw ArgumentError.value(pageSize, 'pageSize', 'Must be between 1 and 1000.');
+      throw ArgumentError.value(
+        pageSize,
+        'pageSize',
+        'Must be between 1 and 1000.',
+      );
     }
 
     await directory.create(recursive: true);
@@ -465,8 +661,10 @@ class SqliteCandleStore {
       await _database.transaction((transaction) async {
         writeHashedRecord({
           'record': 'header',
-          'format_version': 1,
+          'format_version': 2,
           'symbol': symbol,
+          'instrument_id': instrumentId,
+          'source_id': sourceId,
           'exported_at_utc': DateTime.now().toUtc().toIso8601String(),
         });
 
@@ -476,10 +674,13 @@ class SqliteCandleStore {
             final rows = await transaction.query(
               'market_candles',
               where: '''
-                symbol = ? AND interval_code = ? AND open_time_ms > ?
+                symbol = ? AND instrument_id = ? AND source_id = ?
+                AND interval_code = ? AND open_time_ms > ?
               ''',
               whereArgs: [
                 symbol,
+                instrumentId,
+                sourceId,
                 interval.exchangeCode,
                 afterOpenTimeMs,
               ],
@@ -500,21 +701,22 @@ class SqliteCandleStore {
               candleCount++;
               afterOpenTimeMs = candle.openTimeMs;
             }
-
             if (rows.length < pageSize) break;
           }
         }
 
         final cursors = await transaction.query(
           'market_sync_state',
-          where: 'symbol = ?',
-          whereArgs: [symbol],
+          where: 'symbol = ? AND instrument_id = ? AND source_id = ?',
+          whereArgs: [symbol, instrumentId, sourceId],
           orderBy: 'interval_code ASC',
         );
         for (final cursor in cursors) {
           writeHashedRecord({
             'record': 'cursor',
             'symbol': cursor['symbol'],
+            'instrument_id': cursor['instrument_id'],
+            'source_id': cursor['source_id'],
             'interval_code': cursor['interval_code'],
             'resume_open_time_ms': cursor['resume_open_time_ms'],
           });
@@ -551,15 +753,23 @@ class SqliteCandleStore {
 
   /// Validates a backup completely before applying any database changes.
   ///
-  /// The second pass merges candles and cursors in a single SQLite transaction.
-  /// Existing newer candle revisions and newer resume cursors are preserved.
+  /// The second pass merges candles and their scoped cursors atomically.
   Future<LocalBackupImportReport> importBackup(
     File backupFile, {
     String? expectedSymbol,
+    String? expectedInstrumentId,
+    String? expectedSourceId,
   }) async {
+    if ((expectedInstrumentId == null) != (expectedSourceId == null)) {
+      throw ArgumentError(
+        'expectedInstrumentId and expectedSourceId must be provided together.',
+      );
+    }
     final verified = await _verifyBackup(
       backupFile,
       expectedSymbol: expectedSymbol,
+      expectedInstrumentId: expectedInstrumentId,
+      expectedSourceId: expectedSourceId,
     );
 
     await _database.transaction((transaction) async {
@@ -594,20 +804,36 @@ class SqliteCandleStore {
         await _upsertAllInTransaction(transaction, pendingCandles);
       }
 
+      if (verified.resumeCursors.isNotEmpty &&
+          (verified.instrumentId == null || verified.sourceId == null)) {
+        throw const FormatException(
+          'Backup resume cursors have no verifiable instrument/source identity.',
+        );
+      }
       for (final entry in verified.resumeCursors.entries) {
         final interval = entry.key;
         final backupCursor = entry.value;
         final existing = await transaction.query(
           'market_sync_state',
           columns: ['resume_open_time_ms'],
-          where: 'symbol = ? AND interval_code = ?',
-          whereArgs: [verified.symbol, interval.exchangeCode],
+          where: '''
+            symbol = ? AND instrument_id = ? AND source_id = ?
+            AND interval_code = ?
+          ''',
+          whereArgs: [
+            verified.symbol,
+            verified.instrumentId,
+            verified.sourceId,
+            interval.exchangeCode,
+          ],
           limit: 1,
         );
 
         if (existing.isEmpty) {
           await transaction.insert('market_sync_state', {
             'symbol': verified.symbol,
+            'instrument_id': verified.instrumentId,
+            'source_id': verified.sourceId,
             'interval_code': interval.exchangeCode,
             'resume_open_time_ms': backupCursor,
             'updated_at_ms': DateTime.now().toUtc().millisecondsSinceEpoch,
@@ -615,8 +841,7 @@ class SqliteCandleStore {
           continue;
         }
 
-        final currentCursor =
-            existing.first['resume_open_time_ms']! as int;
+        final currentCursor = existing.first['resume_open_time_ms']! as int;
         if (backupCursor > currentCursor) {
           await transaction.update(
             'market_sync_state',
@@ -624,8 +849,16 @@ class SqliteCandleStore {
               'resume_open_time_ms': backupCursor,
               'updated_at_ms': DateTime.now().toUtc().millisecondsSinceEpoch,
             },
-            where: 'symbol = ? AND interval_code = ?',
-            whereArgs: [verified.symbol, interval.exchangeCode],
+            where: '''
+              symbol = ? AND instrument_id = ? AND source_id = ?
+              AND interval_code = ?
+            ''',
+            whereArgs: [
+              verified.symbol,
+              verified.instrumentId,
+              verified.sourceId,
+              interval.exchangeCode,
+            ],
           );
         }
       }
@@ -641,6 +874,8 @@ class SqliteCandleStore {
   Future<_VerifiedLocalBackup> _verifyBackup(
     File backupFile, {
     String? expectedSymbol,
+    String? expectedInstrumentId,
+    String? expectedSourceId,
   }) async {
     if (!await backupFile.exists()) {
       throw const FormatException('Backup file does not exist.');
@@ -651,9 +886,12 @@ class SqliteCandleStore {
     var digestClosed = false;
     var lineNumber = 0;
     var candleCount = 0;
+    var formatVersion = 0;
     var headerSeen = false;
     Map<String, dynamic>? footer;
     String? backupSymbol;
+    String? backupInstrumentId = expectedInstrumentId;
+    String? backupSourceId = expectedSourceId;
     final resumeCursors = <MarketInterval, int>{};
 
     try {
@@ -673,17 +911,45 @@ class SqliteCandleStore {
 
         final recordType = decoded['record'];
         if (lineNumber == 1) {
+          final rawVersion = decoded['format_version'];
           if (recordType != 'header' ||
-              decoded['format_version'] != 1 ||
+              (rawVersion != 1 && rawVersion != 2) ||
               decoded['symbol'] is! String ||
               (decoded['symbol'] as String).isEmpty) {
             throw const FormatException('Unsupported ORBIT AI backup header.');
           }
+          formatVersion = rawVersion as int;
           backupSymbol = decoded['symbol'] as String;
           if (expectedSymbol != null && backupSymbol != expectedSymbol) {
             throw FormatException(
               'Backup symbol $backupSymbol does not match $expectedSymbol.',
             );
+          }
+
+          if (formatVersion == 2) {
+            final rawInstrumentId = decoded['instrument_id'];
+            final rawSourceId = decoded['source_id'];
+            if (rawInstrumentId is! String ||
+                rawInstrumentId.isEmpty ||
+                rawSourceId is! String ||
+                rawSourceId.isEmpty) {
+              throw const FormatException(
+                'Backup instrument/source identity is missing.',
+              );
+            }
+            if (expectedInstrumentId != null &&
+                rawInstrumentId != expectedInstrumentId) {
+              throw FormatException(
+                'Backup instrument $rawInstrumentId does not match $expectedInstrumentId.',
+              );
+            }
+            if (expectedSourceId != null && rawSourceId != expectedSourceId) {
+              throw FormatException(
+                'Backup source $rawSourceId does not match $expectedSourceId.',
+              );
+            }
+            backupInstrumentId = rawInstrumentId;
+            backupSourceId = rawSourceId;
           }
           headerSeen = true;
           digestInput.add(utf8.encode('$line\n'));
@@ -722,6 +988,27 @@ class SqliteCandleStore {
                 'Backup contains more than one symbol.',
               );
             }
+            if (backupInstrumentId == null || backupSourceId == null) {
+              backupInstrumentId = candle.instrumentId;
+              backupSourceId = candle.sourceId;
+            }
+            if (candle.instrumentId != backupInstrumentId ||
+                candle.sourceId != backupSourceId) {
+              throw const FormatException(
+                'Backup contains more than one instrument or data source.',
+              );
+            }
+            if (expectedInstrumentId != null &&
+                candle.instrumentId != expectedInstrumentId) {
+              throw const FormatException(
+                'Backup candle instrument does not match the selected instrument.',
+              );
+            }
+            if (expectedSourceId != null && candle.sourceId != expectedSourceId) {
+              throw const FormatException(
+                'Backup candle source does not match the selected source.',
+              );
+            }
             candleCount++;
             break;
           case 'cursor':
@@ -730,13 +1017,26 @@ class SqliteCandleStore {
                 decoded['resume_open_time_ms'] is! num) {
               throw FormatException('Invalid cursor record at line $lineNumber.');
             }
+            if (formatVersion == 2 &&
+                (decoded['instrument_id'] != backupInstrumentId ||
+                    decoded['source_id'] != backupSourceId)) {
+              throw FormatException(
+                'Cursor identity mismatch at line $lineNumber.',
+              );
+            }
+            if (backupInstrumentId == null || backupSourceId == null) {
+              throw FormatException(
+                'Legacy cursor identity cannot be inferred at line $lineNumber.',
+              );
+            }
             final interval = MarketInterval.fromExchangeCode(
               decoded['interval_code'] as String,
             );
-            final cursor =
-                (decoded['resume_open_time_ms'] as num).toInt();
+            final cursor = (decoded['resume_open_time_ms'] as num).toInt();
             if (cursor <= 0 || resumeCursors.containsKey(interval)) {
-              throw FormatException('Invalid or duplicate cursor at line $lineNumber.');
+              throw FormatException(
+                'Invalid or duplicate cursor at line $lineNumber.',
+              );
             }
             resumeCursors[interval] = cursor;
             break;
@@ -766,6 +1066,8 @@ class SqliteCandleStore {
 
       return _VerifiedLocalBackup(
         symbol: backupSymbol!,
+        instrumentId: backupInstrumentId,
+        sourceId: backupSourceId,
         candleCount: candleCount,
         resumeCursors: Map<MarketInterval, int>.unmodifiable(resumeCursors),
       );
@@ -788,11 +1090,15 @@ class SqliteCandleStore {
 class _VerifiedLocalBackup {
   const _VerifiedLocalBackup({
     required this.symbol,
+    required this.instrumentId,
+    required this.sourceId,
     required this.candleCount,
     required this.resumeCursors,
   });
 
   final String symbol;
+  final String? instrumentId;
+  final String? sourceId;
   final int candleCount;
   final Map<MarketInterval, int> resumeCursors;
 }
