@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:material_ui/material_ui.dart';
 
 import 'app/orbit_app.dart';
@@ -30,8 +31,8 @@ Future<void> main() async {
       ),
     );
   } catch (error, stackTrace) {
-    print('ORBIT_AI_STARTUP_FAILURE: $error');
-    print(stackTrace);
+    debugPrint('ORBIT_AI_STARTUP_FAILURE: $error');
+    debugPrint(stackTrace.toString());
     runApp(OrbitStartupFailure(error: error));
   }
 }
