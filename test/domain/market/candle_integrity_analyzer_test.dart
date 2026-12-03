@@ -128,7 +128,7 @@ void main() {
         candle(
           openTimeMs: 1000000,
           eventTimeMs: 1899999,
-          sourceId: 'binance_public'
+          sourceId: 'binance_public',
           receivedAtMs: 2000000000000,
         ),
       ]);
@@ -175,7 +175,7 @@ void main() {
         receivedAtMs: 2000000000000,
         processedAtMs: 2000000000001,
         sourceClockOffsetMs: 0,
-        sourceId: 'binance_public'
+        sourceId: 'binance_public',
       );
 
       final report = analyzer.analyze([invalid]);
