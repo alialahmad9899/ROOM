@@ -518,6 +518,132 @@ void main() {
       expect(cursors[MarketInterval.fifteenMinutes], openTime);
     });
 
+    test(
+      'migrates v3 cursors safely when multiple sources share one symbol',
+      () async {
+        const openTime = 1796258700000;
+
+        await store.close();
+        await databaseFactoryFfi.deleteDatabase(databasePath);
+
+        final versionThreeDatabase = await databaseFactoryFfi.openDatabase(
+          databasePath,
+          options: sqflite.OpenDatabaseOptions(
+            version: 3,
+            onCreate: (db, version) async {
+              await db.execute('''
+                CREATE TABLE market_candles (
+                  symbol TEXT NOT NULL,
+                  instrument_id TEXT NOT NULL,
+                  transport TEXT NOT NULL,
+                  interval_code TEXT NOT NULL,
+                  open_time_ms INTEGER NOT NULL,
+                  close_time_ms INTEGER NOT NULL,
+                  open REAL NOT NULL,
+                  high REAL NOT NULL,
+                  low REAL NOT NULL,
+                  close REAL NOT NULL,
+                  volume REAL NOT NULL,
+                  is_closed INTEGER NOT NULL,
+                  event_time_ms INTEGER NOT NULL,
+                  received_at_ms INTEGER NOT NULL,
+                  processed_at_ms INTEGER NOT NULL,
+                  source_clock_offset_ms INTEGER NOT NULL DEFAULT 0,
+                  source_id TEXT NOT NULL,
+                  PRIMARY KEY (symbol, interval_code, open_time_ms)
+                )
+              ''');
+              await db.execute('''
+                CREATE INDEX idx_market_candles_recent
+                ON market_candles(symbol, interval_code, open_time_ms DESC)
+              ''');
+              await db.execute('''
+                CREATE INDEX idx_market_candles_instrument_recent
+                ON market_candles(instrument_id, interval_code, open_time_ms DESC)
+              ''');
+              await db.execute('''
+                CREATE TABLE market_sync_state (
+                  symbol TEXT NOT NULL,
+                  interval_code TEXT NOT NULL,
+                  resume_open_time_ms INTEGER NOT NULL,
+                  updated_at_ms INTEGER NOT NULL,
+                  PRIMARY KEY (symbol, interval_code)
+                )
+              ''');
+            },
+          ),
+        );
+
+        final binanceCandle = makeCandle(
+          openTimeMs: openTime,
+          eventTimeMs: openTime + 899999,
+          instrumentId: 'crypto.spot.binance.BTC.USDT',
+          sourceId: 'binance_spot_public',
+        );
+        final alternateCandle = makeCandle(
+          openTimeMs: openTime + 900000,
+          eventTimeMs: openTime + 1799999,
+          instrumentId: 'crypto.spot.alternate.BTC.USDT',
+          sourceId: 'alternate_public',
+        );
+        await versionThreeDatabase.insert(
+          'market_candles',
+          binanceCandle.toDatabaseMap(),
+        );
+        await versionThreeDatabase.insert(
+          'market_candles',
+          alternateCandle.toDatabaseMap(),
+        );
+        await versionThreeDatabase.insert('market_sync_state', {
+          'symbol': 'BTCUSDT',
+          'interval_code': '15m',
+          'resume_open_time_ms': openTime + 1800000,
+          'updated_at_ms': openTime + 2700000,
+        });
+        await versionThreeDatabase.close();
+
+        store = await SqliteCandleStore.open(
+          factory: databaseFactoryFfi,
+          databasePath: databasePath,
+        );
+
+        final binanceCursors = await store.loadResumeCursors(
+          symbol: 'BTCUSDT',
+          instrumentId: 'crypto.spot.binance.BTC.USDT',
+          sourceId: 'binance_spot_public',
+        );
+        final alternateCursors = await store.loadResumeCursors(
+          symbol: 'BTCUSDT',
+          instrumentId: 'crypto.spot.alternate.BTC.USDT',
+          sourceId: 'alternate_public',
+        );
+
+        expect(
+          binanceCursors[MarketInterval.fifteenMinutes],
+          openTime,
+        );
+        expect(
+          alternateCursors[MarketInterval.fifteenMinutes],
+          openTime + 900000,
+        );
+
+        final binanceRows = await store.latestCandles(
+          symbol: 'BTCUSDT',
+          instrumentId: 'crypto.spot.binance.BTC.USDT',
+          sourceId: 'binance_spot_public',
+          interval: MarketInterval.fifteenMinutes,
+        );
+        final alternateRows = await store.latestCandles(
+          symbol: 'BTCUSDT',
+          instrumentId: 'crypto.spot.alternate.BTC.USDT',
+          sourceId: 'alternate_public',
+          interval: MarketInterval.fifteenMinutes,
+        );
+        expect(binanceRows.single.openTimeMs, openTime);
+        expect(alternateRows.single.openTimeMs, openTime + 900000);
+      },
+    );
+
     test('reads an inclusive time window in ascending and descending order',
         () async {
       const start = 1796258700000;
