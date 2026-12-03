@@ -1104,13 +1104,16 @@ class SqliteCandleStore {
                 'Backup instrument $rawInstrumentId does not match $expectedInstrumentId.',
               );
             }
-            if (expectedSourceId != null && rawSourceId != expectedSourceId) {
+            final normalizedHeaderSourceId =
+                Candle.normalizeSourceId(rawSourceId);
+            if (expectedSourceId != null &&
+                normalizedHeaderSourceId != expectedSourceId) {
               throw FormatException(
-                'Backup source $rawSourceId does not match $expectedSourceId.',
+                'Backup source $normalizedHeaderSourceId does not match $expectedSourceId.',
               );
             }
             backupInstrumentId = rawInstrumentId;
-            backupSourceId = rawSourceId;
+            backupSourceId = normalizedHeaderSourceId;
           }
           headerSeen = true;
           digestInput.add(utf8.encode('$line\n'));
@@ -1178,12 +1181,15 @@ class SqliteCandleStore {
                 decoded['resume_open_time_ms'] is! num) {
               throw FormatException('Invalid cursor record at line $lineNumber.');
             }
-            if (formatVersion == 2 &&
-                (decoded['instrument_id'] != backupInstrumentId ||
-                    decoded['source_id'] != backupSourceId)) {
-              throw FormatException(
-                'Cursor identity mismatch at line $lineNumber.',
-              );
+            if (formatVersion == 2) {
+              final cursorSourceId = decoded['source_id'];
+              if (decoded['instrument_id'] != backupInstrumentId ||
+                  cursorSourceId is! String ||
+                  Candle.normalizeSourceId(cursorSourceId) != backupSourceId) {
+                throw FormatException(
+                  'Cursor identity mismatch at line $lineNumber.',
+                );
+              }
             }
             if (backupInstrumentId == null || backupSourceId == null) {
               throw FormatException(

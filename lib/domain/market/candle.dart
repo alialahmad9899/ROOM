@@ -233,7 +233,7 @@ class Candle {
       receivedAtMs: map['received_at_ms']! as int,
       processedAtMs: map['processed_at_ms']! as int,
       sourceClockOffsetMs: (map['source_clock_offset_ms'] as int?) ?? 0,
-      sourceId: _normalizeLegacySourceId(storedSourceId),
+      sourceId: normalizeSourceId(storedSourceId),
     );
   }
 
@@ -241,6 +241,9 @@ class Candle {
     if (symbol == 'BTCUSDT') return 'crypto.spot.binance.BTC.USDT';
     return 'legacy.${symbol.toLowerCase()}';
   }
+
+  static String normalizeSourceId(String sourceId) =>
+      _normalizeLegacySourceId(sourceId);
 
   static String _normalizeLegacySourceId(String sourceId) {
     var normalized = sourceId;

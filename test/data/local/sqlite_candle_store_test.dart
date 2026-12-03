@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit_ai/data/local/sqlite_candle_store.dart';
 import 'package:orbit_ai/domain/market/candle.dart';
@@ -887,6 +889,95 @@ void main() {
         await restoredStore.close();
       }
     });
+
+    test(
+      'restores a v2 backup created with a legacy Binance source alias',
+      () async {
+        const instrumentId = 'crypto.spot.binance.BTC.USDT';
+        const canonicalSourceId = 'binance_spot_public';
+        const legacySourceId = 'binance_public';
+        const openTime = 1796258700000;
+
+        final candle = makeCandle(
+          openTimeMs: openTime,
+          eventTimeMs: openTime + 899999,
+          sourceId: legacySourceId,
+        );
+        final records = [
+          jsonEncode({
+            'record': 'header',
+            'format_version': 2,
+            'symbol': 'BTCUSDT',
+            'instrument_id': instrumentId,
+            'source_id': legacySourceId,
+            'exported_at_utc': DateTime.utc(2026, 12, 3).toIso8601String(),
+          }),
+          jsonEncode({
+            'record': 'candle',
+            'data': candle.toDatabaseMap(),
+          }),
+          jsonEncode({
+            'record': 'cursor',
+            'symbol': 'BTCUSDT',
+            'instrument_id': instrumentId,
+            'source_id': legacySourceId,
+            'interval_code': '15m',
+            'resume_open_time_ms': openTime + 900000,
+          }),
+        ];
+        final digest = sha256
+            .convert(utf8.encode('${records.join('\n')}\n'))
+            .toString();
+        final backup = File(
+          p.join(temporaryDirectory.path, 'legacy_v2.orbitbackup'),
+        );
+        await backup.writeAsString(
+          '${records.join('\n')}\n'
+          '${jsonEncode({
+            'record': 'footer',
+            'candle_count': 1,
+            'sha256': digest,
+          })}\n',
+        );
+
+        final restoredStore = await SqliteCandleStore.open(
+          factory: databaseFactoryFfi,
+          databasePath: p.join(
+            temporaryDirectory.path,
+            'legacy_v2_target.db',
+          ),
+        );
+        try {
+          final report = await restoredStore.importBackup(
+            backup,
+            expectedSymbol: 'BTCUSDT',
+            expectedInstrumentId: instrumentId,
+            expectedSourceId: canonicalSourceId,
+          );
+          expect(report.candleRecords, 1);
+          final restored = await restoredStore.latestCandles(
+            symbol: 'BTCUSDT',
+            instrumentId: instrumentId,
+            sourceId: canonicalSourceId,
+            interval: MarketInterval.fifteenMinutes,
+          );
+          expect(restored, hasLength(1));
+          expect(restored.single.sourceId, canonicalSourceId);
+
+          final cursors = await restoredStore.loadResumeCursors(
+            symbol: 'BTCUSDT',
+            instrumentId: instrumentId,
+            sourceId: canonicalSourceId,
+          );
+          expect(
+            cursors[MarketInterval.fifteenMinutes],
+            openTime + 900000,
+          );
+        } finally {
+          await restoredStore.close();
+        }
+      },
+    );
 
     test('rejects a checksum-tampered backup before changing the target DB',
         () async {
