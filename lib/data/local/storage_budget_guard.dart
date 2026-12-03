@@ -47,10 +47,17 @@ class StorageBudgetGuard {
 
   /// Returns false when the reserve has been reached or capacity cannot be
   /// measured. This protects the local archive without deleting user data.
-  Future<bool> canGrowArchive({bool forceRefresh = false}) async {
+  Future<bool> canGrowArchive({
+    bool forceRefresh = false,
+    int requiredBytes = 0,
+  }) async {
+    if (requiredBytes < 0) {
+      throw ArgumentError.value(requiredBytes, 'requiredBytes');
+    }
     try {
       final budget = await readBudget(forceRefresh: forceRefresh);
-      return budget.availableForArchiveBytes > 0;
+      return budget.availableForArchiveBytes > 0 &&
+          budget.availableForArchiveBytes >= requiredBytes;
     } catch (_) {
       return false;
     }

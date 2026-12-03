@@ -132,6 +132,42 @@ void main() {
       expect(await guard.canGrowArchive(), isFalse);
     });
 
+    test('checks the estimated write size against remaining archive allowance',
+        () async {
+      final guard = StorageBudgetGuard(
+        capacityProvider: _FakeStorageProvider(
+          const DeviceStorageCapacity(
+            totalBytes: 16 * 1024 * 1024 * 1024,
+            availableBytes: 513 * 1024 * 1024,
+            freeBytes: 513 * 1024 * 1024,
+          ),
+        ),
+      );
+
+      expect(await guard.canGrowArchive(requiredBytes: 1024 * 1024), isTrue);
+      expect(
+        await guard.canGrowArchive(requiredBytes: 1024 * 1024 + 1),
+        isFalse,
+      );
+    });
+
+    test('rejects negative estimated write sizes', () async {
+      final guard = StorageBudgetGuard(
+        capacityProvider: _FakeStorageProvider(
+          const DeviceStorageCapacity(
+            totalBytes: 16 * 1024 * 1024 * 1024,
+            availableBytes: 4 * 1024 * 1024 * 1024,
+            freeBytes: 4 * 1024 * 1024 * 1024,
+          ),
+        ),
+      );
+
+      await expectLater(
+        guard.canGrowArchive(requiredBytes: -1),
+        throwsArgumentError,
+      );
+    });
+
     test('force refresh sees capacity after space becomes available', () async {
       final provider = _MutableStorageProvider(
         const DeviceStorageCapacity(

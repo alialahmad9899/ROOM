@@ -20,7 +20,12 @@ typedef HistoricalPagePersister = Future<void> Function(
 
 typedef ArchiveGrowthCheck = Future<bool> Function({
   required bool forceRefresh,
+  required int requiredBytes,
 });
+
+// Conservative SQLite/index allowance per candle. The storage guard checks
+// the complete upcoming write against the remaining space above system reserve.
+const int _estimatedBytesPerCandle = 4 * 1024;
 
 /// Public market-data-only adapter. It never authenticates or submits orders.
 class BinanceMarketDataSource implements MarketDataSource {
@@ -364,7 +369,9 @@ class BinanceMarketDataSource implements MarketDataSource {
               pageIndex++) {
             if (!_started) break;
 
-            if (!await _canGrowArchive()) {
+            if (!await _canGrowArchive(
+              requiredBytes: limit * _estimatedBytesPerCandle,
+            )) {
               _emitStatus(
                 _lastStatus,
                 detail:
@@ -422,7 +429,10 @@ class BinanceMarketDataSource implements MarketDataSource {
             // another page. A failed write must never skip historical data.
             final persistPage = persistHistoricalPage;
             if (persistPage != null) {
-              if (!await _canGrowArchive()) {
+              if (!await _canGrowArchive(
+                forceRefresh: true,
+                requiredBytes: candles.length * _estimatedBytesPerCandle,
+              )) {
                 _emitStatus(
                   _lastStatus,
                   detail:
@@ -518,11 +528,17 @@ class BinanceMarketDataSource implements MarketDataSource {
     );
   }
 
-  Future<bool> _canGrowArchive({bool forceRefresh = false}) async {
+  Future<bool> _canGrowArchive({
+    bool forceRefresh = false,
+    int requiredBytes = 0,
+  }) async {
     final check = canGrowArchive;
     if (check == null) return true;
     try {
-      return await check(forceRefresh: forceRefresh);
+      return await check(
+        forceRefresh: forceRefresh,
+        requiredBytes: requiredBytes,
+      );
     } catch (_) {
       return false;
     }
@@ -537,7 +553,10 @@ class BinanceMarketDataSource implements MarketDataSource {
         _backfillContinuationTimer = null;
         if (!_started) return;
 
-        final canGrow = await _canGrowArchive(forceRefresh: true);
+        final canGrow = await _canGrowArchive(
+          forceRefresh: true,
+          requiredBytes: limit * _estimatedBytesPerCandle,
+        );
         if (canGrow) {
           unawaited(_backfillHistory(limit: limit));
         } else {

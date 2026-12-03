@@ -163,8 +163,13 @@ class _MarketHomePageState extends State<MarketHomePage> {
   }
 
   Future<void> _persistCandles(Iterable<Candle> candles) async {
+    final values = candles.toList(growable: false);
+    if (values.isEmpty) return;
     try {
-      if (!await widget.storageBudgetGuard.canGrowArchive()) {
+      const estimatedBytesPerCandle = 4 * 1024;
+      if (!await widget.storageBudgetGuard.canGrowArchive(
+        requiredBytes: values.length * estimatedBytesPerCandle,
+      )) {
         if (mounted) {
           setState(
             () => _storageError =
@@ -173,7 +178,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
         }
         return;
       }
-      await widget.candleStore.upsertAll(candles);
+      await widget.candleStore.upsertAll(values);
       if (mounted && _storageError != null) {
         setState(() => _storageError = null);
         unawaited(_loadStorageSnapshot());
