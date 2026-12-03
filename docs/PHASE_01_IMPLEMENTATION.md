@@ -30,6 +30,9 @@
 - تمت إضافة `MarketCatalog` لتعريف الأدوات بمُعرّف داخلي ثابت ورمز المزود والاسم والأصل الأساسي/المقابل ونوع السوق والمنصة.
 - تمت إضافة وصف موحد لمصدر البيانات وقدرات REST history وWebSocket candles ومزامنة ساعة المصدر.
 - حالة ترخيص المصدر ليست مفترضة؛ Binance Spot Public Market Data مسجل حالياً كـ `unverified` حتى تتم مراجعة شروط الاستخدام بشكل مستقل.
+- مراجعة رسمية أولية: Binance توثق أن واجهات Spot Market Data Only على `data-api.binance.vision` و`data-stream.binance.vision` لا تحتاج API key. هذا وصف لطريقة الوصول وليس ترخيصاً لإعادة التوزيع أو الاستخدام التجاري.
+- شروط Binance Vision Dataset المنشورة في 26 أغسطس 2026 تخص Datasets من `data.binance.vision` والواجهات المرتبطة بها، وتذكر CC BY-NC-SA 4.0 واستخدامات غير تجارية. لا يوجد هنا تأكيد كافٍ أن هذه الشروط تحسم وضع واجهات API المباشرة؛ لذلك لا نغيّر الحالة من `unverified` قبل توضيح مكتوب لنطاق المصدر والاستخدام.
+- المراجع: `https://github.com/binance/binance-spot-api-docs/blob/master/faqs/market_data_only.md` و`https://github.com/binance/binance-public-data/blob/master/TERMS_AND_CONDITIONS.md`.
 - موصل Binance يعلن الأداة والمصدر اللذين يستخدمهما، ويرفض عدم تطابق الرمز مع تعريف الأداة.
 - واجهة السوق تقرأ اسم الأصل والمصدر ونوع السوق من الكتالوج، ورمز التخزين والنسخ الاحتياطي من تعريف الأداة.
 - أضيفت اختبارات للبحث عن الأداة والمصدر ومنع المعرفات المكررة ورفض البيانات الوصفية غير الصالحة.

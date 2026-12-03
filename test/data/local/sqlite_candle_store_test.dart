@@ -626,7 +626,8 @@ void main() {
           openTimeMs: openTime,
           eventTimeMs: openTime + 899999,
           instrumentId: 'crypto.spot.binance.BTC.USDT',
-          sourceId: 'binance_spot_public',
+          // v3 stored the old alias; the v4 migration must normalize it.
+          sourceId: 'binance_public',
         );
         final alternateCandle = makeCandle(
           openTimeMs: openTime + 900000,
