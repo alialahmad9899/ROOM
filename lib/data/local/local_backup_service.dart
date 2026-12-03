@@ -20,8 +20,16 @@ class LocalBackupService {
   final StorageBudgetGuard storageBudgetGuard;
   final MethodChannel _channel;
 
-  Future<String?> exportBackupToUser({required String symbol}) async {
-    final snapshot = await candleStore.storageSnapshot(symbol: symbol);
+  Future<String?> exportBackupToUser({
+    required String symbol,
+    required String instrumentId,
+    required String sourceId,
+  }) async {
+    final snapshot = await candleStore.storageSnapshot(
+      symbol: symbol,
+      instrumentId: instrumentId,
+      sourceId: sourceId,
+    );
     final budget = await storageBudgetGuard.readBudget(forceRefresh: true);
     final estimatedTemporaryBytes =
         (snapshot.databaseFileBytes * 4) + 8 * 1024 * 1024;
@@ -36,6 +44,8 @@ class LocalBackupService {
     try {
       final backupFile = await candleStore.exportBackup(
         symbol: symbol,
+        instrumentId: instrumentId,
+        sourceId: sourceId,
         directory: temporaryDirectory,
       );
       final saved = await _channel.invokeMethod<bool>(
@@ -56,6 +66,8 @@ class LocalBackupService {
 
   Future<LocalBackupImportReport?> importBackupFromUser({
     String? expectedSymbol,
+    String? expectedInstrumentId,
+    String? expectedSourceId,
   }) async {
     final selectedPath = await _channel.invokeMethod<String>('openBackup');
     if (selectedPath == null || selectedPath.isEmpty) return null;
@@ -78,6 +90,8 @@ class LocalBackupService {
       return await candleStore.importBackup(
         backupFile,
         expectedSymbol: expectedSymbol,
+        expectedInstrumentId: expectedInstrumentId,
+        expectedSourceId: expectedSourceId,
       );
     } finally {
       if (await backupFile.exists()) {
