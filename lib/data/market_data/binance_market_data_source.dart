@@ -51,6 +51,19 @@ class BinanceMarketDataSource implements MarketDataSource {
     if (this.intervals.isEmpty) {
       throw ArgumentError.value(intervals, 'intervals', 'Cannot be empty.');
     }
+    if (restHost.isEmpty ||
+        webSocketHost.isEmpty ||
+        restPort < 1 ||
+        restPort > 65535 ||
+        webSocketPort < 1 ||
+        webSocketPort > 65535) {
+      throw ArgumentError('Invalid market-data endpoint configuration.');
+    }
+    if (backfillRetryBaseDelay.inMilliseconds < 1 ||
+        backfillRetryMaxDelay.inMilliseconds <
+            backfillRetryBaseDelay.inMilliseconds) {
+      throw ArgumentError('Invalid historical backfill retry delays.');
+    }
   }
 
   final String symbol;
