@@ -243,8 +243,12 @@ class Candle {
   }
 
   static String _normalizeLegacySourceId(String sourceId) {
-    if (sourceId.endsWith('_ws')) return sourceId.substring(0, sourceId.length - 3);
-    if (sourceId.endsWith('_rest')) return sourceId.substring(0, sourceId.length - 5);
+    if (sourceId.endsWith('_ws')) {
+      return sourceId.substring(0, sourceId.length - 3);
+    }
+    if (sourceId.endsWith('_rest')) {
+      return sourceId.substring(0, sourceId.length - 5);
+    }
     return sourceId;
   }
 
