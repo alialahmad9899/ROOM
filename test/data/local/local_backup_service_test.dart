@@ -118,7 +118,9 @@ void main() {
           await savedBackup.copy(stagedBackup.path);
           return stagedBackup.path;
         default:
-          throw MissingPluginException('Unexpected backup action: ${call.method}');
+          throw MissingPluginException(
+            'Unexpected backup action: ${call.method}',
+          );
       }
     });
 
@@ -176,7 +178,9 @@ void main() {
     );
   });
 
-  test('rejects an oversized backup before asking Android to stage it', () async {
+  test(
+    'rejects an oversized backup before asking Android to stage it',
+    () async {
     var stageCalls = 0;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(backupChannel, (call) async {
@@ -188,9 +192,13 @@ void main() {
           };
         case 'stageBackup':
           stageCalls++;
-          throw StateError('stageBackup must not be called for an oversized file');
+          throw StateError(
+            'stageBackup must not be called for an oversized file',
+          );
         default:
-          throw MissingPluginException('Unexpected backup action: ${call.method}');
+          throw MissingPluginException(
+            'Unexpected backup action: ${call.method}',
+          );
       }
     });
 

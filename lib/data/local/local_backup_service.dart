@@ -75,7 +75,9 @@ class LocalBackupService {
 
     final selectedUri = selection['uri'];
     if (selectedUri is! String || selectedUri.isEmpty) {
-      throw const FormatException('لم يُرجع منتقي Android رابط النسخة الاحتياطية.');
+      throw const FormatException(
+        'لم يُرجع منتقي Android رابط النسخة الاحتياطية.',
+      );
     }
 
     final rawFileBytes = selection['sizeBytes'];
@@ -112,13 +114,17 @@ class LocalBackupService {
       },
     );
     if (selectedPath == null || selectedPath.isEmpty) {
-      throw const FormatException('تعذر تجهيز ملف النسخة الاحتياطية للاستعادة.');
+      throw const FormatException(
+        'تعذر تجهيز ملف النسخة الاحتياطية للاستعادة.',
+      );
     }
 
     final backupFile = File(selectedPath);
     try {
       if (!await backupFile.exists()) {
-        throw const FormatException('لم يتم العثور على ملف النسخة الاحتياطية المؤقت.');
+        throw const FormatException(
+          'لم يتم العثور على ملف النسخة الاحتياطية المؤقت.',
+        );
       }
 
       // Recheck after staging in case available space changed during the copy.
