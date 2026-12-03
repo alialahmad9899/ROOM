@@ -83,7 +83,7 @@ void main() {
         final alternateInstrument = makeCandle(
           openTimeMs: openTime,
           eventTimeMs: openTime + 300,
-          close: 42300,
+          close: 42190,
           instrumentId: 'crypto.spot.othervenue.BTC.USDT',
           sourceId: 'othervenue_public',
         );
