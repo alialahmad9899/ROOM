@@ -222,7 +222,7 @@ void main() {
       expect(stageCalls, 0);
       expect(await stagedBackup.exists(), isFalse);
     },
-  );;
+  );
 }
 
 class _FakeStorageCapacityProvider implements DeviceStorageCapacityProvider {
