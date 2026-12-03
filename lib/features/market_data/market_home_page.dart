@@ -375,10 +375,10 @@ class _MarketHomePageState extends State<MarketHomePage> {
                   ),
                 ),
                 const SizedBox(width: 9),
-                const Expanded(
+                Expanded(
                   child: Text(
                     'مصدر البيانات: ${_source.descriptor.displayName}',
-                    style: TextStyle(
+                    style: const TextStyle(
                       color: Color(0xFFD5DEE6),
                       fontWeight: FontWeight.w600,
                       fontSize: 13,
@@ -480,12 +480,12 @@ class _MarketHomePageState extends State<MarketHomePage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
+            Row(
               children: [
                 Expanded(
                   child: Text(
-                    '${_instrument.displayName}',
-                    style: TextStyle(
+                    _instrument.displayName,
+                    style: const TextStyle(
                       color: Color(0xFFAAB6C2),
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -493,8 +493,8 @@ class _MarketHomePageState extends State<MarketHomePage> {
                   ),
                 ),
                 Text(
-                  '${_instrument.typeLabel}',
-                  style: TextStyle(
+                  _instrument.typeLabel,
+                  style: const TextStyle(
                     color: Color(0xFF6C7B89),
                     fontSize: 10,
                     letterSpacing: 1,
