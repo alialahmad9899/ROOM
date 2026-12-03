@@ -217,12 +217,20 @@ class BinanceMarketDataSource implements MarketDataSource {
       detail: 'مزامنة ساعة مصدر البيانات...',
     );
     final initialClockSyncFailure = await _synchronizeServerClock();
+    final initialClockFailureIsRateLimit =
+        initialClockSyncFailure != null &&
+            (initialClockSyncFailure.statusCode == HttpStatus.tooManyRequests ||
+                initialClockSyncFailure.statusCode == 418 ||
+                initialClockSyncFailure.retryAfter != null);
     await _connect();
     unawaited(
       _backfillHistory(
         limit: 1000,
-        synchronizeClock: false,
-        clockSyncFailure: initialClockSyncFailure,
+        synchronizeClock:
+            !initialClockFailureIsRateLimit && !_serverClockSynchronized,
+        clockSyncFailure: initialClockFailureIsRateLimit
+            ? initialClockSyncFailure
+            : null,
       ),
     );
   }
