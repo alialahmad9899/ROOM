@@ -87,6 +87,78 @@ fi
 adb shell run-as "$PACKAGE_NAME" ls -l "$database_path"
 echo "SQLite database exists: $database_path"
 
+# Stop the debug app cleanly before inspecting a stable copy of its database.
+adb shell am force-stop "$PACKAGE_NAME"
+DB_DIAG_DIR="$DIAG_DIR/database-check"
+mkdir -p "$DB_DIAG_DIR"
+DB_COPY="$DB_DIAG_DIR/$DATABASE_NAME"
+adb exec-out run-as "$PACKAGE_NAME" cat "$database_path" > "$DB_COPY"
+for suffix in "-wal" "-shm"; do
+  adb exec-out run-as "$PACKAGE_NAME" cat "${database_path}${suffix}" \
+    > "${DB_COPY}${suffix}" 2>/dev/null || rm -f "${DB_COPY}${suffix}"
+done
+
+python - "$DB_COPY" <<'PY'
+import sqlite3
+import sys
+
+database_path = sys.argv[1]
+connection = sqlite3.connect(database_path)
+try:
+    integrity = connection.execute("PRAGMA integrity_check").fetchone()[0]
+    if integrity != "ok":
+        raise SystemExit(f"SQLite integrity_check failed: {integrity}")
+
+    version = connection.execute("PRAGMA user_version").fetchone()[0]
+    if version != 4:
+        raise SystemExit(f"Expected SQLite schema v4, found v{version}")
+
+    tables = {
+        row[0]
+        for row in connection.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table'"
+        )
+    }
+    required_tables = {"market_candles", "market_sync_state"}
+    missing_tables = required_tables - tables
+    if missing_tables:
+        raise SystemExit(f"Required SQLite tables missing: {sorted(missing_tables)}")
+
+    def primary_key_columns(table_name):
+        rows = connection.execute(f"PRAGMA table_info({table_name})").fetchall()
+        return [
+            row[1]
+            for row in sorted(rows, key=lambda row: row[5])
+            if row[5] > 0
+        ]
+
+    expected_candle_key = [
+        "instrument_id",
+        "source_id",
+        "interval_code",
+        "open_time_ms",
+    ]
+    expected_cursor_key = [
+        "instrument_id",
+        "source_id",
+        "interval_code",
+    ]
+    if primary_key_columns("market_candles") != expected_candle_key:
+        raise SystemExit("market_candles primary key does not match SQLite v4")
+    if primary_key_columns("market_sync_state") != expected_cursor_key:
+        raise SystemExit("market_sync_state primary key does not match SQLite v4")
+
+    candle_count = connection.execute(
+        "SELECT COUNT(*) FROM market_candles"
+    ).fetchone()[0]
+    print(
+        "SQLite smoke check passed: schema v4, integrity ok, "
+        f"{candle_count} persisted candle rows."
+    )
+finally:
+    connection.close()
+PY
+
 runtime_log="$(adb logcat -d -v time)"
 app_crash="$(grep -B 8 -A 20 -F "Process: $PACKAGE_NAME" <<<"$runtime_log" || true)"
 if grep -q "FATAL EXCEPTION" <<<"$app_crash"; then
