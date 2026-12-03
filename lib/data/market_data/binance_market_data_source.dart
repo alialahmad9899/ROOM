@@ -216,9 +216,15 @@ class BinanceMarketDataSource implements MarketDataSource {
       MarketConnectionStatus.connecting,
       detail: 'مزامنة ساعة مصدر البيانات...',
     );
-    await _synchronizeServerClock();
+    final initialClockSyncFailure = await _synchronizeServerClock();
     await _connect();
-    unawaited(_backfillHistory(limit: 1000));
+    unawaited(
+      _backfillHistory(
+        limit: 1000,
+        synchronizeClock: false,
+        clockSyncFailure: initialClockSyncFailure,
+      ),
+    );
   }
 
   @override
@@ -380,7 +386,7 @@ class BinanceMarketDataSource implements MarketDataSource {
     }
   }
 
-  Future<void> _synchronizeServerClock() async {
+  Future<_MarketDataHttpException?> _synchronizeServerClock() async {
     try {
       final requestStartedAt =
           DateTime.now().toUtc().millisecondsSinceEpoch;
@@ -399,6 +405,7 @@ class BinanceMarketDataSource implements MarketDataSource {
       _serverClockOffsetMs = (payload['serverTime'] as num).toInt() - midpoint;
       _serverClockSynchronized = true;
       _emitStatus(_lastStatus);
+      return null;
     } catch (error) {
       // Continue with zero offset, but expose that clock sync failed.
       _serverClockOffsetMs = 0;
@@ -407,10 +414,15 @@ class BinanceMarketDataSource implements MarketDataSource {
         _lastStatus,
         detail: 'تعذرت مزامنة ساعة المصدر؛ قياس التأخير غير متاح: $error',
       );
+      return error is _MarketDataHttpException ? error : null;
     }
   }
 
-  Future<void> _backfillHistory({required int limit}) async {
+  Future<void> _backfillHistory({
+    required int limit,
+    bool synchronizeClock = true,
+    _MarketDataHttpException? clockSyncFailure,
+  }) async {
     if (!_started) return;
     if (_backfillRunning) {
       if (limit > _pendingBackfillLimit) {
@@ -427,7 +439,21 @@ class BinanceMarketDataSource implements MarketDataSource {
     Duration? serverRetryAfter;
 
     try {
-      await _synchronizeServerClock();
+      final clockFailure = clockSyncFailure ??
+          (synchronizeClock ? await _synchronizeServerClock() : null);
+      if (clockFailure != null &&
+          (clockFailure.statusCode == HttpStatus.tooManyRequests ||
+              clockFailure.statusCode == 418 ||
+              clockFailure.retryAfter != null)) {
+        hadFailure = true;
+        serverRetryAfter = clockFailure.retryAfter;
+        _emitStatus(
+          _lastStatus,
+          detail:
+              'تأجل استرداد التاريخ لاحترام مهلة مصدر البيانات قبل متابعة الشموع.',
+        );
+        return;
+      }
 
       for (final interval in intervals) {
         if (!_started) break;

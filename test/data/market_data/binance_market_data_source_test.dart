@@ -19,6 +19,100 @@ void main() {
   });
 
   test(
+    'waits for Retry-After from the server-clock endpoint before fetching history',
+    () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final sockets = <WebSocket>[];
+      var timeRequests = 0;
+      var klineRequests = 0;
+      DateTime? clockRateLimitedAt;
+      DateTime? historyRequestedAt;
+      final historyRequested = Completer<void>();
+
+      server.listen((request) async {
+        if (request.uri.path == '/stream') {
+          final socket = await WebSocketTransformer.upgrade(request);
+          sockets.add(socket);
+          socket.listen((_) {}, onDone: () {}, onError: (Object _) {});
+          return;
+        }
+
+        request.response.headers.contentType = ContentType.json;
+        if (request.uri.path == '/api/v3/time') {
+          timeRequests++;
+          if (timeRequests == 1) {
+            clockRateLimitedAt = DateTime.now().toUtc();
+            request.response.headers.set('retry-after', '1');
+            request.response.statusCode = HttpStatus.tooManyRequests;
+            request.response.write(
+              jsonEncode({'code': -1003, 'msg': 'Temporary rate limit'}),
+            );
+          } else {
+            request.response.write(
+              jsonEncode({
+                'serverTime': DateTime.now().toUtc().millisecondsSinceEpoch,
+              }),
+            );
+          }
+          await request.response.close();
+          return;
+        }
+
+        if (request.uri.path == '/api/v3/klines') {
+          klineRequests++;
+          historyRequestedAt = DateTime.now().toUtc();
+          request.response.write('[]');
+          await request.response.close();
+          if (!historyRequested.isCompleted) historyRequested.complete();
+          return;
+        }
+
+        request.response.statusCode = HttpStatus.notFound;
+        await request.response.close();
+      });
+
+      final source = BinanceMarketDataSource(
+        intervals: [MarketInterval.fifteenMinutes],
+        restHost: InternetAddress.loopbackIPv4.address,
+        restScheme: 'http',
+        restPort: server.port,
+        webSocketHost: InternetAddress.loopbackIPv4.address,
+        webSocketScheme: 'ws',
+        webSocketPort: server.port,
+        backfillRetryBaseDelay: const Duration(milliseconds: 20),
+        backfillRetryMaxDelay: const Duration(milliseconds: 100),
+      );
+      final subscription = source.events.listen((_) {});
+
+      try {
+        await source.start();
+        await historyRequested.future.timeout(const Duration(seconds: 5));
+
+        expect(timeRequests, 2);
+        expect(klineRequests, 1);
+        expect(source.isServerClockSynchronized, isTrue);
+        expect(clockRateLimitedAt, isNotNull);
+        expect(historyRequestedAt, isNotNull);
+        expect(
+          historyRequestedAt!.difference(clockRateLimitedAt!).inMilliseconds,
+          greaterThanOrEqualTo(900),
+        );
+      } finally {
+        await subscription.cancel();
+        await source.dispose();
+        for (final socket in sockets) {
+          try {
+            await socket.close();
+          } catch (_) {
+            // The source may already have closed the socket.
+          }
+        }
+        await server.close(force: true);
+      }
+    },
+  );
+
+  test(
     'retries historical REST after a temporary 429 while WebSocket stays up',
     () async {
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
