@@ -25,6 +25,7 @@
 - عقد موحد لموصلات REST وWebSocket، قابل لاستبدال المزود.
 - Market Data Engine وData Integrity Engine.
 - سياسة كشف البيانات القديمة والفجوات والتكرار وترتيب الأحداث.
+- متتبع تسلسل حي لشموع WebSocket يطلب REST reconciliation عند فقد حد شمعة أو وصول حدث بترتيب عكسي.
 - تطوير مخطط SQLite وترحيل النسخ عند تغييره.
 - Active / Historical / Knowledge / User Records.
 - ميزانية تخزين ديناميكية تحمي مساحة النظام، مع أرشفة وضغط ونسخ احتياطي.

@@ -7,6 +7,7 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 import '../../domain/market/candle.dart';
 import '../../domain/market/candle_integrity_analyzer.dart';
 import '../../domain/market/candle_integrity_report.dart';
+import '../../domain/market/candle_sequence_tracker.dart';
 import '../../domain/market/market_data_source.dart';
 import '../../domain/market/market_feed_event.dart';
 import '../../domain/market/market_interval.dart';
@@ -30,6 +31,9 @@ class BinanceMarketDataSource implements MarketDataSource {
           resumeFromOpenTimeMs ?? const {},
         ),
         _events = StreamController<MarketFeedEvent>.broadcast() {
+    _sequenceTracker = CandleSequenceTracker(
+      initialPositions: _resumeFromOpenTimeMs,
+    );
     if (symbol.isEmpty) {
       throw ArgumentError.value(symbol, 'symbol', 'Cannot be empty.');
     }
@@ -52,6 +56,7 @@ class BinanceMarketDataSource implements MarketDataSource {
     ..connectionTimeout = const Duration(seconds: 12);
   final CandleIntegrityAnalyzer _integrityAnalyzer =
       const CandleIntegrityAnalyzer();
+  late final CandleSequenceTracker _sequenceTracker;
 
   WebSocketChannel? _channel;
   // This subscription is cancelled on stop(), reconnect, or disposal.
@@ -197,6 +202,25 @@ class BinanceMarketDataSource implements MarketDataSource {
         return;
       }
 
+      final sequence = _sequenceTracker.observe(candle);
+      if (sequence.state == CandleSequenceState.outOfOrder) {
+        _emitStatus(
+          _lastStatus,
+          detail:
+              'وصل تحديث قديم خارج ترتيب شموع ${candle.interval.exchangeCode}؛ تم استبعاده وستتم إعادة مزامنة التاريخ.',
+        );
+        unawaited(_backfillHistory(limit: 1000));
+        return;
+      }
+      if (sequence.state == CandleSequenceState.gap) {
+        final missing = sequence.missingCandles;
+        final detail = missing > 0
+            ? 'رُصدت فجوة في شموع ${candle.interval.exchangeCode} (نحو $missing شمعة)؛ جارٍ استرداد التاريخ.'
+            : 'رُصد خلل في تسلسل شموع ${candle.interval.exchangeCode}؛ جارٍ استرداد التاريخ.';
+        _emitStatus(_lastStatus, detail: detail);
+        unawaited(_backfillHistory(limit: 1000));
+      }
+
       _retryAttempt = 0;
       _emitCandle(candle);
     } on FormatException {
@@ -316,6 +340,7 @@ class BinanceMarketDataSource implements MarketDataSource {
             }
             resumeCursor = nextCursor;
             _resumeFromOpenTimeMs[interval] = nextCursor;
+            _sequenceTracker.seed(interval, nextCursor);
             _emitCandles(candles);
 
             if (!isResuming || candles.length < limit) break;
