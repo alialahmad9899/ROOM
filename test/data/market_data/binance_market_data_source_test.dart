@@ -138,6 +138,91 @@ void main() {
     },
   );
   test(
+    'uses exponential REST backoff when a 429 response has no Retry-After',
+    () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final sockets = <WebSocket>[];
+      var klineRequests = 0;
+      DateTime? rateLimitedAt;
+      DateTime? retriedAt;
+      final retried = Completer<void>();
+
+      server.listen((request) async {
+        if (request.uri.path == '/stream') {
+          final socket = await WebSocketTransformer.upgrade(request);
+          sockets.add(socket);
+          socket.listen((_) {}, onDone: () {}, onError: (Object _) {});
+          return;
+        }
+
+        request.response.headers.contentType = ContentType.json;
+        if (request.uri.path == '/api/v3/time') {
+          request.response.write(
+            jsonEncode({
+              'serverTime': DateTime.now().toUtc().millisecondsSinceEpoch,
+            }),
+          );
+          await request.response.close();
+          return;
+        }
+
+        if (request.uri.path == '/api/v3/klines') {
+          klineRequests++;
+          if (klineRequests == 1) {
+            rateLimitedAt = DateTime.now().toUtc();
+            request.response.statusCode = HttpStatus.tooManyRequests;
+          } else {
+            retriedAt = DateTime.now().toUtc();
+            if (!retried.isCompleted) retried.complete();
+          }
+          request.response.write('[]');
+          await request.response.close();
+          return;
+        }
+
+        request.response.statusCode = HttpStatus.notFound;
+        await request.response.close();
+      });
+
+      final source = BinanceMarketDataSource(
+        intervals: [MarketInterval.fifteenMinutes],
+        restHost: InternetAddress.loopbackIPv4.address,
+        restScheme: 'http',
+        restPort: server.port,
+        webSocketHost: InternetAddress.loopbackIPv4.address,
+        webSocketScheme: 'ws',
+        webSocketPort: server.port,
+        backfillRetryBaseDelay: const Duration(milliseconds: 100),
+        backfillRetryMaxDelay: const Duration(milliseconds: 200),
+      );
+      final subscription = source.events.listen((_) {});
+
+      try {
+        await source.start();
+        await retried.future.timeout(const Duration(seconds: 3));
+
+        expect(klineRequests, 2);
+        expect(rateLimitedAt, isNotNull);
+        expect(retriedAt, isNotNull);
+        final delay = retriedAt!.difference(rateLimitedAt!).inMilliseconds;
+        expect(delay, greaterThanOrEqualTo(80));
+        expect(delay, lessThan(1000));
+      } finally {
+        await subscription.cancel();
+        await source.dispose();
+        for (final socket in sockets) {
+          try {
+            await socket.close();
+          } catch (_) {
+            // The source may already have closed the socket.
+          }
+        }
+        await server.close(force: true);
+      }
+    },
+  );
+
+  test(
     'reconnects the market WebSocket after the server closes the stream',
     () async {
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
