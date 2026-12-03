@@ -5,7 +5,6 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit_ai/data/market_data/binance_market_data_source.dart';
 import 'package:orbit_ai/domain/market/candle.dart';
-import 'package:orbit_ai/domain/market/market_feed_event.dart';
 import 'package:orbit_ai/domain/market/market_interval.dart';
 
 void main() {
