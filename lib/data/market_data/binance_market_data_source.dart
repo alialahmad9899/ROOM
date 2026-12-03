@@ -561,7 +561,13 @@ class BinanceMarketDataSource implements MarketDataSource {
       _backfillRunning = false;
       final pendingLimit = _pendingBackfillLimit;
       _pendingBackfillLimit = 0;
-      if (_started && pendingLimit > 0 && _backfillContinuationTimer == null) {
+      if (_started && hadFailure && _backfillContinuationTimer == null) {
+        // A server-specified Retry-After must take precedence over the short
+        // page-continuation delay. Preserve the pending continuation so it is
+        // resumed after the failed request has been retried successfully.
+        _pendingBackfillLimit = pendingLimit;
+        _scheduleBackfillRetry(retryAfter: serverRetryAfter);
+      } else if (_started && pendingLimit > 0 && _backfillContinuationTimer == null) {
         _backfillContinuationTimer = Timer(
           const Duration(seconds: 2),
           () {
@@ -571,8 +577,6 @@ class BinanceMarketDataSource implements MarketDataSource {
             }
           },
         );
-      } else if (_started && hadFailure && _backfillContinuationTimer == null) {
-        _scheduleBackfillRetry(retryAfter: serverRetryAfter);
       } else if (_started && !hadFailure) {
         _backfillRetryAttempt = 0;
       }
