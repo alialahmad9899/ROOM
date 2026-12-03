@@ -40,7 +40,7 @@ void main() {
     MarketInterval interval = MarketInterval.fifteenMinutes,
     bool valid = true,
     String instrumentId = 'crypto.spot.binance.BTC.USDT',
-    String sourceId = 'binance_public',
+    String sourceId = 'binance_spot_public',
     MarketDataTransport transport = MarketDataTransport.rest,
   }) {
     return Candle(
@@ -436,7 +436,7 @@ void main() {
       expect(unchanged[MarketInterval.fifteenMinutes], openTime);
     });
 
-    test('migrates a v2 database to v3 without losing sync cursors', () async {
+    test('migrates a v2 database to v4 without losing sync cursors', () async {
       const openTime = 1796258700000;
       await store.close();
       await databaseFactoryFfi.deleteDatabase(databasePath);
@@ -779,7 +779,7 @@ void main() {
       final backup = await store.exportBackup(
         symbol: 'BTCUSDT',
         instrumentId: 'crypto.spot.binance.BTC.USDT',
-        sourceId: 'binance_public',
+        sourceId: 'binance_spot_public',
         directory: temporaryDirectory,
         pageSize: 1,
       );
@@ -840,7 +840,7 @@ void main() {
       final backup = await store.exportBackup(
         symbol: 'BTCUSDT',
         instrumentId: 'crypto.spot.binance.BTC.USDT',
-        sourceId: 'binance_public',
+        sourceId: 'binance_spot_public',
         directory: temporaryDirectory,
       );
       final records = await backup.readAsLines();
@@ -903,7 +903,7 @@ void main() {
       final backup = await store.exportBackup(
         symbol: 'BTCUSDT',
         instrumentId: 'crypto.spot.binance.BTC.USDT',
-        sourceId: 'binance_public',
+        sourceId: 'binance_spot_public',
         directory: temporaryDirectory,
       );
 

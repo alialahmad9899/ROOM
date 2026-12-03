@@ -117,7 +117,7 @@ void main() {
       final restored = Candle.fromDatabaseMap(legacyMap);
       expect(restored.instrumentId, 'crypto.spot.binance.BTC.USDT');
       expect(restored.transport, MarketDataTransport.webSocket);
-      expect(restored.sourceId, 'binance_public');
+      expect(restored.sourceId, 'binance_spot_public');
     });
 
     test('round-trips a candle through its database map', () {
