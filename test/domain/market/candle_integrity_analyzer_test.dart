@@ -136,6 +136,22 @@ void main() {
       expect(report.staleLiveEventCount, 0);
     });
 
+    test('does not judge live latency when the source clock is unsynchronized', () {
+      final report = analyzer.analyze(
+        [
+          candle(
+            openTimeMs: 1000000,
+            eventTimeMs: 1999990000000,
+            transport: MarketDataTransport.webSocket,
+            receivedAtMs: 2000000000000,
+          ),
+        ],
+        sourceClockSynchronized: false,
+      );
+
+      expect(report.staleLiveEventCount, 0);
+    });
+
     test('reports a delayed live WebSocket event', () {
       final report = analyzer.analyze([
         candle(

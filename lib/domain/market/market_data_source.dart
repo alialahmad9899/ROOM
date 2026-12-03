@@ -6,6 +6,12 @@ abstract interface class MarketDataSource {
 
   MarketSourceDescriptor get descriptor;
 
+  /// True only after a successful source-server time synchronization.
+  bool get isServerClockSynchronized;
+
+  /// Null when the current source-clock offset is not trustworthy.
+  int? get serverClockOffsetMs;
+
   Stream<MarketFeedEvent> get events;
 
   Future<void> start();

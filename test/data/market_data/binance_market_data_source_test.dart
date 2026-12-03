@@ -104,6 +104,8 @@ void main() {
           const Duration(seconds: 3),
         );
 
+        expect(source.isServerClockSynchronized, isTrue);
+        expect(source.serverClockOffsetMs, isNotNull);
         expect(klineRequests, 2);
         expect(candles, hasLength(3));
         expect(candles.first.openTimeMs, firstOpen);
@@ -115,4 +117,47 @@ void main() {
       }
     },
   );
+  test('does not claim the source clock is synchronized after a failed time request',
+      () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    server.listen((request) async {
+      if (request.uri.path == '/stream') {
+        final socket = await WebSocketTransformer.upgrade(request);
+        socket.listen((_) {});
+        return;
+      }
+      if (request.uri.path == '/api/v3/time') {
+        request.response.statusCode = HttpStatus.serviceUnavailable;
+        await request.response.close();
+        return;
+      }
+      if (request.uri.path == '/api/v3/klines') {
+        request.response.write('[]');
+        await request.response.close();
+        return;
+      }
+      request.response.statusCode = HttpStatus.notFound;
+      await request.response.close();
+    });
+
+    final source = BinanceMarketDataSource(
+      intervals: [MarketInterval.fifteenMinutes],
+      restHost: InternetAddress.loopbackIPv4.address,
+      restScheme: 'http',
+      restPort: server.port,
+      webSocketHost: InternetAddress.loopbackIPv4.address,
+      webSocketScheme: 'ws',
+      webSocketPort: server.port,
+    );
+
+    try {
+      await source.start();
+      expect(source.isServerClockSynchronized, isFalse);
+      expect(source.serverClockOffsetMs, isNull);
+    } finally {
+      await source.dispose();
+      await server.close(force: true);
+    }
+  });
+
 }

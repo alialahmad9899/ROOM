@@ -8,7 +8,10 @@ class CandleIntegrityAnalyzer {
 
   final Duration maxLiveLatency;
 
-  CandleIntegrityReport analyze(Iterable<Candle> input) {
+  CandleIntegrityReport analyze(
+    Iterable<Candle> input, {
+    bool sourceClockSynchronized = true,
+  }) {
     final candles = input.toList(growable: false);
     final issues = <CandleIntegrityIssue>[];
     final groups = <String, List<Candle>>{};
@@ -32,7 +35,8 @@ class CandleIntegrityAnalyzer {
       final key = '${candle.instrumentId}|${candle.interval.exchangeCode}';
       groups.putIfAbsent(key, () => <Candle>[]).add(candle);
 
-      if (_isLiveWebSocketEvent(candle) &&
+      if (sourceClockSynchronized &&
+          _isLiveWebSocketEvent(candle) &&
           candle.estimatedLatencyMs > maxLiveLatency.inMilliseconds) {
         issues.add(
           CandleIntegrityIssue(

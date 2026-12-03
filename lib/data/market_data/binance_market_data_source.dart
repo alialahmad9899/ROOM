@@ -132,8 +132,16 @@ class BinanceMarketDataSource implements MarketDataSource {
   int _backfillRetryAttempt = 0;
   int _retryAttempt = 0;
   int _serverClockOffsetMs = 0;
+  bool _serverClockSynchronized = false;
   MarketConnectionStatus _lastStatus =
       MarketConnectionStatus.disconnected;
+
+  @override
+  bool get isServerClockSynchronized => _serverClockSynchronized;
+
+  @override
+  int? get serverClockOffsetMs =>
+      _serverClockSynchronized ? _serverClockOffsetMs : null;
 
   @override
   Stream<MarketFeedEvent> get events => _events.stream;
@@ -269,7 +277,10 @@ class BinanceMarketDataSource implements MarketDataSource {
         transport: MarketDataTransport.webSocket,
         sourceId: descriptor.id,
       );
-      final report = _integrityAnalyzer.analyze([candle]);
+      final report = _integrityAnalyzer.analyze(
+        [candle],
+        sourceClockSynchronized: _serverClockSynchronized,
+      );
 
       // Stale live updates are quarantined. A later REST backfill can recover
       // the candle without presenting old data as a current market update.
@@ -326,9 +337,12 @@ class BinanceMarketDataSource implements MarketDataSource {
 
       final midpoint = (requestStartedAt + receivedAt) ~/ 2;
       _serverClockOffsetMs = (payload['serverTime'] as num).toInt() - midpoint;
+      _serverClockSynchronized = true;
+      _emitStatus(_lastStatus);
     } catch (error) {
       // Continue with zero offset, but expose that clock sync failed.
       _serverClockOffsetMs = 0;
+      _serverClockSynchronized = false;
       _emitStatus(
         _lastStatus,
         detail: 'تعذرت مزامنة ساعة المصدر؛ قياس التأخير غير متاح: $error',

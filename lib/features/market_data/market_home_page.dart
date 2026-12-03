@@ -217,8 +217,11 @@ class _MarketHomePageState extends State<MarketHomePage> {
 
   String get _latencyLabel {
     final candle = _candles[MarketInterval.fifteenMinutes];
+    if (!_source.isServerClockSynchronized) {
+      return 'ساعة المصدر غير متزامنة؛ قياس التأخير غير موثوق';
+    }
     if (candle == null || candle.transport != MarketDataTransport.webSocket) {
-      return 'زمن المصدر: —';
+      return 'تأخير تقريبي: —';
     }
     return 'تأخير تقريبي: ${candle.estimatedLatencyMs} ms';
   }
