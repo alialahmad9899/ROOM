@@ -123,8 +123,10 @@ void main() {
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       final sockets = <WebSocket>[];
       var streamConnections = 0;
+      var klineRequests = 0;
       final firstConnected = Completer<void>();
       final reconnected = Completer<void>();
+      final reconciledAfterReconnect = Completer<void>();
 
       server.listen((request) async {
         if (request.uri.path == '/stream') {
@@ -151,6 +153,11 @@ void main() {
         }
 
         if (request.uri.path == '/api/v3/klines') {
+          klineRequests++;
+          if (klineRequests >= 2 &&
+              !reconciledAfterReconnect.isCompleted) {
+            reconciledAfterReconnect.complete();
+          }
           request.response.write('[]');
           await request.response.close();
           return;
@@ -189,9 +196,13 @@ void main() {
 
         await sockets.first.close();
         await reconnected.future.timeout(const Duration(seconds: 6));
+        await reconciledAfterReconnect.future.timeout(
+          const Duration(seconds: 8),
+        );
 
         expect(streamConnections, greaterThanOrEqualTo(2));
         expect(connectedEvents, greaterThanOrEqualTo(2));
+        expect(klineRequests, greaterThanOrEqualTo(2));
       } finally {
         await subscription.cancel();
         await source.dispose();
