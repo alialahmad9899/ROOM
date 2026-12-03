@@ -1,0 +1,110 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:orbit_ai/data/market_data/binance_market_data_source.dart';
+import 'package:orbit_ai/domain/market/candle.dart';
+import 'package:orbit_ai/domain/market/market_feed_event.dart';
+import 'package:orbit_ai/domain/market/market_interval.dart';
+
+void main() {
+  test(
+    'retries historical REST after a temporary 429 while WebSocket stays up',
+    () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      var klineRequests = 0;
+      final interval = MarketInterval.fifteenMinutes;
+      final intervalMs = interval.duration.inMilliseconds;
+      final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+      final firstOpen = (now ~/ intervalMs) * intervalMs - intervalMs * 3;
+      final rows = [
+        for (var index = 0; index < 3; index++)
+          [
+            firstOpen + index * intervalMs,
+            '42000',
+            '42200',
+            '41900',
+            '42100',
+            '12',
+            firstOpen + index * intervalMs + intervalMs - 1,
+            '0',
+            '2',
+            '10',
+            '10',
+            '0',
+          ],
+      ];
+
+      server.listen((request) async {
+        if (request.uri.path == '/stream') {
+          final socket = await WebSocketTransformer.upgrade(request);
+          socket.listen((_) {}, onDone: () {});
+          return;
+        }
+
+        request.response.headers.contentType = ContentType.json;
+        if (request.uri.path == '/api/v3/time') {
+          request.response.write(
+            jsonEncode({
+              'serverTime': DateTime.now().toUtc().millisecondsSinceEpoch,
+            }),
+          );
+          await request.response.close();
+          return;
+        }
+
+        if (request.uri.path == '/api/v3/klines') {
+          klineRequests++;
+          if (klineRequests == 1) {
+            request.response.statusCode = HttpStatus.tooManyRequests;
+            request.response.write(
+              jsonEncode({'code': -1003, 'msg': 'Temporary rate limit'}),
+            );
+          } else {
+            request.response.write(jsonEncode(rows));
+          }
+          await request.response.close();
+          return;
+        }
+
+        request.response.statusCode = HttpStatus.notFound;
+        await request.response.close();
+      });
+
+      final receivedCandles = Completer<List<Candle>>();
+      final source = BinanceMarketDataSource(
+        intervals: [interval],
+        restHost: InternetAddress.loopbackIPv4.address,
+        restScheme: 'http',
+        restPort: server.port,
+        webSocketHost: InternetAddress.loopbackIPv4.address,
+        webSocketScheme: 'ws',
+        webSocketPort: server.port,
+        backfillRetryBaseDelay: const Duration(milliseconds: 20),
+        backfillRetryMaxDelay: const Duration(milliseconds: 100),
+      );
+      final subscription = source.events.listen((event) {
+        if (event is MarketCandlesEvent && !receivedCandles.isCompleted) {
+          receivedCandles.complete(event.candles);
+        }
+      });
+
+      try {
+        await source.start();
+        final candles = await receivedCandles.future.timeout(
+          const Duration(seconds: 3),
+        );
+
+        expect(klineRequests, 2);
+        expect(candles, hasLength(3));
+        expect(candles.first.openTimeMs, firstOpen);
+        expect(candles.last.openTimeMs, firstOpen + intervalMs * 2);
+      } finally {
+        await subscription.cancel();
+        await source.dispose();
+        await server.close(force: true);
+      }
+    },
+  );
+}
