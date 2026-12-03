@@ -34,14 +34,15 @@ try {
                 [Environment]::NewLine + '    $1',
             1
         )
-        $manifestContent = [regex]::Replace(
+    }
+
+    $manifestContent = [regex]::Replace(
         $manifestContent,
         'android:label="[^"]+"',
         'android:label="ORBIT AI"',
         1
     )
     Set-Content -Path $manifestPath -Value $manifestContent -Encoding utf8
-    }
 
     Write-Host "Android project files generated and internet permission added."
     Write-Host "Next run: flutter pub get; flutter analyze; flutter test; flutter build apk --debug"

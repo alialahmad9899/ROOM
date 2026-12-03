@@ -85,6 +85,8 @@ jobs:
           flutter create --no-pub --platforms=android --org=com.orbitai --project-name=app "$RUNNER_TEMP/orbit_android_host"
           mkdir -p android
           cp -R "$RUNNER_TEMP/orbit_android_host/android/." android/
+          mkdir -p android/app/src/main/kotlin/com/orbitai/app
+          cp tool/android/MainActivity.kt android/app/src/main/kotlin/com/orbitai/app/MainActivity.kt
           sed -i '/<application/i\    <uses-permission android:name="android.permission.INTERNET" />' android/app/src/main/AndroidManifest.xml
           sed -i 's/android:label="[^"]*"/android:label="ORBIT AI"/' android/app/src/main/AndroidManifest.xml
           grep -q 'android:label="ORBIT AI"' android/app/src/main/AndroidManifest.xml

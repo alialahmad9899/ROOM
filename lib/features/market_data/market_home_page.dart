@@ -2,9 +2,13 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/local/android_storage_capacity_reader.dart';
+
 import '../../data/local/sqlite_candle_store.dart';
 import '../../domain/market/candle.dart';
 import '../../domain/market/candle_integrity_report.dart';
+import '../../domain/market/candle_storage_snapshot.dart';
+import '../../domain/market/device_storage_capacity.dart';
 import '../../domain/market/market_data_source.dart';
 import '../../domain/market/market_feed_event.dart';
 import '../../domain/market/market_interval.dart';
@@ -33,6 +37,10 @@ class _MarketHomePageState extends State<MarketHomePage> {
   CandleIntegrityReport? _qualityReport;
   String? _connectionDetail;
   String? _storageError;
+  CandleStorageSnapshot? _storageSnapshot;
+  DeviceStorageCapacity? _deviceStorageCapacity;
+  StorageBudget? _storageBudget;
+  String? _capacityError;
 
   @override
   void initState() {
@@ -40,6 +48,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
     _source = widget.marketDataSource;
     _subscription = _source.events.listen(_handleFeedEvent);
     unawaited(_loadStoredCandles());
+    unawaited(_loadStorageSnapshot());
     unawaited(_source.start());
   }
 
@@ -102,6 +111,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
       if (changed) setState(() {});
       // REST history pages are persisted with their resume cursor before the
       // source emits this event. WebSocket candles use upsertAll separately.
+      unawaited(_loadStorageSnapshot());
       return;
     }
 
@@ -119,6 +129,26 @@ class _MarketHomePageState extends State<MarketHomePage> {
         });
       }
       unawaited(_persistCandles([candle]));
+    }
+  }
+
+  Future<void> _loadStorageSnapshot() async {
+    try {
+      final capacity = await const AndroidStorageCapacityReader().read();
+      final snapshot = await widget.candleStore.storageSnapshot(
+        symbol: 'BTCUSDT',
+      );
+      final budget = const StorageBudgetPolicy().evaluate(capacity);
+      if (!mounted) return;
+      setState(() {
+        _deviceStorageCapacity = capacity;
+        _storageSnapshot = snapshot;
+        _storageBudget = budget;
+        _capacityError = null;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _capacityError = error.toString());
     }
   }
 
@@ -202,6 +232,15 @@ class _MarketHomePageState extends State<MarketHomePage> {
                     ),
                     const SizedBox(height: 10),
                     _buildNoticeCard(),
+                    const SizedBox(height: 12),
+                    _buildStorageCard(),
+                    if (_capacityError != null) ...[
+                      const SizedBox(height: 8),
+                      _buildErrorCard(
+                        'تعذر قياس مساحة الهاتف',
+                        _capacityError!,
+                      ),
+                    ],
                     if (_storageError != null) ...[
                       const SizedBox(height: 12),
                       _buildErrorCard(
@@ -573,6 +612,141 @@ class _MarketHomePageState extends State<MarketHomePage> {
         ),
       ),
     );
+  }
+
+  Widget _buildStorageCard() {
+    final snapshot = _storageSnapshot;
+    final capacity = _deviceStorageCapacity;
+    final budget = _storageBudget;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(15),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(
+              children: [
+                Icon(
+                  Icons.storage_rounded,
+                  color: Color(0xFF57CDB0),
+                  size: 20,
+                ),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'التخزين المحلي',
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            _storageMetric(
+              'حجم قاعدة البيانات',
+              snapshot == null ? 'جارٍ القياس' : _formatBytes(snapshot.databaseFileBytes),
+            ),
+            _storageMetric(
+              'الشموع المحفوظة',
+              snapshot == null ? '—' : snapshot.totalCandleCount.toString(),
+            ),
+            _storageMetric(
+              'المساحة المتاحة في الهاتف',
+              capacity == null ? '—' : _formatBytes(capacity.availableBytes),
+            ),
+            _storageMetric(
+              'هامش الأمان المحمي',
+              budget == null ? '—' : _formatBytes(budget.protectedReserveBytes),
+            ),
+            const Divider(color: Color(0xFF27323E), height: 18),
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'المتاح للأرشيف بعد هامش الأمان',
+                    style: TextStyle(
+                      color: Color(0xFF9AA7B4),
+                      fontSize: 10,
+                    ),
+                  ),
+                ),
+                Text(
+                  budget == null
+                      ? '—'
+                      : _formatBytes(budget.availableForArchiveBytes),
+                  style: TextStyle(
+                    color: budget?.reserveReached == true
+                        ? const Color(0xFFFFB36C)
+                        : const Color(0xFF55D7B7),
+                    fontWeight: FontWeight.w800,
+                    fontSize: 11,
+                  ),
+                ),
+              ],
+            ),
+            if (budget?.reserveReached == true) ...[
+              const SizedBox(height: 6),
+              const Text(
+                'تم الوصول إلى هامش الأمان. يجب إيقاف توسعة الأرشيف حتى تتوفر مساحة إضافية.',
+                style: TextStyle(
+                  color: Color(0xFFFFB36C),
+                  fontSize: 10,
+                  height: 1.4,
+                ),
+              ),
+            ],
+            const SizedBox(height: 6),
+            const Text(
+              'الهامش الحالي مبدئي ويُعايَر بعد اختبار الجهاز الفعلي. لا يحذف التطبيق أي بيانات تلقائياً.',
+              style: TextStyle(
+                color: Color(0xFF748291),
+                fontSize: 9,
+                height: 1.4,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _storageMetric(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: const TextStyle(
+                color: Color(0xFF9AA7B4),
+                fontSize: 10,
+              ),
+            ),
+          ),
+          Text(
+            value,
+            textDirection: TextDirection.ltr,
+            style: const TextStyle(
+              color: Color(0xFFD5DEE6),
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _formatBytes(int bytes) {
+    const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+    var value = bytes.toDouble();
+    var unitIndex = 0;
+    while (value >= 1024 && unitIndex < units.length - 1) {
+      value /= 1024;
+      unitIndex++;
+    }
+    return '${value.toStringAsFixed(unitIndex == 0 ? 0 : 1)} ${units[unitIndex]}';
   }
 
   Widget _buildNoticeCard() {
