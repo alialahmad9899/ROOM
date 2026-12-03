@@ -4,10 +4,8 @@ import '../../domain/market/device_storage_capacity.dart';
 
 class AndroidStorageCapacityReader {
   const AndroidStorageCapacityReader({
-    MethodChannel channel = const MethodChannel(
-      'com.orbitai.app/storage',
-    ),
-  }) : _channel = channel;
+    this._channel = const MethodChannel('com.orbitai.app/storage'),
+  });
 
   final MethodChannel _channel;
 
