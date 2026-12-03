@@ -125,6 +125,22 @@ void main() {
         expect(first.single.transport, MarketDataTransport.webSocket);
         expect(second.single.close, 42200);
         expect(third.single.close, 42190);
+
+        await expectLater(
+          store.latestCandles(
+            symbol: 'BTCUSDT',
+            interval: MarketInterval.fifteenMinutes,
+          ),
+          throwsStateError,
+        );
+        await expectLater(
+          store.loadResumeCursors(symbol: 'BTCUSDT'),
+          throwsStateError,
+        );
+        await expectLater(
+          store.storageSnapshot(symbol: 'BTCUSDT'),
+          throwsStateError,
+        );
       },
     );
 
@@ -278,6 +294,36 @@ void main() {
       );
       expect(restored, isEmpty);
     });
+
+    test(
+      'rejects duplicate candle timestamps inside a historical page',
+      () async {
+        const openTime = 1796258700000;
+        final candle = makeCandle(
+          openTimeMs: openTime,
+          eventTimeMs: openTime + 899999,
+        );
+
+        await expectLater(
+          store.upsertHistoricalPage(
+            [candle, candle],
+            nextOpenTimeMs: openTime + 900000,
+          ),
+          throwsArgumentError,
+        );
+        expect(
+          await store.latestCandles(
+            symbol: 'BTCUSDT',
+            interval: MarketInterval.fifteenMinutes,
+          ),
+          isEmpty,
+        );
+        expect(
+          await store.loadResumeCursors(symbol: 'BTCUSDT'),
+          isEmpty,
+        );
+      },
+    );
 
     test('keeps symbols and intervals isolated', () async {
       const start = 1796258700000;

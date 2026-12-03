@@ -241,6 +241,57 @@ class SqliteCandleStore {
     ''');
   }
 
+  Future<Map<String, String>?> _resolveIdentity({
+    required String symbol,
+    String? instrumentId,
+    String? sourceId,
+  }) async {
+    if ((instrumentId == null) != (sourceId == null)) {
+      throw ArgumentError(
+        'instrumentId and sourceId must be provided together.',
+      );
+    }
+    if (instrumentId != null) {
+      if (instrumentId.isEmpty || sourceId!.isEmpty) {
+        throw ArgumentError(
+          'Instrument and source identifiers cannot be empty.',
+        );
+      }
+      return {
+        'instrument_id': instrumentId,
+        'source_id': sourceId,
+      };
+    }
+
+    final identities = await _database.rawQuery(
+      '''
+        SELECT instrument_id, source_id
+        FROM (
+          SELECT instrument_id, source_id
+          FROM market_candles
+          WHERE symbol = ?
+          UNION
+          SELECT instrument_id, source_id
+          FROM market_sync_state
+          WHERE symbol = ?
+        )
+        LIMIT 2
+      ''',
+      [symbol, symbol],
+    );
+    if (identities.length > 1) {
+      throw StateError(
+        'This symbol has multiple instrument/source datasets. '
+        'Specify instrumentId and sourceId to avoid mixing market data.',
+      );
+    }
+    if (identities.isEmpty) return null;
+    return {
+      'instrument_id': identities.single['instrument_id']! as String,
+      'source_id': identities.single['source_id']! as String,
+    };
+  }
+
   static void _appendIdentityFilter(
     List<String> clauses,
     List<Object?> args, {
@@ -317,8 +368,11 @@ class SqliteCandleStore {
           'A historical page must contain one symbol, instrument, source and interval.',
         );
       }
-      if (candle.openTimeMs < previousOpenTimeMs) {
-        throw ArgumentError('Historical candles must be in ascending order.');
+      if (previousOpenTimeMs > 0 &&
+          candle.openTimeMs <= previousOpenTimeMs) {
+        throw ArgumentError(
+          'Historical candles must be strictly ascending with no duplicates.',
+        );
       }
       previousOpenTimeMs = candle.openTimeMs;
     }
@@ -380,13 +434,18 @@ class SqliteCandleStore {
     if (symbol.isEmpty) {
       throw ArgumentError.value(symbol, 'symbol', 'Cannot be empty.');
     }
+    final identity = await _resolveIdentity(
+      symbol: symbol,
+      instrumentId: instrumentId,
+      sourceId: sourceId,
+    );
     final clauses = <String>['symbol = ?'];
     final args = <Object?>[symbol];
     _appendIdentityFilter(
       clauses,
       args,
-      instrumentId: instrumentId,
-      sourceId: sourceId,
+      instrumentId: identity?['instrument_id'],
+      sourceId: identity?['source_id'],
     );
     final rows = await _database.query(
       'market_sync_state',
@@ -491,13 +550,18 @@ class SqliteCandleStore {
       throw ArgumentError.value(limit, 'limit', 'Must be between 1 and 1000.');
     }
 
+    final identity = await _resolveIdentity(
+      symbol: symbol,
+      instrumentId: instrumentId,
+      sourceId: sourceId,
+    );
     final clauses = <String>['symbol = ?', 'interval_code = ?'];
     final args = <Object?>[symbol, interval.exchangeCode];
     _appendIdentityFilter(
       clauses,
       args,
-      instrumentId: instrumentId,
-      sourceId: sourceId,
+      instrumentId: identity?['instrument_id'],
+      sourceId: identity?['source_id'],
     );
     final rows = await _database.query(
       'market_candles',
@@ -537,13 +601,18 @@ class SqliteCandleStore {
       throw ArgumentError('fromOpenTimeMs cannot be after toOpenTimeMs.');
     }
 
+    final identity = await _resolveIdentity(
+      symbol: symbol,
+      instrumentId: instrumentId,
+      sourceId: sourceId,
+    );
     final clauses = <String>['symbol = ?', 'interval_code = ?'];
     final args = <Object?>[symbol, interval.exchangeCode];
     _appendIdentityFilter(
       clauses,
       args,
-      instrumentId: instrumentId,
-      sourceId: sourceId,
+      instrumentId: identity?['instrument_id'],
+      sourceId: identity?['source_id'],
     );
     if (fromOpenTimeMs != null) {
       clauses.add('open_time_ms >= ?');
@@ -573,13 +642,18 @@ class SqliteCandleStore {
     final pageSizeRows = await _database.rawQuery('PRAGMA page_size');
     final pageCountRows = await _database.rawQuery('PRAGMA page_count');
     final reusableRows = await _database.rawQuery('PRAGMA freelist_count');
+    final identity = await _resolveIdentity(
+      symbol: symbol,
+      instrumentId: instrumentId,
+      sourceId: sourceId,
+    );
     final clauses = <String>['symbol = ?'];
     final args = <Object?>[symbol];
     _appendIdentityFilter(
       clauses,
       args,
-      instrumentId: instrumentId,
-      sourceId: sourceId,
+      instrumentId: identity?['instrument_id'],
+      sourceId: identity?['source_id'],
     );
     final counts = await _database.rawQuery(
       '''
