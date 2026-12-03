@@ -11,23 +11,27 @@ import '../../domain/market/market_data_source.dart';
 import '../../domain/market/market_feed_event.dart';
 import '../../domain/market/market_interval.dart';
 
+typedef HistoricalPagePersister = Future<void> Function(
+  Iterable<Candle> candles, {
+  required int nextOpenTimeMs,
+});
+
 /// Public market-data-only adapter. It never authenticates or submits orders.
 class BinanceMarketDataSource implements MarketDataSource {
   BinanceMarketDataSource({
     this.symbol = 'BTCUSDT',
     List<MarketInterval>? intervals,
     Map<MarketInterval, int>? resumeFromOpenTimeMs,
-    Future<void> Function(
-      Iterable<Candle> candles, {
-      required int nextOpenTimeMs,
-    })? persistHistoricalPage,
+    this.persistHistoricalPage,
     this.restHost = 'data-api.binance.vision',
     this.webSocketHost = 'data-stream.binance.vision',
   })  : intervals = intervals ?? MarketInterval.values,
         _resumeFromOpenTimeMs = Map<MarketInterval, int>.of(
           resumeFromOpenTimeMs ?? const {},
         ),
-        _persistHistoricalPage = persistHistoricalPage,
+        _resumeFromOpenTimeMs = Map<MarketInterval, int>.of(
+          resumeFromOpenTimeMs ?? const {},
+        ),
         _events = StreamController<MarketFeedEvent>.broadcast() {
     if (symbol.isEmpty) {
       throw ArgumentError.value(symbol, 'symbol', 'Cannot be empty.');
@@ -44,10 +48,7 @@ class BinanceMarketDataSource implements MarketDataSource {
 
   // Only completed REST page persistence can advance this cursor.
   final Map<MarketInterval, int> _resumeFromOpenTimeMs;
-  final Future<void> Function(
-    Iterable<Candle> candles, {
-    required int nextOpenTimeMs,
-  })? _persistHistoricalPage;
+  final HistoricalPagePersister? persistHistoricalPage;
 
   final StreamController<MarketFeedEvent> _events;
   final HttpClient _httpClient = HttpClient()
@@ -307,7 +308,7 @@ class BinanceMarketDataSource implements MarketDataSource {
             final nextCursor = candles.last.openTimeMs;
             // Store the page and its cursor before publishing or advancing to
             // another page. A failed write must never skip historical data.
-            final persistPage = _persistHistoricalPage;
+            final persistPage = persistHistoricalPage;
             if (persistPage != null) {
               await persistPage(candles, nextOpenTimeMs: nextCursor);
             }
