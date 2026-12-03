@@ -13,8 +13,8 @@ class LocalBackupService {
   const LocalBackupService({
     required this.candleStore,
     required this.storageBudgetGuard,
-    MethodChannel channel = const MethodChannel('com.orbitai.app/backup'),
-  }) : _channel = channel;
+    this._channel = const MethodChannel('com.orbitai.app/backup'),
+  });
 
   final SqliteCandleStore candleStore;
   final StorageBudgetGuard storageBudgetGuard;

@@ -413,7 +413,7 @@ class SqliteCandleStore {
       p.join(directory.path, 'orbit_ai_${safeSymbol}_$timestamp.orbitbackup'),
     );
     final output = file.openWrite();
-    final digestOutput = AccumulatorSink<Digest>();
+    final digestOutput = _DigestAccumulator();
     final digestInput = sha256.startChunkedConversion(digestOutput);
     var digestClosed = false;
     var candleCount = 0;
@@ -490,7 +490,7 @@ class SqliteCandleStore {
         jsonEncode({
           'record': 'footer',
           'candle_count': candleCount,
-          'sha256': digestOutput.events.single.toString(),
+          'sha256': digestOutput.value.toString(),
         }),
       );
       await output.flush();
@@ -609,7 +609,7 @@ class SqliteCandleStore {
       throw const FormatException('Backup file does not exist.');
     }
 
-    final digestOutput = AccumulatorSink<Digest>();
+    final digestOutput = _DigestAccumulator();
     final digestInput = sha256.startChunkedConversion(digestOutput);
     var digestClosed = false;
     var lineNumber = 0;
@@ -721,7 +721,7 @@ class SqliteCandleStore {
       if (footerCount is! num ||
           footerCount.toInt() != candleCount ||
           footerHash is! String ||
-          footerHash != digestOutput.events.single.toString()) {
+          footerHash != digestOutput.value.toString()) {
         throw const FormatException(
           'Backup count or SHA-256 checksum is invalid.',
         );
@@ -758,4 +758,28 @@ class _VerifiedLocalBackup {
   final String symbol;
   final int candleCount;
   final Map<MarketInterval, int> resumeCursors;
+}
+
+
+class _DigestAccumulator implements Sink<Digest> {
+  Digest? _digest;
+
+  Digest get value {
+    final digest = _digest;
+    if (digest == null) {
+      throw StateError('SHA-256 digest was not emitted.');
+    }
+    return digest;
+  }
+
+  @override
+  void add(Digest value) {
+    if (_digest != null) {
+      throw StateError('SHA-256 digest was emitted more than once.');
+    }
+    _digest = value;
+  }
+
+  @override
+  void close() {}
 }

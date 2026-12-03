@@ -518,7 +518,7 @@ void main() {
       final tampered = File(
         p.join(temporaryDirectory.path, 'tampered.orbitbackup'),
       );
-      await tampered.writeAsString(records.join('\n') + '\n');
+      await tampered.writeAsString('${records.join('\n')}\n');
 
       final restoredStore = await SqliteCandleStore.open(
         factory: databaseFactoryFfi,
