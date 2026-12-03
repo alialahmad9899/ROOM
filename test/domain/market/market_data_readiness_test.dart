@@ -6,6 +6,7 @@ import 'package:orbit_ai/domain/market/market_interval.dart';
 
 void main() {
   const instrumentId = 'crypto.spot.binance.BTC.USDT';
+  const sourceId = 'binance_spot_public';
   final now = DateTime.utc(2026, 12, 3, 12);
   final policy = MarketDataReadinessPolicy(
     maxClosedCandleAge: {
@@ -23,6 +24,7 @@ void main() {
     Duration age = const Duration(seconds: 20),
     bool includeOpenCandle = false,
     String targetInstrumentId = instrumentId,
+    String targetSourceId = sourceId,
   }) {
     final intervalMs = interval.duration.inMilliseconds;
     final latestClose = now.millisecondsSinceEpoch - age.inMilliseconds;
@@ -45,7 +47,7 @@ void main() {
           receivedAtMs: now.millisecondsSinceEpoch,
           processedAtMs: now.millisecondsSinceEpoch + 1,
           sourceClockOffsetMs: 0,
-          sourceId: 'binance_public',
+          sourceId: targetSourceId,
         ),
     ];
     if (includeOpenCandle) {
@@ -66,7 +68,7 @@ void main() {
           receivedAtMs: now.millisecondsSinceEpoch,
           processedAtMs: now.millisecondsSinceEpoch + 1,
           sourceClockOffsetMs: 0,
-          sourceId: 'binance_public',
+          sourceId: targetSourceId,
         ),
       );
     }
@@ -83,6 +85,7 @@ void main() {
     final candles = history(includeOpenCandle: true);
     final result = policy.evaluate(
       instrumentId: instrumentId,
+      sourceId: sourceId,
       interval: MarketInterval.fifteenMinutes,
       candles: candles,
       nowUtc: now,
@@ -100,6 +103,7 @@ void main() {
     final candles = history();
     final result = policy.evaluate(
       instrumentId: instrumentId,
+      sourceId: sourceId,
       interval: MarketInterval.fifteenMinutes,
       candles: candles,
       nowUtc: now,
@@ -114,6 +118,7 @@ void main() {
   test('blocks when no candles exist for the selected instrument', () {
     final result = policy.evaluate(
       instrumentId: instrumentId,
+      sourceId: sourceId,
       interval: MarketInterval.fifteenMinutes,
       candles: const [],
       nowUtc: now,
@@ -131,6 +136,7 @@ void main() {
     final candles = history(targetInstrumentId: 'crypto.other.BTC.USDT');
     final result = policy.evaluate(
       instrumentId: instrumentId,
+      sourceId: sourceId,
       interval: MarketInterval.fifteenMinutes,
       candles: candles,
       nowUtc: now,
@@ -141,10 +147,45 @@ void main() {
     expect(result.state, MarketDataReadinessState.noData);
   });
 
+  test('rejects candles from a different provider for the selected instrument', () {
+    final candles = history(targetSourceId: 'alternate_public');
+    final result = policy.evaluate(
+      instrumentId: instrumentId,
+      sourceId: sourceId,
+      interval: MarketInterval.fifteenMinutes,
+      candles: candles,
+      nowUtc: now,
+      clockSynchronized: true,
+      integrityReport: reportFor(candles),
+    );
+
+    expect(result.state, MarketDataReadinessState.sourceMismatch);
+    expect(result.isReady, isFalse);
+  });
+
+  test('rejects inputs that mix the selected provider with another provider', () {
+    final candles = [
+      ...history(),
+      ...history(targetSourceId: 'alternate_public'),
+    ];
+    final result = policy.evaluate(
+      instrumentId: instrumentId,
+      sourceId: sourceId,
+      interval: MarketInterval.fifteenMinutes,
+      candles: candles,
+      nowUtc: now,
+      clockSynchronized: true,
+      integrityReport: reportFor(candles),
+    );
+
+    expect(result.state, MarketDataReadinessState.sourceMismatch);
+  });
+
   test('blocks when the number of closed candles is insufficient', () {
     final candles = history(count: 2);
     final result = policy.evaluate(
       instrumentId: instrumentId,
+      sourceId: sourceId,
       interval: MarketInterval.fifteenMinutes,
       candles: candles,
       nowUtc: now,
@@ -160,6 +201,7 @@ void main() {
     final candles = history();
     final result = policy.evaluate(
       instrumentId: instrumentId,
+      sourceId: sourceId,
       interval: MarketInterval.fifteenMinutes,
       candles: candles,
       nowUtc: now,
@@ -185,6 +227,7 @@ void main() {
     final candles = history(includeOpenCandle: true);
     final result = policy.evaluate(
       instrumentId: instrumentId,
+      sourceId: sourceId,
       interval: MarketInterval.fifteenMinutes,
       candles: candles,
       nowUtc: now,
@@ -202,6 +245,7 @@ void main() {
     final candles = history(age: const Duration(minutes: 31));
     final result = policy.evaluate(
       instrumentId: instrumentId,
+      sourceId: sourceId,
       interval: MarketInterval.fifteenMinutes,
       candles: candles,
       nowUtc: now,
@@ -217,6 +261,7 @@ void main() {
     final candles = history(age: const Duration(seconds: -1));
     final result = policy.evaluate(
       instrumentId: instrumentId,
+      sourceId: sourceId,
       interval: MarketInterval.fifteenMinutes,
       candles: candles,
       nowUtc: now,
@@ -246,6 +291,7 @@ void main() {
     expect(
       () => policy.evaluate(
         instrumentId: instrumentId,
+        sourceId: sourceId,
         interval: MarketInterval.fifteenMinutes,
         candles: candles,
         nowUtc: now.toLocal(),

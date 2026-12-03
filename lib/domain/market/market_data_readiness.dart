@@ -8,6 +8,7 @@ enum MarketDataReadinessState {
   noData,
   insufficientHistory,
   integrityFailure,
+  sourceMismatch,
   futureDated,
   stale,
 }
@@ -68,6 +69,7 @@ class MarketDataReadinessPolicy {
 
   MarketDataReadinessResult evaluate({
     required String instrumentId,
+    required String sourceId,
     required MarketInterval interval,
     required Iterable<Candle> candles,
     required DateTime nowUtc,
@@ -77,16 +79,22 @@ class MarketDataReadinessPolicy {
     if (instrumentId.trim().isEmpty) {
       throw ArgumentError.value(instrumentId, 'instrumentId');
     }
+    if (sourceId.trim().isEmpty) {
+      throw ArgumentError.value(sourceId, 'sourceId');
+    }
     if (!nowUtc.isUtc) {
       throw ArgumentError.value(nowUtc, 'nowUtc', 'Must be a UTC timestamp.');
     }
 
-    final matching = candles
+    final instrumentIntervalCandles = candles
         .where(
           (candle) =>
               candle.instrumentId == instrumentId &&
               candle.interval == interval,
         )
+        .toList(growable: false);
+    final matching = instrumentIntervalCandles
+        .where((candle) => candle.sourceId == sourceId)
         .toList(growable: false);
 
     final closed = matching.where((candle) => candle.isClosed).toList()
@@ -104,11 +112,19 @@ class MarketDataReadinessPolicy {
       );
     }
 
-    if (matching.isEmpty) {
+    if (instrumentIntervalCandles.isEmpty) {
       return const MarketDataReadinessResult(
         state: MarketDataReadinessState.noData,
         reason: 'لا توجد بيانات لهذا الأصل والفاصل الزمني.',
         closedCandleCount: 0,
+      );
+    }
+
+    if (matching.length != instrumentIntervalCandles.length) {
+      return MarketDataReadinessResult(
+        state: MarketDataReadinessState.sourceMismatch,
+        reason: 'البيانات تحتوي على أكثر من مصدر لهذا الأصل والفاصل؛ يجب فصل المصادر قبل التحليل.',
+        closedCandleCount: closed.length,
       );
     }
 
