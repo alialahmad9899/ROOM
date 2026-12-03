@@ -10,7 +10,6 @@ import 'package:orbit_ai/domain/market/candle.dart';
 import 'package:orbit_ai/domain/market/device_storage_capacity.dart';
 import 'package:orbit_ai/domain/market/market_interval.dart';
 import 'package:path/path.dart' as p;
-import 'package:sqflite/sqflite.dart' as sqflite;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
