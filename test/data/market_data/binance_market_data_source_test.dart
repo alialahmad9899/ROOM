@@ -123,7 +123,12 @@ void main() {
     server.listen((request) async {
       if (request.uri.path == '/stream') {
         final socket = await WebSocketTransformer.upgrade(request);
-        socket.listen((_) {});
+        socket.listen(
+          (_) {},
+          onDone: () => unawaited(socket.close()),
+          onError: (Object _) => unawaited(socket.close()),
+          cancelOnError: true,
+        );
         return;
       }
       if (request.uri.path == '/api/v3/time') {
