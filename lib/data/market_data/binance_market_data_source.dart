@@ -577,7 +577,11 @@ class BinanceMarketDataSource implements MarketDataSource {
         // resumed after the failed request has been retried successfully.
         _pendingBackfillLimit = pendingLimit;
         _scheduleBackfillRetry(retryAfter: serverRetryAfter);
-      } else if (_started && pendingLimit > 0 && _backfillContinuationTimer == null) {
+      } else if (
+        _started &&
+        pendingLimit > 0 &&
+        _backfillContinuationTimer == null
+      ) {
         _backfillContinuationTimer = Timer(
           const Duration(seconds: 2),
           () {
