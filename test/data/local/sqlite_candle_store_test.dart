@@ -423,5 +423,175 @@ void main() {
       expect(cursors, isEmpty);
     });
 
+    test('exports and restores a checksummed backup into another database',
+        () async {
+      const start = 1796258700000;
+      final older = makeCandle(
+        openTimeMs: start,
+        eventTimeMs: start + 899999,
+        close: 42120,
+      );
+      final newer = makeCandle(
+        openTimeMs: start + 900000,
+        eventTimeMs: start + 1799999,
+        close: 42135,
+      );
+
+      await store.upsertHistoricalPage(
+        [older, newer],
+        nextOpenTimeMs: newer.openTimeMs,
+      );
+      final backup = await store.exportBackup(
+        symbol: 'BTCUSDT',
+        directory: temporaryDirectory,
+        pageSize: 1,
+      );
+      expect(await backup.exists(), isTrue);
+      expect(await backup.length(), greaterThan(0));
+
+      final restoredStore = await SqliteCandleStore.open(
+        factory: databaseFactoryFfi,
+        databasePath: p.join(
+          temporaryDirectory.path,
+          'restored_orbit_ai.db',
+        ),
+      );
+      try {
+        final report = await restoredStore.importBackup(
+          backup,
+          expectedSymbol: 'BTCUSDT',
+        );
+
+        expect(report.symbol, 'BTCUSDT');
+        expect(report.candleRecords, 2);
+        expect(report.cursorRecords, 1);
+
+        final restored = await restoredStore.latestCandles(
+          symbol: 'BTCUSDT',
+          interval: MarketInterval.fifteenMinutes,
+          limit: 10,
+        );
+        expect(restored, hasLength(2));
+        expect(restored.first.close, newer.close);
+        expect(restored.last.close, older.close);
+
+        final cursors = await restoredStore.loadResumeCursors(
+          symbol: 'BTCUSDT',
+        );
+        expect(
+          cursors[MarketInterval.fifteenMinutes],
+          newer.openTimeMs,
+        );
+      } finally {
+        await restoredStore.close();
+      }
+    });
+
+    test('rejects a checksum-tampered backup before changing the target DB',
+        () async {
+      const start = 1796258700000;
+      final candle = makeCandle(
+        openTimeMs: start,
+        eventTimeMs: start + 899999,
+        close: 42125,
+      );
+      await store.upsertHistoricalPage(
+        [candle],
+        nextOpenTimeMs: candle.openTimeMs,
+      );
+
+      final backup = await store.exportBackup(
+        symbol: 'BTCUSDT',
+        directory: temporaryDirectory,
+      );
+      final records = await backup.readAsLines();
+      final candleIndex = records.indexWhere(
+        (line) => line.contains('"record":"candle"'),
+      );
+      expect(candleIndex, greaterThan(0));
+      records[candleIndex] = records[candleIndex].replaceFirst(
+        '"close":42125.0',
+        '"close":42126.0',
+      );
+      expect(records[candleIndex], contains('"close":42126.0'));
+
+      final tampered = File(
+        p.join(temporaryDirectory.path, 'tampered.orbitbackup'),
+      );
+      await tampered.writeAsString(records.join('\n') + '\n');
+
+      final restoredStore = await SqliteCandleStore.open(
+        factory: databaseFactoryFfi,
+        databasePath: p.join(
+          temporaryDirectory.path,
+          'tampered_target.db',
+        ),
+      );
+      try {
+        await expectLater(
+          restoredStore.importBackup(
+            tampered,
+            expectedSymbol: 'BTCUSDT',
+          ),
+          throwsFormatException,
+        );
+        expect(
+          await restoredStore.latestCandles(
+            symbol: 'BTCUSDT',
+            interval: MarketInterval.fifteenMinutes,
+            limit: 10,
+          ),
+          isEmpty,
+        );
+        expect(
+          await restoredStore.loadResumeCursors(symbol: 'BTCUSDT'),
+          isEmpty,
+        );
+      } finally {
+        await restoredStore.close();
+      }
+    });
+
+    test('rejects a backup for a different market symbol before importing',
+        () async {
+      const start = 1796258700000;
+      await store.upsert(
+        makeCandle(
+          openTimeMs: start,
+          eventTimeMs: start + 1,
+        ),
+      );
+      final backup = await store.exportBackup(
+        symbol: 'BTCUSDT',
+        directory: temporaryDirectory,
+      );
+
+      final restoredStore = await SqliteCandleStore.open(
+        factory: databaseFactoryFfi,
+        databasePath: p.join(
+          temporaryDirectory.path,
+          'wrong_symbol_target.db',
+        ),
+      );
+      try {
+        await expectLater(
+          restoredStore.importBackup(
+            backup,
+            expectedSymbol: 'ETHUSDT',
+          ),
+          throwsFormatException,
+        );
+        expect(
+          await restoredStore.latestCandles(
+            symbol: 'ETHUSDT',
+            interval: MarketInterval.fifteenMinutes,
+          ),
+          isEmpty,
+        );
+      } finally {
+        await restoredStore.close();
+      }
+    });
+
   });
 }

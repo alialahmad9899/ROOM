@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/local/local_backup_service.dart';
 import '../../data/local/sqlite_candle_store.dart';
 import '../../data/local/storage_budget_guard.dart';
 import '../../domain/market/candle.dart';
@@ -41,11 +42,18 @@ class _MarketHomePageState extends State<MarketHomePage> {
   CandleStorageSnapshot? _storageSnapshot;
   StorageBudget? _storageBudget;
   String? _capacityError;
+  late final LocalBackupService _backupService;
+  bool _backupBusy = false;
+  String? _backupMessage;
 
   @override
   void initState() {
     super.initState();
     _source = widget.marketDataSource;
+    _backupService = LocalBackupService(
+      candleStore: widget.candleStore,
+      storageBudgetGuard: widget.storageBudgetGuard,
+    );
     _subscription = _source.events.listen(_handleFeedEvent);
     unawaited(_loadStoredCandles());
     unawaited(_loadStorageSnapshot());
@@ -242,6 +250,8 @@ class _MarketHomePageState extends State<MarketHomePage> {
                     _buildNoticeCard(),
                     const SizedBox(height: 12),
                     _buildStorageCard(),
+                    const SizedBox(height: 12),
+                    _buildBackupCard(),
                     if (_capacityError != null) ...[
                       const SizedBox(height: 8),
                       _buildErrorCard(
@@ -622,6 +632,65 @@ class _MarketHomePageState extends State<MarketHomePage> {
     );
   }
 
+  Future<void> _exportBackup() async {
+    if (_backupBusy) return;
+    setState(() {
+      _backupBusy = true;
+      _backupMessage = null;
+    });
+    try {
+      final fileName = await _backupService.exportBackupToUser(
+        symbol: 'BTCUSDT',
+      );
+      if (!mounted) return;
+      setState(() {
+        _backupMessage = fileName == null
+            ? 'تم إلغاء حفظ النسخة الاحتياطية.'
+            : 'تم حفظ النسخة الاحتياطية: $fileName';
+      });
+    } catch (error) {
+      if (mounted) {
+        setState(() => _backupMessage = 'تعذر إنشاء النسخة: $error');
+      }
+    } finally {
+      if (mounted) setState(() => _backupBusy = false);
+    }
+  }
+
+  Future<void> _restoreBackup() async {
+    if (_backupBusy) return;
+    setState(() {
+      _backupBusy = true;
+      _backupMessage = null;
+    });
+    try {
+      final report = await _backupService.importBackupFromUser(
+        expectedSymbol: 'BTCUSDT',
+      );
+      if (report == null) {
+        if (mounted) {
+          setState(() => _backupMessage = 'تم إلغاء اختيار النسخة الاحتياطية.');
+        }
+        return;
+      }
+
+      await _loadStoredCandles();
+      await _loadStorageSnapshot();
+      if (mounted) {
+        setState(() {
+          _backupMessage =
+              'تم دمج ${report.candleRecords} شمعة و${report.cursorRecords} مؤشرات استئناف. لم يتم حذف البيانات الحالية.';
+        });
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() => _backupMessage = 'تعذرت استعادة النسخة: $error');
+      }
+    } finally {
+      if (mounted) setState(() => _backupBusy = false);
+    }
+  }
+
   Widget _buildStorageCard() {
     final snapshot = _storageSnapshot;
     final budget = _storageBudget;
@@ -711,6 +780,90 @@ class _MarketHomePageState extends State<MarketHomePage> {
                 height: 1.4,
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBackupCard() {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(15),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(
+              children: [
+                Icon(
+                  Icons.backup_rounded,
+                  color: Color(0xFF57CDB0),
+                  size: 20,
+                ),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'النسخ الاحتياطي والاستعادة',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'احفظ تاريخ السوق ومؤشرات الاستئناف في ملف خارجي. الاستعادة تدمج البيانات ولا تمسح السجل الحالي.',
+              style: TextStyle(
+                color: Color(0xFF8B99A7),
+                fontSize: 10,
+                height: 1.45,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _backupBusy ? null : _exportBackup,
+                    icon: const Icon(Icons.save_alt_rounded, size: 17),
+                    label: const Text('تصدير نسخة'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _backupBusy ? null : _restoreBackup,
+                    icon: const Icon(
+                      Icons.settings_backup_restore_rounded,
+                      size: 17,
+                    ),
+                    label: const Text('استعادة نسخة'),
+                  ),
+                ),
+              ],
+            ),
+            if (_backupBusy) ...[
+              const SizedBox(height: 8),
+              const LinearProgressIndicator(minHeight: 2),
+              const SizedBox(height: 5),
+              const Text(
+                'جارٍ تجهيز ملف النسخة أو التحقق منه...',
+                style: TextStyle(color: Color(0xFF8B99A7), fontSize: 10),
+              ),
+            ],
+            if (_backupMessage != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                _backupMessage!,
+                style: const TextStyle(
+                  color: Color(0xFF9EDBCB),
+                  fontSize: 10,
+                  height: 1.45,
+                ),
+              ),
+            ],
           ],
         ),
       ),

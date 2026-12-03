@@ -1,11 +1,14 @@
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart' as sqflite;
 
 import '../../domain/market/candle.dart';
 import '../../domain/market/candle_storage_snapshot.dart';
 import '../../domain/market/market_interval.dart';
+import '../../domain/market/local_backup_import_report.dart';
 
 class SqliteCandleStore {
   SqliteCandleStore._(this._database);
@@ -387,5 +390,372 @@ class SqliteCandleStore {
     return (rows.single.values.single as num).toInt();
   }
 
+  /// Exports candles and REST resume cursors into a checksummed JSONL file.
+  ///
+  /// Records are streamed in bounded pages so the complete archive is never
+  /// materialized in memory. A read transaction keeps the export consistent.
+  Future<File> exportBackup({
+    required String symbol,
+    required Directory directory,
+    int pageSize = 500,
+  }) async {
+    if (symbol.isEmpty) {
+      throw ArgumentError.value(symbol, 'symbol', 'Cannot be empty.');
+    }
+    if (pageSize < 1 || pageSize > 1000) {
+      throw ArgumentError.value(pageSize, 'pageSize', 'Must be between 1 and 1000.');
+    }
+
+    await directory.create(recursive: true);
+    final safeSymbol = symbol.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+    final timestamp = DateTime.now().toUtc().millisecondsSinceEpoch;
+    final file = File(
+      p.join(directory.path, 'orbit_ai_${safeSymbol}_$timestamp.orbitbackup'),
+    );
+    final output = file.openWrite();
+    final digestOutput = AccumulatorSink<Digest>();
+    final digestInput = sha256.startChunkedConversion(digestOutput);
+    var digestClosed = false;
+    var candleCount = 0;
+
+    void writeHashedRecord(Map<String, Object?> record) {
+      final line = jsonEncode(record);
+      output.writeln(line);
+      digestInput.add(utf8.encode('$line\n'));
+    }
+
+    try {
+      await _database.transaction((transaction) async {
+        writeHashedRecord({
+          'record': 'header',
+          'format_version': 1,
+          'symbol': symbol,
+          'exported_at_utc': DateTime.now().toUtc().toIso8601String(),
+        });
+
+        for (final interval in MarketInterval.values) {
+          var afterOpenTimeMs = 0;
+          while (true) {
+            final rows = await transaction.query(
+              'market_candles',
+              where: '''
+                symbol = ? AND interval_code = ? AND open_time_ms > ?
+              ''',
+              whereArgs: [
+                symbol,
+                interval.exchangeCode,
+                afterOpenTimeMs,
+              ],
+              orderBy: 'open_time_ms ASC',
+              limit: pageSize,
+            );
+            if (rows.isEmpty) break;
+
+            for (final row in rows) {
+              final candle = Candle.fromDatabaseMap(
+                Map<String, Object?>.from(row),
+              );
+              candle.validate();
+              writeHashedRecord({
+                'record': 'candle',
+                'data': candle.toDatabaseMap(),
+              });
+              candleCount++;
+              afterOpenTimeMs = candle.openTimeMs;
+            }
+
+            if (rows.length < pageSize) break;
+          }
+        }
+
+        final cursors = await transaction.query(
+          'market_sync_state',
+          where: 'symbol = ?',
+          whereArgs: [symbol],
+          orderBy: 'interval_code ASC',
+        );
+        for (final cursor in cursors) {
+          writeHashedRecord({
+            'record': 'cursor',
+            'symbol': cursor['symbol'],
+            'interval_code': cursor['interval_code'],
+            'resume_open_time_ms': cursor['resume_open_time_ms'],
+          });
+        }
+      });
+
+      digestInput.close();
+      digestClosed = true;
+      output.writeln(
+        jsonEncode({
+          'record': 'footer',
+          'candle_count': candleCount,
+          'sha256': digestOutput.events.single.toString(),
+        }),
+      );
+      await output.flush();
+      await output.close();
+      return file;
+    } catch (_) {
+      if (!digestClosed) {
+        try {
+          digestInput.close();
+        } catch (_) {
+          // Preserve the original export error.
+        }
+      }
+      await output.close();
+      if (await file.exists()) {
+        await file.delete();
+      }
+      rethrow;
+    }
+  }
+
+  /// Validates a backup completely before applying any database changes.
+  ///
+  /// The second pass merges candles and cursors in a single SQLite transaction.
+  /// Existing newer candle revisions and newer resume cursors are preserved.
+  Future<LocalBackupImportReport> importBackup(
+    File backupFile, {
+    String? expectedSymbol,
+  }) async {
+    final verified = await _verifyBackup(
+      backupFile,
+      expectedSymbol: expectedSymbol,
+    );
+
+    await _database.transaction((transaction) async {
+      final pendingCandles = <Candle>[];
+
+      await for (final line in backupFile
+          .openRead()
+          .transform(utf8.decoder)
+          .transform(const LineSplitter())) {
+        final decoded = jsonDecode(line);
+        if (decoded is! Map<String, dynamic> ||
+            decoded['record'] != 'candle') {
+          continue;
+        }
+
+        final rawData = decoded['data'];
+        if (rawData is! Map) {
+          throw const FormatException('Invalid candle record in backup.');
+        }
+        final candle = Candle.fromDatabaseMap(
+          Map<String, Object?>.from(rawData),
+        );
+        pendingCandles.add(candle);
+
+        if (pendingCandles.length >= 500) {
+          await _upsertAllInTransaction(transaction, pendingCandles);
+          pendingCandles.clear();
+        }
+      }
+
+      if (pendingCandles.isNotEmpty) {
+        await _upsertAllInTransaction(transaction, pendingCandles);
+      }
+
+      for (final entry in verified.resumeCursors.entries) {
+        final interval = entry.key;
+        final backupCursor = entry.value;
+        final existing = await transaction.query(
+          'market_sync_state',
+          columns: ['resume_open_time_ms'],
+          where: 'symbol = ? AND interval_code = ?',
+          whereArgs: [verified.symbol, interval.exchangeCode],
+          limit: 1,
+        );
+
+        if (existing.isEmpty) {
+          await transaction.insert('market_sync_state', {
+            'symbol': verified.symbol,
+            'interval_code': interval.exchangeCode,
+            'resume_open_time_ms': backupCursor,
+            'updated_at_ms': DateTime.now().toUtc().millisecondsSinceEpoch,
+          });
+          continue;
+        }
+
+        final currentCursor =
+            existing.first['resume_open_time_ms']! as int;
+        if (backupCursor > currentCursor) {
+          await transaction.update(
+            'market_sync_state',
+            {
+              'resume_open_time_ms': backupCursor,
+              'updated_at_ms': DateTime.now().toUtc().millisecondsSinceEpoch,
+            },
+            where: 'symbol = ? AND interval_code = ?',
+            whereArgs: [verified.symbol, interval.exchangeCode],
+          );
+        }
+      }
+    });
+
+    return LocalBackupImportReport(
+      symbol: verified.symbol,
+      candleRecords: verified.candleCount,
+      cursorRecords: verified.resumeCursors.length,
+    );
+  }
+
+  Future<_VerifiedLocalBackup> _verifyBackup(
+    File backupFile, {
+    String? expectedSymbol,
+  }) async {
+    if (!await backupFile.exists()) {
+      throw const FormatException('Backup file does not exist.');
+    }
+
+    final digestOutput = AccumulatorSink<Digest>();
+    final digestInput = sha256.startChunkedConversion(digestOutput);
+    var digestClosed = false;
+    var lineNumber = 0;
+    var candleCount = 0;
+    var headerSeen = false;
+    Map<String, dynamic>? footer;
+    String? backupSymbol;
+    final resumeCursors = <MarketInterval, int>{};
+
+    try {
+      await for (final line in backupFile
+          .openRead()
+          .transform(utf8.decoder)
+          .transform(const LineSplitter())) {
+        lineNumber++;
+        if (line.trim().isEmpty) {
+          throw FormatException('Empty backup record at line $lineNumber.');
+        }
+
+        final decoded = jsonDecode(line);
+        if (decoded is! Map<String, dynamic>) {
+          throw FormatException('Invalid backup record at line $lineNumber.');
+        }
+
+        final recordType = decoded['record'];
+        if (lineNumber == 1) {
+          if (recordType != 'header' ||
+              decoded['format_version'] != 1 ||
+              decoded['symbol'] is! String ||
+              (decoded['symbol'] as String).isEmpty) {
+            throw const FormatException('Unsupported ORBIT AI backup header.');
+          }
+          backupSymbol = decoded['symbol'] as String;
+          if (expectedSymbol != null && backupSymbol != expectedSymbol) {
+            throw FormatException(
+              'Backup symbol $backupSymbol does not match $expectedSymbol.',
+            );
+          }
+          headerSeen = true;
+          digestInput.add(utf8.encode('$line\n'));
+          continue;
+        }
+
+        if (!headerSeen) {
+          throw const FormatException('Backup header is missing.');
+        }
+
+        if (recordType == 'footer') {
+          if (footer != null) {
+            throw const FormatException('Duplicate backup footer.');
+          }
+          footer = decoded;
+          continue;
+        }
+        if (footer != null) {
+          throw const FormatException('Records found after backup footer.');
+        }
+
+        digestInput.add(utf8.encode('$line\n'));
+
+        switch (recordType) {
+          case 'candle':
+            final rawData = decoded['data'];
+            if (rawData is! Map) {
+              throw FormatException('Invalid candle record at line $lineNumber.');
+            }
+            final candle = Candle.fromDatabaseMap(
+              Map<String, Object?>.from(rawData),
+            );
+            candle.validate();
+            if (candle.symbol != backupSymbol) {
+              throw const FormatException(
+                'Backup contains more than one symbol.',
+              );
+            }
+            candleCount++;
+            break;
+          case 'cursor':
+            if (decoded['symbol'] != backupSymbol ||
+                decoded['interval_code'] is! String ||
+                decoded['resume_open_time_ms'] is! num) {
+              throw FormatException('Invalid cursor record at line $lineNumber.');
+            }
+            final interval = MarketInterval.fromExchangeCode(
+              decoded['interval_code'] as String,
+            );
+            final cursor =
+                (decoded['resume_open_time_ms'] as num).toInt();
+            if (cursor <= 0 || resumeCursors.containsKey(interval)) {
+              throw FormatException('Invalid or duplicate cursor at line $lineNumber.');
+            }
+            resumeCursors[interval] = cursor;
+            break;
+          default:
+            throw FormatException(
+              'Unknown backup record type at line $lineNumber.',
+            );
+        }
+      }
+
+      digestInput.close();
+      digestClosed = true;
+
+      if (!headerSeen || footer == null) {
+        throw const FormatException('Backup is incomplete.');
+      }
+      final footerCount = footer['candle_count'];
+      final footerHash = footer['sha256'];
+      if (footerCount is! num ||
+          footerCount.toInt() != candleCount ||
+          footerHash is! String ||
+          footerHash != digestOutput.events.single.toString()) {
+        throw const FormatException(
+          'Backup count or SHA-256 checksum is invalid.',
+        );
+      }
+
+      return _VerifiedLocalBackup(
+        symbol: backupSymbol!,
+        candleCount: candleCount,
+        resumeCursors: Map<MarketInterval, int>.unmodifiable(resumeCursors),
+      );
+    } catch (_) {
+      if (!digestClosed) {
+        try {
+          digestInput.close();
+        } catch (_) {
+          // Preserve the original validation error.
+        }
+      }
+      rethrow;
+    }
+  }
+
   Future<void> close() => _database.close();
+}
+
+
+class _VerifiedLocalBackup {
+  const _VerifiedLocalBackup({
+    required this.symbol,
+    required this.candleCount,
+    required this.resumeCursors,
+  });
+
+  final String symbol;
+  final int candleCount;
+  final Map<MarketInterval, int> resumeCursors;
 }
