@@ -19,6 +19,8 @@ Future<void> main() async {
     const sourceDescriptor = MarketCatalog.binancePublicSpot;
     final resumeCursors = await candleStore.loadResumeCursors(
       symbol: instrument.symbol,
+      instrumentId: instrument.id,
+      sourceId: sourceDescriptor.id,
     );
     final marketDataSource = BinanceMarketDataSource(
       instrument: instrument,
