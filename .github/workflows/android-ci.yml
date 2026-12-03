@@ -91,6 +91,14 @@ jobs:
           sed -i 's/android:label="[^"]*"/android:label="ORBIT AI"/' android/app/src/main/AndroidManifest.xml
           grep -q 'android:label="ORBIT AI"' android/app/src/main/AndroidManifest.xml
 
+      - name: Configure stable personal release signing
+        shell: bash
+        env:
+          ORBIT_RELEASE_KEYSTORE_BASE64: ${{ secrets.ORBIT_RELEASE_KEYSTORE_BASE64 }}
+          ORBIT_RELEASE_KEYSTORE_PASSWORD: ${{ secrets.ORBIT_RELEASE_KEYSTORE_PASSWORD }}
+          ORBIT_RELEASE_KEY_ALIAS: ${{ secrets.ORBIT_RELEASE_KEY_ALIAS }}
+          ORBIT_RELEASE_KEY_PASSWORD: ${{ secrets.ORBIT_RELEASE_KEY_PASSWORD }}
+        run: python tool/android/configure_release_signing.py
       - name: Resolve packages
         run: flutter pub get
 
@@ -117,6 +125,34 @@ jobs:
             --build-name "0.1.${GITHUB_RUN_NUMBER}" \
             --build-number "${GITHUB_RUN_NUMBER}"
 
+      - name: Verify personal release APK signature
+        shell: bash
+        run: |
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+          APKSIGNER="$(find "${ANDROID_HOME}/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          if [[ -z "$APKSIGNER" || ! -x "$APKSIGNER" ]]; then
+            echo "Android apksigner was not found."
+            exit 1
+          fi
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/orbit-ai-apk-signature.txt"
+          SIGNING_MODE="$(cat "$RUNNER_TEMP/orbit-release-signing-mode")"
+          {
+            echo "## Release APK signature"
+            echo "- Signing mode: $SIGNING_MODE"
+            echo '```text'
+            cat "$RUNNER_TEMP/orbit-ai-apk-signature.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$SIGNING_MODE" == "stable" ]]; then
+            STORE_PASSWORD="$(awk -F= '$1=="storePassword" {print substr($0, index($0,"=")+1)}' android/key.properties)"
+            KEY_ALIAS="$(awk -F= '$1=="keyAlias" {print substr($0, index($0,"=")+1)}' android/key.properties)"
+            EXPECTED_CERT="$(keytool -list -v -keystore android/app/orbit-ai-release-key.p12 -storetype PKCS12 -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" 2>/dev/null | awk '/SHA256:/ {print $2; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+            APK_CERT="$(awk '/Signer #1 certificate SHA-256 digest:/ {print $NF; exit}' "$RUNNER_TEMP/orbit-ai-apk-signature.txt" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+            if [[ -z "$EXPECTED_CERT" || "$EXPECTED_CERT" != "$APK_CERT" ]]; then
+              echo "Release APK signer does not match the protected keystore."
+              exit 1
+            fi
+          fi
       - name: Upload personal TECNO Spark 20C APK
         uses: actions/upload-artifact@v4
         with:
