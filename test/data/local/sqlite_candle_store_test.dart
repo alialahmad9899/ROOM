@@ -35,7 +35,7 @@ void main() {
   Candle makeCandle({
     required int openTimeMs,
     required int eventTimeMs,
-    double close = 100,
+    double close = 42100,
     MarketInterval interval = MarketInterval.fifteenMinutes,
     bool valid = true,
   }) {
@@ -44,9 +44,9 @@ void main() {
       interval: interval,
       openTimeMs: openTimeMs,
       closeTimeMs: openTimeMs + interval.duration.inMilliseconds - 1,
-      open: 100,
-      high: valid ? 103 : 98,
-      low: 99,
+      open: 42000,
+      high: valid ? 42200 : 41800,
+      low: 41900,
       close: close,
       volume: 10,
       isClosed: true,
