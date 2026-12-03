@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -17,7 +18,29 @@ ENV_NAMES = (
 
 
 def main() -> int:
-    values = {name: os.environ.get(name, "") for name in ENV_NAMES}
+    bundle_text = os.environ.get("ORBIT_RELEASE_BUNDLE", "")
+    if bundle_text:
+        try:
+            bundle = json.loads(bundle_text)
+            if not isinstance(bundle, dict):
+                raise ValueError("The bundle must be a JSON object.")
+            bundle_fields = (
+                "keystore_base64",
+                "keystore_password",
+                "key_alias",
+                "key_password",
+            )
+            values = {}
+            for env_name, bundle_name in zip(ENV_NAMES, bundle_fields, strict=True):
+                value = bundle.get(bundle_name, "")
+                values[env_name] = value if isinstance(value, str) else ""
+        except (json.JSONDecodeError, ValueError) as error:
+            print(f"Invalid ORBIT_RELEASE_BUNDLE secret: {error}", file=sys.stderr)
+            return 1
+    else:
+        # Keep compatibility with repositories still using the original four secrets.
+        values = {name: os.environ.get(name, "") for name in ENV_NAMES}
+
     present = {name for name, value in values.items() if value}
     runner_temp = Path(os.environ.get("RUNNER_TEMP", "/tmp"))
     runner_temp.mkdir(parents=True, exist_ok=True)
