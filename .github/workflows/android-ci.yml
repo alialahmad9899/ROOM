@@ -155,14 +155,6 @@ jobs:
               exit 1
             fi
           fi
-      - name: Upload personal TECNO Spark 20C APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: orbit-ai-tecno-spark-20c-arm64-${{ github.run_number }}
-          path: build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: error
-          retention-days: 14
-
       - name: Install and launch on Android Emulator
         timeout-minutes: 25
         env:
@@ -187,10 +179,3 @@ jobs:
           path: ${{ runner.temp }}/orbit-ai-emulator-diagnostics
           if-no-files-found: warn
           retention-days: 7
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: orbit-ai-debug-apk
-          path: build/app/outputs/flutter-apk/app-debug.apk
-          if-no-files-found: error
-          retention-days: 14
