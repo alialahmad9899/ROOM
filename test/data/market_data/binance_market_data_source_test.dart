@@ -9,6 +9,15 @@ import 'package:orbit_ai/domain/market/market_interval.dart';
 import 'package:orbit_ai/domain/market/market_feed_event.dart';
 
 void main() {
+  test('rejects a WebSocket rotation interval of 24 hours or longer', () {
+    expect(
+      () => BinanceMarketDataSource(
+        connectionRotationDelay: const Duration(hours: 24),
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test(
     'retries historical REST after a temporary 429 while WebSocket stays up',
     () async {

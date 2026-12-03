@@ -121,11 +121,12 @@ class BinanceMarketDataSource implements MarketDataSource {
         webSocketPort > 65535) {
       throw ArgumentError('Invalid market-data endpoint configuration.');
     }
-    if (connectionRotationDelay.inMilliseconds < 1) {
+    if (connectionRotationDelay.inMilliseconds < 1 ||
+        connectionRotationDelay >= const Duration(hours: 24)) {
       throw ArgumentError.value(
         connectionRotationDelay,
         'connectionRotationDelay',
-        'Must be positive.',
+        'Must be positive and shorter than 24 hours.',
       );
     }
     if (backfillRetryBaseDelay.inMilliseconds < 1 ||
