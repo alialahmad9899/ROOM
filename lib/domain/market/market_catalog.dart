@@ -7,7 +7,7 @@ enum MarketAssetClass {
   forex,
   metal,
   energy,
-  index,
+  marketIndex,
 }
 
 enum MarketInstrumentType {
