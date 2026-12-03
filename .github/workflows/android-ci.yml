@@ -94,6 +94,8 @@ jobs:
       - name: Configure stable personal release signing
         shell: bash
         env:
+          ORBIT_RELEASE_BUNDLE: ${{ secrets.ORBIT_RELEASE_BUNDLE }}
+          # Backward compatibility with the original four-secret setup.
           ORBIT_RELEASE_KEYSTORE_BASE64: ${{ secrets.ORBIT_RELEASE_KEYSTORE_BASE64 }}
           ORBIT_RELEASE_KEYSTORE_PASSWORD: ${{ secrets.ORBIT_RELEASE_KEYSTORE_PASSWORD }}
           ORBIT_RELEASE_KEY_ALIAS: ${{ secrets.ORBIT_RELEASE_KEY_ALIAS }}
