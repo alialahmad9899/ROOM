@@ -61,11 +61,11 @@ class SqliteCandleStore {
   }
 
   static bool _sqliteSupportsConditionalUpsert(String version) {
-    final match = RegExp(r'^(\\d+)\\.(\\d+)\\.(\\d+)').firstMatch(version);
-    if (match == null) return false;
-    final major = int.tryParse(match.group(1) ?? '');
-    final minor = int.tryParse(match.group(2) ?? '');
-    final patch = int.tryParse(match.group(3) ?? '');
+    final parts = version.split('.');
+    if (parts.length < 3) return false;
+    final major = int.tryParse(parts[0]);
+    final minor = int.tryParse(parts[1]);
+    final patch = int.tryParse(parts[2]);
     if (major == null || minor == null || patch == null) return false;
     if (major != 3) return major > 3;
     if (minor != 24) return minor > 24;
