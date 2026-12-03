@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit_ai/data/market_data/binance_market_data_source.dart';
 import 'package:orbit_ai/domain/market/candle.dart';
 import 'package:orbit_ai/domain/market/market_interval.dart';
+import 'package:orbit_ai/domain/market/market_feed_event.dart';
 
 void main() {
   test(
@@ -13,7 +14,6 @@ void main() {
     () async {
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       var klineRequests = 0;
-      final serverSockets = <WebSocket>[];
       final interval = MarketInterval.fifteenMinutes;
       final intervalMs = interval.duration.inMilliseconds;
       final now = DateTime.now().toUtc().millisecondsSinceEpoch;
@@ -39,8 +39,15 @@ void main() {
       server.listen((request) async {
         if (request.uri.path == '/stream') {
           final socket = await WebSocketTransformer.upgrade(request);
-          serverSockets.add(socket);
-          socket.listen((_) {}, onDone: () {});
+          socket.listen(
+            (_) {},
+            onDone: () {
+              unawaited(socket.close());
+            },
+            onError: (Object _) {
+              unawaited(socket.close());
+            },
+          );
           return;
         }
 
@@ -104,9 +111,6 @@ void main() {
       } finally {
         await subscription.cancel();
         await source.dispose();
-        for (final socket in serverSockets) {
-          await socket.close();
-        }
         await server.close(force: true);
       }
     },
