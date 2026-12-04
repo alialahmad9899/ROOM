@@ -739,8 +739,10 @@ class _MarketHomePageState extends State<MarketHomePage> {
             ),
             const SizedBox(height: 10),
             _storageMetric(
-              'حجم قاعدة البيانات',
-              snapshot == null ? 'جارٍ القياس' : _formatBytes(snapshot.databaseFileBytes),
+              'حجم ملفات SQLite الفعلي',
+              snapshot == null
+                  ? 'جارٍ القياس'
+                  : _formatBytes(snapshot.physicalFileBytes),
             ),
             _storageMetric(
               'الشموع المحفوظة',

@@ -21,6 +21,7 @@ void main() {
   const sourceId = 'binance_spot_public';
 
   late Directory temporaryDirectory;
+  late String sourceDatabasePath;
   late SqliteCandleStore sourceStore;
   late SqliteCandleStore targetStore;
   late File savedBackup;
@@ -30,9 +31,10 @@ void main() {
     temporaryDirectory = await Directory.systemTemp.createTemp(
       'orbit_ai_backup_service_test_',
     );
+    sourceDatabasePath = p.join(temporaryDirectory.path, 'source.db');
     sourceStore = await SqliteCandleStore.open(
       factory: databaseFactoryFfi,
-      databasePath: p.join(temporaryDirectory.path, 'source.db'),
+      databasePath: sourceDatabasePath,
     );
     targetStore = await SqliteCandleStore.open(
       factory: databaseFactoryFfi,
@@ -179,6 +181,42 @@ void main() {
       openTime + 900000,
     );
   });
+
+  test(
+    'blocks export when SQLite WAL sidecar makes the conservative estimate exceed budget',
+    () async {
+      final walFile = File('$sourceDatabasePath-wal');
+      const walBytes = 8 * 1024 * 1024;
+      await walFile.writeAsBytes(List<int>.filled(walBytes, 0));
+
+      var saveCalls = 0;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(backupChannel, (call) async {
+        if (call.method == 'saveBackup') {
+          saveCalls++;
+          return true;
+        }
+        throw MissingPluginException('Unexpected backup action: ${call.method}');
+      });
+
+      final service = LocalBackupService(
+        candleStore: sourceStore,
+        storageBudgetGuard: storageGuard(
+          availableBytes: 550 * 1024 * 1024,
+        ),
+      );
+
+      await expectLater(
+        service.exportBackupToUser(
+          symbol: 'BTCUSDT',
+          instrumentId: instrumentId,
+          sourceId: sourceId,
+        ),
+        throwsStateError,
+      );
+      expect(saveCalls, 0);
+    },
+  );
 
   test(
     'rejects an oversized backup before asking Android to stage it',

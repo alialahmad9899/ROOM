@@ -761,9 +761,18 @@ class SqliteCandleStore {
     final databaseFileBytes = await databaseFile.exists()
         ? await databaseFile.length()
         : pageSize * pageCount;
+    final databaseWalFileBytes =
+        await _existingFileBytes(File('${_database.path}-wal'));
+    final databaseShmFileBytes =
+        await _existingFileBytes(File('${_database.path}-shm'));
+    final databaseJournalFileBytes =
+        await _existingFileBytes(File('${_database.path}-journal'));
 
     return CandleStorageSnapshot(
       databaseFileBytes: databaseFileBytes,
+      databaseWalFileBytes: databaseWalFileBytes,
+      databaseShmFileBytes: databaseShmFileBytes,
+      databaseJournalFileBytes: databaseJournalFileBytes,
       databasePageSizeBytes: pageSize,
       databasePageCount: pageCount,
       reusablePageCount: reusablePages,
@@ -772,6 +781,11 @@ class SqliteCandleStore {
         countsByInterval,
       ),
     );
+  }
+
+  Future<int> _existingFileBytes(File file) async {
+    if (!await file.exists()) return 0;
+    return file.length();
   }
 
   int _readPragmaInt(List<Map<String, Object?>> rows) {

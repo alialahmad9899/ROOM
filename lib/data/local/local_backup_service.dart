@@ -31,8 +31,7 @@ class LocalBackupService {
       sourceId: sourceId,
     );
     final budget = await storageBudgetGuard.readBudget(forceRefresh: true);
-    final estimatedTemporaryBytes =
-        (snapshot.databaseFileBytes * 4) + 8 * 1024 * 1024;
+    final estimatedTemporaryBytes = snapshot.estimatedBackupWorkingBytes;
     if (budget.availableForArchiveBytes < estimatedTemporaryBytes) {
       throw StateError(
         'المساحة المتاحة لا تكفي لإنشاء نسخة احتياطية مؤقتة مع الحفاظ على هامش الأمان.',
