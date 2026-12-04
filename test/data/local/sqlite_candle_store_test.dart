@@ -782,6 +782,35 @@ void main() {
       );
     });
 
+    test(
+      'includes SQLite sidecars in physical storage and backup estimates',
+      () async {
+      final walFile = File('$databasePath-wal');
+      final shmFile = File('$databasePath-shm');
+      const walBytes = 4096;
+      const shmBytes = 32768;
+      await walFile.writeAsBytes(List<int>.filled(walBytes, 0));
+      await shmFile.writeAsBytes(List<int>.filled(shmBytes, 0));
+
+      final snapshot = await store.storageSnapshot(symbol: 'BTCUSDT');
+
+      expect(snapshot.databaseWalFileBytes, walBytes);
+      expect(snapshot.databaseShmFileBytes, shmBytes);
+      expect(snapshot.databaseJournalFileBytes, 0);
+      expect(
+        snapshot.physicalFileBytes,
+        snapshot.databaseFileBytes + walBytes + shmBytes,
+      );
+      final conservativeBytes =
+          snapshot.physicalFileBytes > snapshot.allocatedPageBytes
+              ? snapshot.physicalFileBytes
+              : snapshot.allocatedPageBytes;
+      expect(
+        snapshot.estimatedBackupWorkingBytes,
+        conservativeBytes * 4 + 8 * 1024 * 1024,
+      );
+    });
+
     test('does not advance the history cursor when a page is malformed',
         () async {
       const start = 1796258700000;
