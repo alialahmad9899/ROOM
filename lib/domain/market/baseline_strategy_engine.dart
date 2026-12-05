@@ -378,7 +378,7 @@ class BaselineStrategyEngine {
             : entryPrice - swingPrice;
       }
       if (support != null) {
-        final belowZone = entry - (support.lowerBound - buffer);
+        final belowZone = entryPrice - (support.lowerBound - buffer);
         if (belowZone > minimumDistance) minimumDistance = belowZone;
       }
       stop = entryPrice - minimumDistance - buffer;
