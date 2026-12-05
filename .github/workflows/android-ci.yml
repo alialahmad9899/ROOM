@@ -182,6 +182,10 @@ jobs:
           fi
           "$APKSIGNER" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/orbit-ai-apk-signature.txt"
           SIGNING_MODE="$(cat "$RUNNER_TEMP/orbit-release-signing-mode")"
+          if [[ "$SIGNING_MODE" != "stable" ]]; then
+            echo "A stable personal signing key is required before a deliverable APK can be uploaded."
+            exit 1
+          fi
           {
             echo "## Release APK signature"
             echo "- Signing mode: $SIGNING_MODE"
@@ -214,6 +218,24 @@ jobs:
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: bash tool/android/emulator_smoke_test.sh
+
+      - name: Create personal APK checksum
+        if: success()
+        shell: bash
+        run: |
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+          sha256sum "$APK" | tee "$APK.sha256"
+
+      - name: Upload signed personal Release APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ORBIT-AI-TECNO-Spark-20C-ARM64-${{ github.run_number }}
+          path: |
+            build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/flutter-apk/app-release.apk.sha256
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Upload emulator diagnostics
         if: failure()
