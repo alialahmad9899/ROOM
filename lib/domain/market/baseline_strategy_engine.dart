@@ -373,9 +373,9 @@ class BaselineStrategyEngine {
     if (direction == StrategyDirection.long) {
       var minimumDistance = atrValue * stopDistanceAtrMultiple;
       if (_isPositiveFinite(swingPrice) && swingPrice! < entryPrice) {
-        minimumDistance = minimumDistance > entryPrice - swingPrice
+        minimumDistance = minimumDistance > entryPrice - swingPrice!
             ? minimumDistance
-            : entryPrice - swingPrice;
+            : entryPrice - swingPrice!;
       }
       if (support != null) {
         final belowZone = entryPrice - (support.lowerBound - buffer);
@@ -385,9 +385,9 @@ class BaselineStrategyEngine {
     } else if (direction == StrategyDirection.short) {
       var minimumDistance = atrValue * stopDistanceAtrMultiple;
       if (_isPositiveFinite(swingPrice) && swingPrice! > entryPrice) {
-        minimumDistance = minimumDistance > swingPrice - entryPrice
+        minimumDistance = minimumDistance > swingPrice! - entryPrice
             ? minimumDistance
-            : swingPrice - entryPrice;
+            : swingPrice! - entryPrice;
       }
       if (resistance != null) {
         final aboveZone = resistance.upperBound + buffer - entryPrice;
