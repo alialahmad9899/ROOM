@@ -76,9 +76,9 @@ void main() {
   }
 
   List<Candle> zoneHistory(MarketInterval interval) {
-    const closes = [100.0, 102, 106, 102, 100, 98, 94, 94, 98, 100];
-    const highs = [102.0, 104, 110, 104, 102, 100, 96, 96, 100, 102];
-    const lows = [98.0, 100, 104, 100, 98, 96, 92, 90, 94, 98];
+    const closes = [100.0, 102.0, 106.0, 102.0, 100.0, 98.0, 94.0, 94.0, 98.0, 100.0];
+    const highs = [102.0, 104.0, 110.0, 104.0, 102.0, 100.0, 96.0, 96.0, 100.0, 102.0];
+    const lows = [98.0, 100.0, 104.0, 100.0, 98.0, 96.0, 92.0, 90.0, 94.0, 98.0];
     final step = interval.duration.inMilliseconds;
     final nowMs = DateTime.utc(2026, 12, 5).millisecondsSinceEpoch;
     final lastOpen = nowMs - step * (260 + 2);
@@ -201,7 +201,7 @@ void main() {
     );
   });
 
-  test('uses only closed candles for indicator values and count', {
+  test('uses only closed candles for indicator values and count', () {
     final values = history(
       interval: MarketInterval.fourHours,
       closes: [
