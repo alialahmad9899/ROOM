@@ -317,7 +317,7 @@ class BaselineStrategyEngine {
     }
 
     final direction = longEligible &&
-            (!shortEligible || longGap! < shortGap!)
+            (!shortEligible || longGap < shortGap)
         ? StrategyDirection.long
         : StrategyDirection.short;
     final plan = _buildPlan(
