@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -11,6 +12,8 @@ import '../../domain/market/market_interval.dart';
 import '../../domain/market/local_backup_import_report.dart';
 
 class SqliteCandleStore {
+  static const _maximumBackupRecordCharacters = 64 * 1024;
+
   SqliteCandleStore._(this._database, this._supportsConditionalUpsert);
 
   final sqflite.Database _database;
@@ -979,10 +982,7 @@ class SqliteCandleStore {
     await _database.transaction((transaction) async {
       final pendingCandles = <Candle>[];
 
-      await for (final line in backupFile
-          .openRead()
-          .transform(utf8.decoder)
-          .transform(const LineSplitter())) {
+      await for (final line in _readBackupLines(backupFile)) {
         final decoded = jsonDecode(line);
         if (decoded is! Map<String, dynamic> ||
             decoded['record'] != 'candle') {
@@ -1099,10 +1099,7 @@ class SqliteCandleStore {
     final resumeCursors = <MarketInterval, int>{};
 
     try {
-      await for (final line in backupFile
-          .openRead()
-          .transform(utf8.decoder)
-          .transform(const LineSplitter())) {
+      await for (final line in _readBackupLines(backupFile)) {
         lineNumber++;
         if (line.trim().isEmpty) {
           throw FormatException('Empty backup record at line $lineNumber.');
@@ -1290,6 +1287,53 @@ class SqliteCandleStore {
         }
       }
       rethrow;
+    }
+  }
+
+  /// Reads JSONL records without allowing one malformed line to consume
+  /// unbounded memory. Valid candle/cursor records are far smaller than this
+  /// compatibility ceiling.
+  Stream<String> _readBackupLines(File backupFile) async* {
+    var pending = StringBuffer();
+
+    void appendSegment(String segment) {
+      if (segment.length >
+          _maximumBackupRecordCharacters - pending.length) {
+        throw const FormatException(
+          'Backup record exceeds the maximum supported length.',
+        );
+      }
+      pending.write(segment);
+    }
+
+    await for (final chunk in backupFile.openRead().transform(utf8.decoder)) {
+      var segmentStart = 0;
+      for (var index = 0; index < chunk.length; index++) {
+        if (chunk.codeUnitAt(index) != 0x0A) continue;
+
+        if (segmentStart < index) {
+          appendSegment(chunk.substring(segmentStart, index));
+        }
+        var line = pending.toString();
+        if (line.endsWith('\r')) {
+          line = line.substring(0, line.length - 1);
+        }
+        yield line;
+        pending = StringBuffer();
+        segmentStart = index + 1;
+      }
+
+      if (segmentStart < chunk.length) {
+        appendSegment(chunk.substring(segmentStart));
+      }
+    }
+
+    if (pending.isNotEmpty) {
+      var finalLine = pending.toString();
+      if (finalLine.endsWith('\r')) {
+        finalLine = finalLine.substring(0, finalLine.length - 1);
+      }
+      yield finalLine;
     }
   }
 

@@ -1113,6 +1113,39 @@ void main() {
       }
     });
 
+    test(
+      'rejects a backup record that exceeds the bounded parser line length',
+      () async {
+        final oversizedBackup = File(
+          p.join(temporaryDirectory.path, 'oversized_record.orbitbackup'),
+        );
+        await oversizedBackup.writeAsString(
+          String.fromCharCodes(List<int>.filled(64 * 1024 + 1, 120)),
+        );
+
+        await expectLater(
+          store.importBackup(
+            oversizedBackup,
+            expectedSymbol: 'BTCUSDT',
+          ),
+          throwsFormatException,
+        );
+
+        expect(
+          await store.latestCandles(
+            symbol: 'BTCUSDT',
+            interval: MarketInterval.fifteenMinutes,
+            limit: 10,
+          ),
+          isEmpty,
+        );
+        expect(
+          await store.loadResumeCursors(symbol: 'BTCUSDT'),
+          isEmpty,
+        );
+      },
+    );
+
     test('rejects a backup for a different market symbol before importing',
         () async {
       const start = 1796258700000;
