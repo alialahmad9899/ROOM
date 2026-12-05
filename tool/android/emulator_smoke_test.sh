@@ -3,7 +3,7 @@ set -Eeuo pipefail
 
 PACKAGE_NAME="com.orbitai.app"
 DATABASE_NAME="orbit_ai.db"
-DEBUG_APK="build/app/outputs/flutter-apk/app-debug.apk"
+RELEASE_APK="build/app/outputs/flutter-apk/app-release.apk"
 DIAG_DIR="$RUNNER_TEMP/orbit-ai-emulator-diagnostics"
 STARTUP_TIMEOUT_SECONDS=120
 POLL_INTERVAL_SECONDS=3
@@ -32,8 +32,12 @@ echo "Connected Android devices:"
 adb devices -l
 adb wait-for-device
 
-echo "Installing debug APK..."
-adb install -r "$DEBUG_APK"
+if [[ ! -s "$RELEASE_APK" ]]; then
+  echo "Personal ARM64 release APK was not found or is empty."
+  exit 1
+fi
+echo "Installing personal ARM64 release APK..."
+adb install -r "$RELEASE_APK"
 
 echo "Clearing old log entries and launching ORBIT AI..."
 adb logcat -c
