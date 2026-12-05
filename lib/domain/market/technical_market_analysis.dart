@@ -108,4 +108,24 @@ class MultiTimeframeMarketAnalysis {
         for (final interval in MarketInterval.values)
           if (intervals[interval]?.isReady ?? false) interval,
       ];
+
+  String get trendAlignmentLabel {
+    if (readyCount < 2) return 'بيانات غير كافية لمقارنة الأطر الزمنية';
+    final ready = intervals.values.where((value) => value.isReady);
+    final bullish = ready
+        .where((value) => value.regime == MarketRegime.bullishTrend)
+        .length;
+    final bearish = ready
+        .where((value) => value.regime == MarketRegime.bearishTrend)
+        .length;
+    final ranging = ready
+        .where((value) => value.regime == MarketRegime.range)
+        .length;
+
+    if (bullish == readyCount) return 'توافق اتجاه صاعد عبر الأطر الجاهزة';
+    if (bearish == readyCount) return 'توافق اتجاه هابط عبر الأطر الجاهزة';
+    if (ranging == readyCount) return 'تماسك متزامن عبر الأطر الجاهزة';
+    if (bullish > 0 && bearish > 0) return 'تعارض اتجاهات بين الأطر الزمنية';
+    return 'لا يوجد اتجاه موحد بين الأطر الجاهزة';
+  }
 }

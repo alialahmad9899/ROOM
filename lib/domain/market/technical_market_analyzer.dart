@@ -171,10 +171,13 @@ class TechnicalMarketAnalyzer {
       candles: candles,
       pivots: pivots,
     );
-    final volumeStart = candles.length > 20 ? candles.length - 20 : 0;
+    // Compare the current closed candle with the preceding 20 candles;
+    // including the current candle would dilute a volume-spike confirmation.
+    final previousVolumeEnd = candles.length - 1;
+    final volumeStart = previousVolumeEnd > 20 ? previousVolumeEnd - 20 : 0;
     final volumeAverage = _average(
       candles
-          .skip(volumeStart)
+          .getRange(volumeStart, previousVolumeEnd)
           .map((candle) => candle.volume)
           .toList(growable: false),
     );

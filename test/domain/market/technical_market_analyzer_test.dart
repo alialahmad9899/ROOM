@@ -278,5 +278,6 @@ void main() {
     expect(result.intervals.keys, containsAll(MarketInterval.values));
     expect(result.readyCount, MarketInterval.values.length);
     expect(result.allIntervalsReady, isTrue);
+    expect(result.trendAlignmentLabel, 'توافق اتجاه صاعد عبر الأطر الجاهزة');
   });
 }

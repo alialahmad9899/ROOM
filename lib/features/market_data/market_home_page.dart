@@ -1025,9 +1025,10 @@ class _MarketHomePageState extends State<MarketHomePage> {
               ],
             ),
             const SizedBox(height: 8),
-            const Text(
-              'النتائج تصف حالة السوق فقط؛ لا تمثل احتمال ربح ولا توصية دخول.',
-              style: TextStyle(
+            Text(
+              analysis?.trendAlignmentLabel ??
+                  'النتائج تصف حالة السوق فقط؛ لا تمثل احتمال ربح ولا توصية دخول.',
+              style: const TextStyle(
                 color: Color(0xFF82909E),
                 fontSize: 10,
                 height: 1.5,
@@ -1158,6 +1159,12 @@ class _MarketHomePageState extends State<MarketHomePage> {
             _formatPrice(snapshot.ema200!),
             'السيولة',
             _liquiditySweepLabel(snapshot.liquiditySweep),
+          ),
+          _analysisMetric(
+            'MACD H',
+            snapshot.macdHistogram!.toStringAsFixed(2),
+            'الحجم',
+            snapshot.volumeAboveAverage ? 'فوق متوسط 20' : 'ليس أعلى من المتوسط',
           ),
           if (snapshot.lastSwingHigh != null ||
               snapshot.lastSwingLow != null) ...[
