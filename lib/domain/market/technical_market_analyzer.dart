@@ -417,13 +417,15 @@ class TechnicalMarketAnalyzer {
         continue;
       }
       final previousClose = candles[index - 1].close;
-      trueRanges[index] = math.max(
-        current.high - current.low,
-        math.max(
-          (current.high - previousClose).abs(),
-          (current.low - previousClose).abs(),
-        ),
-      );
+      trueRanges[index] = math
+          .max(
+            current.high - current.low,
+            math.max(
+              (current.high - previousClose).abs(),
+              (current.low - previousClose).abs(),
+            ),
+          )
+          .toDouble();
     }
 
     var atr = _average(trueRanges.skip(1).take(period).toList(growable: false));

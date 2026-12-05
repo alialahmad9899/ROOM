@@ -132,6 +132,20 @@ void main() {
     expect(result.ema50, lessThan(result.ema200!));
   });
 
+  test('classifies compressed averages and flat slope as a range', () {
+    final values = history(
+      interval: MarketInterval.fifteenMinutes,
+      closes: [
+        for (var index = 0; index < 250; index++)
+          40000 + (index.isEven ? 1.0 : -1.0),
+      ],
+    );
+    final result = analyze(MarketInterval.fifteenMinutes, values);
+
+    expect(result.isReady, isTrue);
+    expect(result.regime, MarketRegime.range);
+  });
+
   test('uses only closed candles for indicator values and count', () {
     final values = history(
       interval: MarketInterval.fourHours,
