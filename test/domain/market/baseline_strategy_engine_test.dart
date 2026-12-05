@@ -5,7 +5,7 @@ import 'package:orbit_ai/domain/market/strategy_assessment.dart';
 import 'package:orbit_ai/domain/market/technical_market_analysis.dart';
 
 void main() {
-  const engine = BaselineStrategyEngine();
+  final engine = BaselineStrategyEngine();
   const executionInterval = MarketInterval.oneHour;
 
   IntervalTechnicalAnalysis snapshot({
@@ -18,11 +18,12 @@ void main() {
     double rsi = 60,
     double? swingHigh = 104,
     double? swingLow = 96,
+    MarketInterval interval = executionInterval,
     MarketPriceZone? support,
     MarketPriceZone? resistance,
   }) {
     return IntervalTechnicalAnalysis(
-      interval: executionInterval,
+      interval: interval,
       state: MarketAnalysisState.ready,
       reason: 'ready',
       closedCandleCount: 260,
@@ -56,13 +57,14 @@ void main() {
     IntervalTechnicalAnalysis? fourHours,
     IntervalTechnicalAnalysis? daily,
   }) {
-    final higherBullish = snapshot();
+    final higherBullish = snapshot(interval: MarketInterval.fourHours);
+    final higherDaily = snapshot(interval: MarketInterval.oneDay);
     return MultiTimeframeMarketAnalysis(
       intervals: {
         MarketInterval.fifteenMinutes: execution,
         MarketInterval.oneHour: execution,
         MarketInterval.fourHours: fourHours ?? higherBullish,
-        MarketInterval.oneDay: daily ?? higherBullish,
+        MarketInterval.oneDay: daily ?? higherDaily,
       },
     );
   }
@@ -148,12 +150,13 @@ void main() {
       rsi: 30,
       support: support,
     );
-    final higherRange = snapshot(regime: MarketRegime.range);
+    final higherRange = snapshot(regime: MarketRegime.range, interval: MarketInterval.fourHours);
+    final higherDailyRange = snapshot(regime: MarketRegime.range, interval: MarketInterval.oneDay);
     final result = engine.assessMeanReversion(
       market: market(
         execution: ranging,
         fourHours: higherRange,
-        daily: higherRange,
+        daily: higherDailyRange,
       ),
       executionInterval: executionInterval,
     );
@@ -184,7 +187,7 @@ void main() {
       market: market(
         execution: ranging,
         fourHours: higherRange,
-        daily: higherRange,
+        daily: higherDailyRange,
       ),
       executionInterval: executionInterval,
     );
@@ -235,8 +238,8 @@ void main() {
             confirmedTouches: 3,
           ),
         ),
-        fourHours: snapshot(regime: MarketRegime.range),
-        daily: snapshot(regime: MarketRegime.range),
+        fourHours: snapshot(regime: MarketRegime.range, interval: MarketInterval.fourHours),
+        daily: snapshot(regime: MarketRegime.range, interval: MarketInterval.oneDay),
       ),
       executionInterval: executionInterval,
     );
@@ -279,7 +282,7 @@ void main() {
   });
 
   test('blocks candidates whose stop exceeds the configured ATR risk limit', () {
-    const strictEngine = BaselineStrategyEngine(
+    final strictEngine = BaselineStrategyEngine(
       policy: BaselineStrategyPolicy(maximumStopDistanceAtr: 1),
     );
     final result = strictEngine.assessTrendFollowing(
