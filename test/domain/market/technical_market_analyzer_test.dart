@@ -75,6 +75,40 @@ void main() {
     return values;
   }
 
+  List<Candle> zoneHistory(MarketInterval interval) {
+    const closes = [100.0, 102, 106, 102, 100, 98, 94, 94, 98, 100];
+    const highs = [102.0, 104, 110, 104, 102, 100, 96, 96, 100, 102];
+    const lows = [98.0, 100, 104, 100, 98, 96, 92, 90, 94, 98];
+    final step = interval.duration.inMilliseconds;
+    final nowMs = DateTime.utc(2026, 12, 5).millisecondsSinceEpoch;
+    final lastOpen = nowMs - step * (260 + 2);
+    return List.generate(260, (index) {
+      final phase = index % closes.length;
+      final previousClose = index == 0 ? closes[phase] : closes[(index - 1) % closes.length];
+      final close = closes[phase];
+      final open = previousClose;
+      final openTime = lastOpen + index * step;
+      return Candle(
+        symbol: 'BTCUSDT',
+        instrumentId: instrumentId,
+        interval: interval,
+        openTimeMs: openTime,
+        closeTimeMs: openTime + step - 1,
+        open: open,
+        high: [highs[phase], open, close].reduce((a, b) => a > b ? a : b),
+        low: [lows[phase], open, close].reduce((a, b) => a < b ? a : b),
+        close: close,
+        volume: 100 + (index % 7) * 5,
+        isClosed: true,
+        eventTimeMs: openTime + step - 1,
+        receivedAtMs: openTime + step,
+        processedAtMs: openTime + step + 1,
+        sourceClockOffsetMs: 0,
+        sourceId: sourceId,
+      );
+    });
+  }
+
   DateTime evaluationTime(List<Candle> candles) =>
       DateTime.fromMillisecondsSinceEpoch(
         candles.where((item) => item.isClosed).last.closeTimeMs + 1000,
@@ -146,7 +180,28 @@ void main() {
     expect(result.regime, MarketRegime.range);
   });
 
-  test('uses only closed candles for indicator values and count', () {
+  test('detects nearest support and resistance from repeated confirmed pivots', () {
+    final candles = zoneHistory(MarketInterval.fifteenMinutes);
+    final result = analyze(MarketInterval.fifteenMinutes, candles);
+
+    expect(result.isReady, isTrue);
+    expect(result.nearestSupport, isNotNull);
+    expect(result.nearestResistance, isNotNull);
+    expect(result.nearestSupport!.level, closeTo(90, 0.001));
+    expect(result.nearestResistance!.level, closeTo(110, 0.001));
+    expect(result.nearestSupport!.confirmedTouches, greaterThan(1));
+    expect(result.nearestResistance!.confirmedTouches, greaterThan(1));
+    expect(
+      result.nearestSupport!.lowerBound,
+      lessThanOrEqualTo(result.nearestSupport!.level),
+    );
+    expect(
+      result.nearestResistance!.upperBound,
+      greaterThanOrEqualTo(result.nearestResistance!.level),
+    );
+  });
+
+  test('uses only closed candles for indicator values and count', {
     final values = history(
       interval: MarketInterval.fourHours,
       closes: [

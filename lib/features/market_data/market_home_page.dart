@@ -1166,6 +1166,22 @@ class _MarketHomePageState extends State<MarketHomePage> {
             'الحجم',
             snapshot.volumeAboveAverage ? 'فوق متوسط 20' : 'ليس أعلى من المتوسط',
           ),
+          if (snapshot.nearestSupport != null ||
+              snapshot.nearestResistance != null) ...[
+            const SizedBox(height: 4),
+            _analysisMetric(
+              'دعم قريب',
+              snapshot.nearestSupport == null
+                  ? '—'
+                  : '${_formatPrice(snapshot.nearestSupport!.level)} '
+                      '(${snapshot.nearestSupport!.confirmedTouches} لمسات)',
+              'مقاومة قريبة',
+              snapshot.nearestResistance == null
+                  ? '—'
+                  : '${_formatPrice(snapshot.nearestResistance!.level)} '
+                      '(${snapshot.nearestResistance!.confirmedTouches} لمسات)',
+            ),
+          ],
           if (snapshot.lastSwingHigh != null ||
               snapshot.lastSwingLow != null) ...[
             const SizedBox(height: 5),

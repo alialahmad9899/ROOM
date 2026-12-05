@@ -17,6 +17,7 @@ class TechnicalMarketAnalyzer {
     this.minimumIndicatorCandles = 220,
     this.pivotStrength = 2,
     this.volatilityBaselineBars = 50,
+    this.maximumZonePivots = 80,
   }) {
     if (minimumIndicatorCandles < 220) {
       throw ArgumentError.value(
@@ -31,6 +32,9 @@ class TechnicalMarketAnalyzer {
     if (volatilityBaselineBars < 20) {
       throw ArgumentError.value(volatilityBaselineBars, 'volatilityBaselineBars');
     }
+    if (maximumZonePivots < 10) {
+      throw ArgumentError.value(maximumZonePivots, 'maximumZonePivots');
+    }
   }
 
   final MarketDataReadinessPolicy readinessPolicy;
@@ -38,6 +42,7 @@ class TechnicalMarketAnalyzer {
   final int minimumIndicatorCandles;
   final int pivotStrength;
   final int volatilityBaselineBars;
+  final int maximumZonePivots;
 
   /// Conservative startup thresholds. They are data-readiness gates, not
   /// strategy entry thresholds or claims about expected profitability.
@@ -187,6 +192,21 @@ class TechnicalMarketAnalyzer {
       pivots: pivots,
       volumeConfirmed: volumeAboveAverage,
     );
+    // Only confirmed pivot lows below price and highs above price can form
+    // support/resistance. The ATR-scaled tolerance keeps zones instrument-aware.
+    final zoneTolerance = atr14 * 0.35;
+    final nearestSupport = _nearestPriceZone(
+      pivots: pivots.lows,
+      currentPrice: latestClose,
+      tolerance: zoneTolerance,
+      isSupport: true,
+    );
+    final nearestResistance = _nearestPriceZone(
+      pivots: pivots.highs,
+      currentPrice: latestClose,
+      tolerance: zoneTolerance,
+      isSupport: false,
+    );
 
     return IntervalTechnicalAnalysis(
       interval: interval,
@@ -210,6 +230,8 @@ class TechnicalMarketAnalyzer {
       liquiditySweep: liquiditySweep,
       lastSwingHigh: pivots.highs.isEmpty ? null : pivots.highs.last.price,
       lastSwingLow: pivots.lows.isEmpty ? null : pivots.lows.last.price,
+      nearestSupport: nearestSupport,
+      nearestResistance: nearestResistance,
       volumeAboveAverage: volumeAboveAverage,
     );
   }
@@ -355,6 +377,80 @@ class TechnicalMarketAnalyzer {
     if (sweptHigh && !sweptLow) return LiquiditySweep.buySide;
     if (sweptLow && !sweptHigh) return LiquiditySweep.sellSide;
     return LiquiditySweep.none;
+  }
+
+  MarketPriceZone? _nearestPriceZone({
+    required List<_Pivot> pivots,
+    required double currentPrice,
+    required double tolerance,
+    required bool isSupport,
+  }) {
+    if (tolerance <= 0 || pivots.isEmpty) return null;
+
+    var candidates = pivots
+        .where(
+          (pivot) => isSupport
+              ? pivot.price < currentPrice
+              : pivot.price > currentPrice,
+        )
+        .toList(growable: true);
+    if (candidates.isEmpty) return null;
+
+    // Keep zone construction bounded on long-running local histories.
+    if (candidates.length > maximumZonePivots) {
+      candidates = candidates.sublist(candidates.length - maximumZonePivots);
+    }
+    candidates.sort((left, right) => left.price.compareTo(right.price));
+
+    final zones = <MarketPriceZone>[];
+    var cluster = <_Pivot>[];
+
+    void flushCluster() {
+      if (cluster.isEmpty) return;
+      final prices = cluster.map((pivot) => pivot.price).toList()..sort();
+      final level = prices.reduce((left, right) => left + right) / prices.length;
+      zones.add(
+        MarketPriceZone(
+          lowerBound: prices.first,
+          upperBound: prices.last,
+          level: level,
+          confirmedTouches: prices.length,
+        ),
+      );
+      cluster = <_Pivot>[];
+    }
+
+    for (final pivot in candidates) {
+      if (cluster.isEmpty) {
+        cluster.add(pivot);
+        continue;
+      }
+      final clusterCenter = cluster
+              .map((item) => item.price)
+              .reduce((left, right) => left + right) /
+          cluster.length;
+      if ((pivot.price - clusterCenter).abs() <= tolerance) {
+        cluster.add(pivot);
+      } else {
+        flushCluster();
+        cluster.add(pivot);
+      }
+    }
+    flushCluster();
+
+    MarketPriceZone? nearest;
+    for (final zone in zones) {
+      if (isSupport) {
+        if (zone.level < currentPrice &&
+            (nearest == null || zone.level > nearest.level)) {
+          nearest = zone;
+        }
+      } else if (zone.level > currentPrice &&
+          (nearest == null || zone.level < nearest.level)) {
+        nearest = zone;
+      }
+    }
+    return nearest;
   }
 
   List<double?> _emaSeries(List<double> values, int period) {

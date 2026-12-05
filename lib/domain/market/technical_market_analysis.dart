@@ -25,6 +25,22 @@ enum MarketStructureEvent {
 
 enum LiquiditySweep { buySide, sellSide, none }
 
+/// A price area built from repeated, already-confirmed swing pivots.
+/// It is descriptive market context, not an automatic entry or exit level.
+class MarketPriceZone {
+  const MarketPriceZone({
+    required this.lowerBound,
+    required this.upperBound,
+    required this.level,
+    required this.confirmedTouches,
+  });
+
+  final double lowerBound;
+  final double upperBound;
+  final double level;
+  final int confirmedTouches;
+}
+
 class IntervalTechnicalAnalysis {
   const IntervalTechnicalAnalysis({
     required this.interval,
@@ -48,6 +64,8 @@ class IntervalTechnicalAnalysis {
     this.liquiditySweep = LiquiditySweep.none,
     this.lastSwingHigh,
     this.lastSwingLow,
+    this.nearestSupport,
+    this.nearestResistance,
     this.volumeAboveAverage = false,
   });
 
@@ -72,6 +90,8 @@ class IntervalTechnicalAnalysis {
   final LiquiditySweep liquiditySweep;
   final double? lastSwingHigh;
   final double? lastSwingLow;
+  final MarketPriceZone? nearestSupport;
+  final MarketPriceZone? nearestResistance;
   final bool volumeAboveAverage;
 
   bool get isReady => state == MarketAnalysisState.ready;
