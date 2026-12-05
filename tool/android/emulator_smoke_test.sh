@@ -3,6 +3,7 @@ set -Eeuo pipefail
 
 PACKAGE_NAME="com.orbitai.app"
 DATABASE_NAME="orbit_ai.db"
+DEBUG_APK="build/app/outputs/flutter-apk/app-debug.apk"
 SMOKE_APK="$RUNNER_TEMP/orbit-ai-release/app-release-x64-smoke.apk"
 DIAG_DIR="$RUNNER_TEMP/orbit-ai-emulator-diagnostics"
 STARTUP_TIMEOUT_SECONDS=120
@@ -32,14 +33,15 @@ echo "Connected Android devices:"
 adb devices -l
 adb wait-for-device
 
-if [[ ! -s "$SMOKE_APK" ]]; then
-  echo "Signed x86_64 Release smoke APK was not found or is empty."
+if [[ ! -s "$DEBUG_APK" || ! -s "$SMOKE_APK" ]]; then
+  echo "Debug APK or signed x86_64 Release smoke APK was not found or is empty."
   exit 1
 fi
-echo "Installing signed x86_64 Release APK for emulator smoke test..."
-adb install -r "$SMOKE_APK"
 
-echo "Clearing old log entries and launching ORBIT AI..."
+echo "Stage 1/2: installing Debug APK for direct SQLite integrity inspection..."
+adb install -r "$DEBUG_APK"
+
+echo "Clearing old log entries and launching ORBIT AI Debug..."
 adb logcat -c
 adb shell monkey -p "$PACKAGE_NAME" 1
 
@@ -175,4 +177,55 @@ if grep -q "FATAL EXCEPTION" <<<"$app_crash"; then
   exit 1
 fi
 
-echo "ORBIT AI Android emulator smoke test passed."
+echo "Stage 2/2: replacing Debug with the signed x86_64 Release APK..."
+adb shell am force-stop "$PACKAGE_NAME"
+adb uninstall "$PACKAGE_NAME"
+adb install -r "$SMOKE_APK"
+adb logcat -c
+adb shell monkey -p "$PACKAGE_NAME" 1
+
+release_elapsed=0
+release_pid=""
+release_ready=""
+while (( release_elapsed < STARTUP_TIMEOUT_SECONDS )); do
+  release_error="$(adb logcat -d -v time | grep -F 'ORBIT_AI_STARTUP_FAILURE:' || true)"
+  if [[ -n "$release_error" ]]; then
+    echo "ORBIT AI Release reported a startup failure:"
+    printf '%s\\n' "$release_error"
+    adb logcat -d -v time | grep -F -A 12 'ORBIT_AI_STARTUP_FAILURE:' || true
+    exit 1
+  fi
+
+  release_ready="$(adb logcat -d -v time | grep -F 'ORBIT_AI_STARTUP_READY: sqlite_version=4' || true)"
+  release_pid="$(adb shell pidof "$PACKAGE_NAME" | tr -d '\\r' | xargs || true)"
+  if [[ -n "$release_ready" && -n "$release_pid" ]]; then
+    break
+  fi
+
+  sleep "$POLL_INTERVAL_SECONDS"
+  release_elapsed=$((release_elapsed + POLL_INTERVAL_SECONDS))
+  echo "Release startup still in progress (${release_elapsed}s elapsed)..."
+done
+
+if [[ -z "$release_pid" || -z "$release_ready" ]]; then
+  echo "Signed Release APK did not reach the SQLite v4 startup-ready marker."
+  adb logcat -d -v time | grep -E -i 'flutter|sqflite|sqlite|orbit_ai|exception|fatal' | tail -n 160 || true
+  exit 1
+fi
+
+sleep 8
+release_pid_after="$(adb shell pidof "$PACKAGE_NAME" | tr -d '\\r' | xargs || true)"
+if [[ -z "$release_pid_after" ]]; then
+  echo "ORBIT AI Release process exited shortly after startup."
+  exit 1
+fi
+
+runtime_log="$(adb logcat -d -v time)"
+release_crash="$(grep -B 8 -A 20 -F "Process: $PACKAGE_NAME" <<<"$runtime_log" || true)"
+if grep -q "FATAL EXCEPTION" <<<"$release_crash"; then
+  echo "A fatal Android exception was recorded for ORBIT AI Release:"
+  printf '%s\\n' "$release_crash"
+  exit 1
+fi
+
+echo "ORBIT AI Debug SQLite integrity check and signed Release x86_64 startup both passed."

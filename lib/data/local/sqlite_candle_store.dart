@@ -19,6 +19,19 @@ class SqliteCandleStore {
   final sqflite.Database _database;
   final bool _supportsConditionalUpsert;
 
+  /// SQLite schema version configured by the database migrations.
+  Future<int> get schemaVersion async {
+    final rows = await _database.rawQuery('PRAGMA user_version');
+    if (rows.isEmpty || rows.single.isEmpty) {
+      throw const FormatException('SQLite did not return its schema version.');
+    }
+    final value = rows.single.values.single;
+    if (value is! num) {
+      throw const FormatException('SQLite returned an invalid schema version.');
+    }
+    return value.toInt();
+  }
+
   /// Opens the app database.
   ///
   /// [factory] and [databasePath] are injectable so the exact SQLite schema

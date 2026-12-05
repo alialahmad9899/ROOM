@@ -22,6 +22,12 @@ Future<void> main() async {
       instrumentId: instrument.id,
       sourceId: sourceDescriptor.id,
     );
+    final schemaVersion = await candleStore.schemaVersion;
+    if (schemaVersion != 4) {
+      throw StateError(
+        'Unsupported local database schema version: $schemaVersion.',
+      );
+    }
     final marketDataSource = BinanceMarketDataSource(
       instrument: instrument,
       descriptor: sourceDescriptor,
@@ -30,7 +36,7 @@ Future<void> main() async {
       canGrowArchive: storageBudgetGuard.canGrowArchive,
     );
     debugPrint(
-      'ORBIT_AI_STARTUP_READY: database opened and resume state loaded',
+      'ORBIT_AI_STARTUP_READY: sqlite_version=$schemaVersion; resume state loaded',
     );
     runApp(
       OrbitApp(
