@@ -166,15 +166,20 @@ jobs:
         run: flutter build apk --debug
 
       - name: Build personal release APK for TECNO Spark 20C (ARM64 only)
+        shell: bash
         run: |
+          set -Eeuo pipefail
           flutter build apk --release --target-platform android-arm64 \
             --build-name "0.1.${GITHUB_RUN_NUMBER}" \
             --build-number "${GITHUB_RUN_NUMBER}"
+          mkdir -p "$RUNNER_TEMP/orbit-ai-release"
+          cp build/app/outputs/flutter-apk/app-release.apk \
+            "$RUNNER_TEMP/orbit-ai-release/app-release-arm64.apk"
 
       - name: Verify personal release APK signature
         shell: bash
         run: |
-          APK="build/app/outputs/flutter-apk/app-release.apk"
+          APK="$RUNNER_TEMP/orbit-ai-release/app-release-arm64.apk"
           APKSIGNER="$(find "${ANDROID_HOME}/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           if [[ -z "$APKSIGNER" || ! -x "$APKSIGNER" ]]; then
             echo "Android apksigner was not found."
@@ -203,6 +208,31 @@ jobs:
               exit 1
             fi
           fi
+      - name: Build Release x86_64 APK for emulator smoke test
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          flutter build apk --release --target-platform android-x64 \
+            --build-name "0.1.${GITHUB_RUN_NUMBER}" \
+            --build-number "${GITHUB_RUN_NUMBER}"
+          cp build/app/outputs/flutter-apk/app-release.apk \
+            "$RUNNER_TEMP/orbit-ai-release/app-release-x64-smoke.apk"
+
+      - name: Verify emulator Release APK and signing identity
+        shell: bash
+        run: |
+          APKSIGNER="$(find "${ANDROID_HOME}/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          ARM64_APK="$RUNNER_TEMP/orbit-ai-release/app-release-arm64.apk"
+          X64_APK="$RUNNER_TEMP/orbit-ai-release/app-release-x64-smoke.apk"
+          "$APKSIGNER" verify --verbose --print-certs "$X64_APK" \
+            | tee "$RUNNER_TEMP/orbit-ai-x64-signature.txt"
+          ARM64_CERT="$(awk '/certificate SHA-256 digest:/ {print $NF; exit}' "$RUNNER_TEMP/orbit-ai-apk-signature.txt" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          X64_CERT="$(awk '/certificate SHA-256 digest:/ {print $NF; exit}' "$RUNNER_TEMP/orbit-ai-x64-signature.txt" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          if [[ -z "$ARM64_CERT" || "$ARM64_CERT" != "$X64_CERT" ]]; then
+            echo "The x86_64 smoke APK does not use the same release certificate as the ARM64 APK."
+            exit 1
+          fi
+
       - name: Install and launch on Android Emulator
         timeout-minutes: 25
         env:
@@ -223,7 +253,7 @@ jobs:
         if: success()
         shell: bash
         run: |
-          APK="build/app/outputs/flutter-apk/app-release.apk"
+          APK="$RUNNER_TEMP/orbit-ai-release/app-release-arm64.apk"
           sha256sum "$APK" | tee "$APK.sha256"
 
       - name: Upload signed personal Release APK
@@ -232,8 +262,8 @@ jobs:
         with:
           name: ORBIT-AI-TECNO-Spark-20C-ARM64-${{ github.run_number }}
           path: |
-            build/app/outputs/flutter-apk/app-release.apk
-            build/app/outputs/flutter-apk/app-release.apk.sha256
+            ${{ runner.temp }}/orbit-ai-release/app-release-arm64.apk
+            ${{ runner.temp }}/orbit-ai-release/app-release-arm64.apk.sha256
           if-no-files-found: error
           retention-days: 7
 
