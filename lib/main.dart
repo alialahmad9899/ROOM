@@ -29,6 +29,9 @@ Future<void> main() async {
       persistHistoricalPage: candleStore.upsertHistoricalPage,
       canGrowArchive: storageBudgetGuard.canGrowArchive,
     );
+    debugPrint(
+      'ORBIT_AI_STARTUP_READY: database opened and resume state loaded',
+    );
     runApp(
       OrbitApp(
         candleStore: candleStore,
