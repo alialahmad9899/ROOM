@@ -84,12 +84,8 @@ class BaselineStrategyPolicy {
 /// assign Medium/Strong labels or publish BUY/SELL until point-in-time
 /// backtesting, execution costs, risk validation and calibration are passed.
 class BaselineStrategyEngine {
-  BaselineStrategyEngine({
-    this.policy = _defaultPolicy,
-  });
-
-  static final BaselineStrategyPolicy _defaultPolicy =
-      BaselineStrategyPolicy();
+  BaselineStrategyEngine({BaselineStrategyPolicy? policy})
+      : policy = policy ?? BaselineStrategyPolicy();
 
   final BaselineStrategyPolicy policy;
 
@@ -370,38 +366,40 @@ class BaselineStrategyEngine {
     final atr = execution.atr14;
     if (!_isPositiveFinite(entry) || !_isPositiveFinite(atr)) return null;
 
-    final buffer = atr! * policy.stopBufferAtrMultiple;
+    final entryPrice = entry!;
+    final atrValue = atr!;
+    final buffer = atrValue * policy.stopBufferAtrMultiple;
     late final double stop;
     if (direction == StrategyDirection.long) {
-      var minimumDistance = atr * stopDistanceAtrMultiple;
-      if (_isPositiveFinite(swingPrice) && swingPrice! < entry!) {
-        minimumDistance = minimumDistance > entry - swingPrice
+      var minimumDistance = atrValue * stopDistanceAtrMultiple;
+      if (_isPositiveFinite(swingPrice) && swingPrice! < entryPrice) {
+        minimumDistance = minimumDistance > entryPrice - swingPrice
             ? minimumDistance
-            : entry - swingPrice;
+            : entryPrice - swingPrice;
       }
       if (support != null) {
         final belowZone = entry - (support.lowerBound - buffer);
         if (belowZone > minimumDistance) minimumDistance = belowZone;
       }
-      stop = entry! - minimumDistance - buffer;
+      stop = entryPrice - minimumDistance - buffer;
     } else if (direction == StrategyDirection.short) {
-      var minimumDistance = atr * stopDistanceAtrMultiple;
-      if (_isPositiveFinite(swingPrice) && swingPrice! > entry!) {
-        minimumDistance = minimumDistance > swingPrice - entry
+      var minimumDistance = atrValue * stopDistanceAtrMultiple;
+      if (_isPositiveFinite(swingPrice) && swingPrice! > entryPrice) {
+        minimumDistance = minimumDistance > swingPrice - entryPrice
             ? minimumDistance
-            : swingPrice - entry;
+            : swingPrice - entryPrice;
       }
       if (resistance != null) {
-        final aboveZone = resistance.upperBound + buffer - entry!;
+        final aboveZone = resistance.upperBound + buffer - entryPrice;
         if (aboveZone > minimumDistance) minimumDistance = aboveZone;
       }
-      stop = entry! + minimumDistance + buffer;
+      stop = entryPrice + minimumDistance + buffer;
     } else {
       return null;
     }
 
-    final riskDistance = (entry! - stop).abs();
-    final riskDistanceAtr = riskDistance / atr;
+    final riskDistance = (entryPrice - stop).abs();
+    final riskDistanceAtr = riskDistance / atrValue;
     if (!_isPositiveFinite(stop) ||
         !_isPositiveFinite(riskDistance) ||
         !riskDistanceAtr.isFinite ||
@@ -414,15 +412,15 @@ class BaselineStrategyEngine {
           (multipleR) => StrategyPriceTarget(
             multipleR: multipleR,
             price: direction == StrategyDirection.long
-                ? entry + riskDistance * multipleR
-                : entry - riskDistance * multipleR,
+                ? entryPrice + riskDistance * multipleR
+                : entryPrice - riskDistance * multipleR,
           ),
         )
         .toList(growable: false);
     if (targets.any((target) => !_isPositiveFinite(target.price))) return null;
 
     return StrategyPricePlan(
-      referenceEntryPrice: entry,
+      referenceEntryPrice: entryPrice,
       stopLoss: stop,
       riskDistance: riskDistance,
       riskDistanceAtr: riskDistanceAtr,
