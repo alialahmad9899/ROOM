@@ -13,6 +13,8 @@ import '../../domain/market/market_data_source.dart';
 import '../../domain/market/market_catalog.dart';
 import '../../domain/market/market_feed_event.dart';
 import '../../domain/market/market_interval.dart';
+import '../../domain/market/technical_market_analysis.dart';
+import '../../domain/market/technical_market_analyzer.dart';
 
 class MarketHomePage extends StatefulWidget {
   const MarketHomePage({
@@ -38,6 +40,9 @@ class _MarketHomePageState extends State<MarketHomePage> {
   StreamSubscription<MarketFeedEvent>? _subscription;
 
   final Map<MarketInterval, Candle> _candles = {};
+  final Map<MarketInterval, List<Candle>> _analysisHistory = {};
+  late final TechnicalMarketAnalyzer _technicalAnalyzer;
+  MultiTimeframeMarketAnalysis? _marketAnalysis;
   MarketConnectionStatus _connectionStatus =
       MarketConnectionStatus.disconnected;
   CandleIntegrityReport? _qualityReport;
@@ -54,6 +59,9 @@ class _MarketHomePageState extends State<MarketHomePage> {
   void initState() {
     super.initState();
     _source = widget.marketDataSource;
+    _technicalAnalyzer = TechnicalMarketAnalyzer(
+      readinessPolicy: TechnicalMarketAnalyzer.conservativeReadinessPolicy(),
+    );
     _backupService = LocalBackupService(
       candleStore: widget.candleStore,
       storageBudgetGuard: widget.storageBudgetGuard,
@@ -72,8 +80,11 @@ class _MarketHomePageState extends State<MarketHomePage> {
           instrumentId: _instrument.id,
           sourceId: _source.descriptor.id,
           interval: interval,
+          limit: 300,
         );
         if (stored.isNotEmpty && mounted) {
+          final ascending = stored.reversed.toList(growable: true);
+          _analysisHistory[interval] = ascending;
           setState(() {
             final existing = _candles[interval];
             final cached = stored.first;
@@ -91,6 +102,45 @@ class _MarketHomePageState extends State<MarketHomePage> {
         }
       }
     }
+    _recalculateMarketAnalysis();
+  }
+
+  void _upsertAnalysisHistory(Candle candle) {
+    final history = _analysisHistory.putIfAbsent(
+      candle.interval,
+      () => <Candle>[],
+    );
+    final index = history.indexWhere(
+      (stored) => stored.openTimeMs == candle.openTimeMs,
+    );
+    if (index >= 0) {
+      if (candle.eventTimeMs >= history[index].eventTimeMs) {
+        history[index] = candle;
+      }
+    } else {
+      history.add(candle);
+    }
+    history.sort((left, right) => left.openTimeMs.compareTo(right.openTimeMs));
+    if (history.length > 300) {
+      history.removeRange(0, history.length - 300);
+    }
+  }
+
+  void _recalculateMarketAnalysis() {
+    final offsetMs = _source.serverClockOffsetMs ?? 0;
+    final nowUtc = DateTime.now().toUtc().add(
+      Duration(milliseconds: offsetMs),
+    );
+    final result = _technicalAnalyzer.analyze(
+      instrumentId: _instrument.id,
+      sourceId: _source.descriptor.id,
+      candlesByInterval: _analysisHistory,
+      nowUtc: nowUtc,
+      clockSynchronized: _source.isServerClockSynchronized,
+    );
+    if (mounted) {
+      setState(() => _marketAnalysis = result);
+    }
   }
 
   void _handleFeedEvent(MarketFeedEvent event) {
@@ -101,6 +151,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
         _connectionStatus = event.status;
         _connectionDetail = event.detail;
       });
+      _recalculateMarketAnalysis();
       return;
     }
 
@@ -117,12 +168,16 @@ class _MarketHomePageState extends State<MarketHomePage> {
             candle.openTimeMs > previous.openTimeMs ||
             (candle.openTimeMs == previous.openTimeMs &&
                 candle.eventTimeMs >= previous.eventTimeMs);
+        _upsertAnalysisHistory(candle);
         if (isNewer) {
           _candles[candle.interval] = candle;
           changed = true;
         }
       }
       if (changed) setState(() {});
+      if (event.candles.any((candle) => candle.isClosed)) {
+        _recalculateMarketAnalysis();
+      }
       // REST history pages are persisted with their resume cursor before the
       // source emits this event. WebSocket candles use upsertAll separately.
       unawaited(_loadStorageSnapshot());
@@ -137,11 +192,13 @@ class _MarketHomePageState extends State<MarketHomePage> {
           (candle.openTimeMs == previous.openTimeMs &&
               candle.eventTimeMs >= previous.eventTimeMs);
 
+      _upsertAnalysisHistory(candle);
       if (isNewer) {
         setState(() {
           _candles[candle.interval] = candle;
         });
       }
+      if (candle.isClosed) _recalculateMarketAnalysis();
       unawaited(_persistCandles([candle]));
     }
   }
@@ -254,6 +311,10 @@ class _MarketHomePageState extends State<MarketHomePage> {
                     const SizedBox(height: 14),
                     _buildPriceCard(latest),
                     const SizedBox(height: 20),
+                    _buildSectionTitle('التحليل الفني متعدد الأطر'),
+                    const SizedBox(height: 10),
+                    _buildMarketAnalysisCard(),
+                    const SizedBox(height: 20),
                     _buildSectionTitle('الفواصل الزمنية'),
                     const SizedBox(height: 10),
                     ...MarketInterval.values.map(
@@ -289,7 +350,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
                     const SizedBox(height: 18),
                     const Center(
                       child: Text(
-                        'ORBIT AI V2  •  مرحلة تأسيس البيانات',
+                        'ORBIT AI V2  •  تحليل فني أولي دون توصيات معتمدة',
                         style: TextStyle(
                           color: Color(0xFF687583),
                           fontSize: 11,
@@ -931,6 +992,263 @@ class _MarketHomePageState extends State<MarketHomePage> {
     return '${value.toStringAsFixed(unitIndex == 0 ? 0 : 1)} ${units[unitIndex]}';
   }
 
+  Widget _buildMarketAnalysisCard() {
+    final analysis = _marketAnalysis;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'حالة التحليل',
+                    style: TextStyle(
+                      color: Color(0xFFD8E0E8),
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+                Text(
+                  analysis == null
+                      ? 'قيد التهيئة'
+                      : '${analysis.readyCount}/4 جاهز',
+                  style: const TextStyle(
+                    color: Color(0xFF55D7B7),
+                    fontWeight: FontWeight.w700,
+                    fontSize: 11,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'النتائج تصف حالة السوق فقط؛ لا تمثل احتمال ربح ولا توصية دخول.',
+              style: TextStyle(
+                color: Color(0xFF82909E),
+                fontSize: 10,
+                height: 1.5,
+              ),
+            ),
+            if (analysis == null) ...[
+              const SizedBox(height: 12),
+              const Text(
+                'جارٍ تحميل السجل المغلق ومزامنة ساعة المصدر.',
+                style: TextStyle(color: Color(0xFFB2BDC7), fontSize: 11),
+              ),
+            ] else ...[
+              const SizedBox(height: 12),
+              ...MarketInterval.values.map((interval) {
+                final snapshot = analysis.intervals[interval];
+                if (snapshot == null) {
+                  return _buildWaitingAnalysis(interval, 'لم تُحسب نتيجة هذا الفاصل.');
+                }
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: snapshot.isReady
+                      ? _buildReadyAnalysis(snapshot)
+                      : _buildWaitingAnalysis(interval, snapshot.reason),
+                );
+              }),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildWaitingAnalysis(MarketInterval interval, String reason) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.all(11),
+      decoration: BoxDecoration(
+        color: const Color(0xFF151E28),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${interval.exchangeCode.toUpperCase()} • ${interval.arabicLabel}',
+            style: const TextStyle(
+              color: Color(0xFFB6C2CC),
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            reason,
+            style: const TextStyle(
+              color: Color(0xFF8795A3),
+              fontSize: 10,
+              height: 1.45,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildReadyAnalysis(IntervalTechnicalAnalysis snapshot) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.all(11),
+      decoration: BoxDecoration(
+        color: const Color(0xFF151E28),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${snapshot.interval.exchangeCode.toUpperCase()} • ${snapshot.interval.arabicLabel}',
+                  style: const TextStyle(
+                    color: Color(0xFFD8E0E8),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              Text(
+                _regimeLabel(snapshot.regime!),
+                style: const TextStyle(
+                  color: Color(0xFF55D7B7),
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          _analysisMetric(
+            'الزخم',
+            _momentumLabel(snapshot.momentum!),
+            'التذبذب',
+            _volatilityLabel(snapshot.volatility!),
+          ),
+          _analysisMetric(
+            'RSI 14',
+            snapshot.rsi14!.toStringAsFixed(1),
+            'ATR %',
+            snapshot.atrPercent!.toStringAsFixed(3),
+          ),
+          _analysisMetric(
+            'البنية',
+            _structureLabel(snapshot.structureBias!),
+            'الحدث',
+            _structureEventLabel(snapshot.structureEvent),
+          ),
+          _analysisMetric(
+            'EMA 20',
+            _formatPrice(snapshot.ema20!),
+            'EMA 50',
+            _formatPrice(snapshot.ema50!),
+          ),
+          _analysisMetric(
+            'EMA 200',
+            _formatPrice(snapshot.ema200!),
+            'السيولة',
+            _liquiditySweepLabel(snapshot.liquiditySweep),
+          ),
+          if (snapshot.lastSwingHigh != null ||
+              snapshot.lastSwingLow != null) ...[
+            const SizedBox(height: 5),
+            Text(
+              'آخر قمة مؤكدة: ${snapshot.lastSwingHigh == null ? '—' : _formatPrice(snapshot.lastSwingHigh!)}'
+              '   •   آخر قاع مؤكد: ${snapshot.lastSwingLow == null ? '—' : _formatPrice(snapshot.lastSwingLow!)}',
+              style: const TextStyle(
+                color: Color(0xFF8795A3),
+                fontSize: 9,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _analysisMetric(
+    String firstLabel,
+    String firstValue,
+    String secondLabel,
+    String secondValue,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              '$firstLabel: $firstValue',
+              style: const TextStyle(
+                color: Color(0xFFA8B5C0),
+                fontSize: 10,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              '$secondLabel: $secondValue',
+              textAlign: TextAlign.left,
+              style: const TextStyle(
+                color: Color(0xFFA8B5C0),
+                fontSize: 10,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _regimeLabel(MarketRegime regime) => switch (regime) {
+        MarketRegime.bullishTrend => 'اتجاه صاعد',
+        MarketRegime.bearishTrend => 'اتجاه هابط',
+        MarketRegime.range => 'تماسك / نطاق',
+        MarketRegime.transition => 'مرحلة انتقالية',
+      };
+
+  String _volatilityLabel(MarketVolatilityRegime value) => switch (value) {
+        MarketVolatilityRegime.low => 'منخفض',
+        MarketVolatilityRegime.normal => 'طبيعي',
+        MarketVolatilityRegime.high => 'مرتفع',
+      };
+
+  String _momentumLabel(MarketMomentum value) => switch (value) {
+        MarketMomentum.bullish => 'إيجابي',
+        MarketMomentum.bearish => 'سلبي',
+        MarketMomentum.neutral => 'محايد',
+      };
+
+  String _structureLabel(MarketStructureBias value) => switch (value) {
+        MarketStructureBias.bullish => 'قمم وقيعان صاعدة',
+        MarketStructureBias.bearish => 'قمم وقيعان هابطة',
+        MarketStructureBias.neutral => 'غير محسوم',
+      };
+
+  String _structureEventLabel(MarketStructureEvent value) => switch (value) {
+        MarketStructureEvent.bullishBreakOfStructure => 'BOS صاعد',
+        MarketStructureEvent.bearishBreakOfStructure => 'BOS هابط',
+        MarketStructureEvent.bullishChangeOfCharacter => 'CHOCH صاعد',
+        MarketStructureEvent.bearishChangeOfCharacter => 'CHOCH هابط',
+        MarketStructureEvent.none => 'لا يوجد كسر',
+      };
+
+  String _liquiditySweepLabel(LiquiditySweep value) => switch (value) {
+        LiquiditySweep.buySide => 'سحب سيولة الشراء',
+        LiquiditySweep.sellSide => 'سحب سيولة البيع',
+        LiquiditySweep.none => 'لا توجد إشارة مؤكدة',
+      };
+
   Widget _buildNoticeCard() {
     return Card(
       child: Padding(
@@ -949,13 +1267,13 @@ class _MarketHomePageState extends State<MarketHomePage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'مرحلة مراقبة البيانات',
+                    'تحليل فني أولي — دون توصيات معتمدة',
                     style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
                   ),
                   SizedBox(height: 5),
                   Text(
-                    'هذه النسخة تختبر الاتصال والشموع والتخزين المحلي فقط. '
-                    'لم نفعّل توصيات شراء أو بيع قبل التحقق من جودة البيانات.',
+                    'يعرض التطبيق الآن الاتجاه والزخم والتذبذب والبنية السوقية والسيولة على الفواصل الأربعة. '
+                    'إشارات التداول ستبقى معطلة حتى اكتمال الاختبار التاريخي ومعايرة الاستراتيجية.',
                     style: TextStyle(
                       color: Color(0xFF9AA7B4),
                       height: 1.55,
