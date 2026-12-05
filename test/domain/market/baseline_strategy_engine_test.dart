@@ -182,7 +182,8 @@ void main() {
       rsi: 70,
       resistance: resistance,
     );
-    final higherRange = snapshot(regime: MarketRegime.range);
+    final higherRange = snapshot(regime: MarketRegime.range, interval: MarketInterval.fourHours);
+    final higherDailyRange = snapshot(regime: MarketRegime.range, interval: MarketInterval.oneDay);
     final result = engine.assessMeanReversion(
       market: market(
         execution: ranging,
@@ -257,8 +258,8 @@ void main() {
             confirmedTouches: 1,
           ),
         ),
-        fourHours: snapshot(regime: MarketRegime.range),
-        daily: snapshot(regime: MarketRegime.range),
+        fourHours: snapshot(regime: MarketRegime.range, interval: MarketInterval.fourHours),
+        daily: snapshot(regime: MarketRegime.range, interval: MarketInterval.oneDay),
       ),
       executionInterval: executionInterval,
     );
