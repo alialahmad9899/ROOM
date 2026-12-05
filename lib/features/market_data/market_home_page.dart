@@ -11,10 +11,12 @@ import '../../domain/market/candle_storage_snapshot.dart';
 import '../../domain/market/device_storage_capacity.dart';
 import '../../domain/market/market_data_source.dart';
 import '../../domain/market/market_catalog.dart';
+import '../../domain/market/baseline_strategy_engine.dart';
 import '../../domain/market/market_feed_event.dart';
 import '../../domain/market/market_interval.dart';
 import '../../domain/market/technical_market_analysis.dart';
 import '../../domain/market/technical_market_analyzer.dart';
+import '../../domain/market/strategy_assessment.dart';
 
 class MarketHomePage extends StatefulWidget {
   const MarketHomePage({
@@ -42,7 +44,9 @@ class _MarketHomePageState extends State<MarketHomePage> {
   final Map<MarketInterval, Candle> _candles = {};
   final Map<MarketInterval, List<Candle>> _analysisHistory = {};
   late final TechnicalMarketAnalyzer _technicalAnalyzer;
+  late final BaselineStrategyEngine _strategyEngine;
   MultiTimeframeMarketAnalysis? _marketAnalysis;
+  List<StrategyAssessment> _strategyAssessments = [];
   MarketConnectionStatus _connectionStatus =
       MarketConnectionStatus.disconnected;
   CandleIntegrityReport? _qualityReport;
@@ -62,6 +66,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
     _technicalAnalyzer = TechnicalMarketAnalyzer(
       readinessPolicy: TechnicalMarketAnalyzer.conservativeReadinessPolicy(),
     );
+    _strategyEngine = BaselineStrategyEngine();
     _backupService = LocalBackupService(
       candleStore: widget.candleStore,
       storageBudgetGuard: widget.storageBudgetGuard,
@@ -138,8 +143,15 @@ class _MarketHomePageState extends State<MarketHomePage> {
       nowUtc: nowUtc,
       clockSynchronized: _source.isServerClockSynchronized,
     );
+    final strategyAssessments = _strategyEngine.assessBoth(
+      market: result,
+      executionInterval: MarketInterval.oneHour,
+    );
     if (mounted) {
-      setState(() => _marketAnalysis = result);
+      setState(() {
+        _marketAnalysis = result;
+        _strategyAssessments = strategyAssessments;
+      });
     }
   }
 
@@ -314,6 +326,10 @@ class _MarketHomePageState extends State<MarketHomePage> {
                     _buildSectionTitle('التحليل الفني متعدد الأطر'),
                     const SizedBox(height: 10),
                     _buildMarketAnalysisCard(),
+                    const SizedBox(height: 20),
+                    _buildSectionTitle('الاستراتيجيات التجريبية'),
+                    const SizedBox(height: 10),
+                    _buildStrategyResearchCard(),
                     const SizedBox(height: 20),
                     _buildSectionTitle('الفواصل الزمنية'),
                     const SizedBox(height: 10),
@@ -1060,6 +1076,167 @@ class _MarketHomePageState extends State<MarketHomePage> {
       ),
     );
   }
+
+  Widget _buildStrategyResearchCard() {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'محرك الاستراتيجيات — وضع بحثي',
+                    style: TextStyle(
+                      color: Color(0xFFD8E0E8),
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+                const Text(
+                  'غير منشور',
+                  style: TextStyle(
+                    color: Color(0xFFE1B96E),
+                    fontWeight: FontWeight.w800,
+                    fontSize: 10,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 7),
+            const Text(
+              'النتائج التالية مرشحات داخلية على إطار الساعة فقط. السعر المرجعي مأخوذ من آخر شمعة مغلقة، ولا يمثل سعر تنفيذ مضموناً. لا توجد توصيات تداول معتمدة.',
+              style: TextStyle(
+                color: Color(0xFF8795A3),
+                fontSize: 10,
+                height: 1.5,
+              ),
+            ),
+            if (_marketAnalysis == null) ...[
+              const SizedBox(height: 12),
+              const Text(
+                'بانتظار اكتمال التحليل الفني متعدد الأطر.',
+                style: TextStyle(color: Color(0xFFB2BDC7), fontSize: 11),
+              ),
+            ] else ...[
+              const SizedBox(height: 12),
+              ..._strategyAssessments.map(
+                (assessment) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: _buildStrategyAssessment(assessment),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStrategyAssessment(StrategyAssessment assessment) {
+    final plan = assessment.pricePlan;
+    final directionLabel = switch (assessment.direction) {
+      StrategyDirection.long => 'ميل صاعد — مراقبة فقط',
+      StrategyDirection.short => 'ميل هابط — مراقبة فقط',
+      StrategyDirection.none => 'WAIT — انتظار الشروط',
+    };
+    final targetSummary = plan == null
+        ? ''
+        : plan.targets
+            .map(
+              (target) =>
+                  '${target.multipleR.toStringAsFixed(0)}R: ${_formatPrice(target.price)}',
+            )
+            .join('  •  ');
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(11),
+      decoration: BoxDecoration(
+        color: const Color(0xFF151E28),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _strategyName(assessment.strategy),
+                  style: const TextStyle(
+                    color: Color(0xFFD8E0E8),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              Text(
+                assessment.isCandidate ? 'قيد المراقبة' : 'WAIT',
+                style: TextStyle(
+                  color: assessment.isCandidate
+                      ? const Color(0xFFE1B96E)
+                      : const Color(0xFF9AA7B3),
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            directionLabel,
+            style: const TextStyle(
+              color: Color(0xFFB7C4CE),
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            assessment.reason,
+            style: const TextStyle(
+              color: Color(0xFF8795A3),
+              fontSize: 10,
+              height: 1.45,
+            ),
+          ),
+          if (plan != null) ...[
+            const SizedBox(height: 8),
+            _analysisMetric(
+              'السعر المرجعي',
+              _formatPrice(plan.referenceEntryPrice),
+              'وقف بحثي',
+              _formatPrice(plan.stopLoss),
+            ),
+            _analysisMetric(
+              'المخاطرة',
+              '${plan.riskDistanceAtr.toStringAsFixed(2)} ATR',
+              'المسافة',
+              _formatPrice(plan.riskDistance),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              'أهداف إجمالية قبل الرسوم والانزلاق: $targetSummary',
+              style: const TextStyle(
+                color: Color(0xFFA8B5C0),
+                fontSize: 9,
+                height: 1.5,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  String _strategyName(BaselineStrategyKind strategy) => switch (strategy) {
+        BaselineStrategyKind.trendFollowing => 'Trend Following • اتباع الاتجاه',
+        BaselineStrategyKind.meanReversion => 'Mean Reversion • العودة للمتوسط',
+      };
 
   Widget _buildWaitingAnalysis(MarketInterval interval, String reason) {
     return Container(
