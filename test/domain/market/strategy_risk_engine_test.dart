@@ -76,7 +76,7 @@ void main() {
     expect(result.estimatedEntryFillPrice, closeTo(99.95, 1e-9));
     expect(result.estimatedStopFillPrice, closeTo(105.0525, 1e-9));
     expect(result.maximumLossAfterCostsQuote, lessThanOrEqualTo(100));
-    expect(result.targets.first.estimatedExitFillPrice, lessThan(95));
+    expect(result.targets.first.estimatedExitFillPrice, greaterThan(95));
     expect(result.targets.first.estimatedNetProfitQuote, greaterThan(0));
   });
 

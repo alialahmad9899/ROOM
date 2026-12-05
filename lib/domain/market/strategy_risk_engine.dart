@@ -207,7 +207,9 @@ class StrategyRiskEngine {
 
     final quantityByRisk = riskBudget / maximumLossPerUnit;
     final quantityByExposure = maximumExposure / entryFill;
-    final allowedQuantity = math.min(quantityByRisk, quantityByExposure);
+    final allowedQuantity = quantityByRisk < quantityByExposure
+        ? quantityByRisk
+        : quantityByExposure;
     if (!_isPositiveFinite(allowedQuantity)) {
       return const StrategyRiskSizingResult.rejected(
         'حجم المركز النظري غير صالح.',
