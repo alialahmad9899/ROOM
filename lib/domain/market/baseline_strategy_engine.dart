@@ -369,13 +369,18 @@ class BaselineStrategyEngine {
     final entryPrice = entry!;
     final atrValue = atr!;
     final buffer = atrValue * policy.stopBufferAtrMultiple;
+    final swing = swingPrice;
     late final double stop;
     if (direction == StrategyDirection.long) {
       var minimumDistance = atrValue * stopDistanceAtrMultiple;
-      if (_isPositiveFinite(swingPrice) && swingPrice! < entryPrice) {
-        minimumDistance = minimumDistance > entryPrice - swingPrice!
-            ? minimumDistance
-            : entryPrice - swingPrice!;
+      if (swing != null &&
+          swing.isFinite &&
+          swing > 0 &&
+          swing < entryPrice) {
+        final swingDistance = entryPrice - swing;
+        if (swingDistance > minimumDistance) {
+          minimumDistance = swingDistance;
+        }
       }
       if (support != null) {
         final belowZone = entryPrice - (support.lowerBound - buffer);
@@ -384,10 +389,13 @@ class BaselineStrategyEngine {
       stop = entryPrice - minimumDistance - buffer;
     } else if (direction == StrategyDirection.short) {
       var minimumDistance = atrValue * stopDistanceAtrMultiple;
-      if (_isPositiveFinite(swingPrice) && swingPrice! > entryPrice) {
-        minimumDistance = minimumDistance > swingPrice! - entryPrice
-            ? minimumDistance
-            : swingPrice! - entryPrice;
+      if (swing != null &&
+          swing.isFinite &&
+          swing > entryPrice) {
+        final swingDistance = swing - entryPrice;
+        if (swingDistance > minimumDistance) {
+          minimumDistance = swingDistance;
+        }
       }
       if (resistance != null) {
         final aboveZone = resistance.upperBound + buffer - entryPrice;
