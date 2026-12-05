@@ -46,6 +46,7 @@ class LocalBackupService {
         instrumentId: instrumentId,
         sourceId: sourceId,
         directory: temporaryDirectory,
+        maxBytes: budget.availableForArchiveBytes,
       );
       final saved = await _channel.invokeMethod<bool>(
         'saveBackup',

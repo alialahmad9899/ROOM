@@ -802,6 +802,7 @@ class SqliteCandleStore {
     required String sourceId,
     required Directory directory,
     int pageSize = 500,
+    int? maxBytes,
   }) async {
     if (symbol.isEmpty || instrumentId.isEmpty || sourceId.isEmpty) {
       throw ArgumentError('Symbol, instrumentId and sourceId cannot be empty.');
@@ -811,6 +812,13 @@ class SqliteCandleStore {
         pageSize,
         'pageSize',
         'Must be between 1 and 1000.',
+      );
+    }
+    if (maxBytes != null && maxBytes <= 0) {
+      throw ArgumentError.value(
+        maxBytes,
+        'maxBytes',
+        'Must be greater than zero when provided.',
       );
     }
 
@@ -825,10 +833,23 @@ class SqliteCandleStore {
     final digestInput = sha256.startChunkedConversion(digestOutput);
     var digestClosed = false;
     var candleCount = 0;
+    var writtenBytes = 0;
+
+    void writeLine(String line) {
+      final encodedLine = utf8.encode('$line\n');
+      if (maxBytes != null &&
+          encodedLine.length > maxBytes - writtenBytes) {
+        throw StateError(
+          'Backup archive exceeded the safe temporary storage limit.',
+        );
+      }
+      writtenBytes += encodedLine.length;
+      output.add(encodedLine);
+    }
 
     void writeHashedRecord(Map<String, Object?> record) {
       final line = jsonEncode(record);
-      output.writeln(line);
+      writeLine(line);
       digestInput.add(utf8.encode('$line\n'));
     }
 
@@ -900,7 +921,7 @@ class SqliteCandleStore {
 
       digestInput.close();
       digestClosed = true;
-      output.writeln(
+      writeLine(
         jsonEncode({
           'record': 'footer',
           'candle_count': candleCount,
@@ -918,9 +939,17 @@ class SqliteCandleStore {
           // Preserve the original export error.
         }
       }
-      await output.close();
-      if (await file.exists()) {
-        await file.delete();
+      try {
+        await output.close();
+      } catch (_) {
+        // Preserve the original export error if flushing also fails.
+      }
+      try {
+        if (await file.exists()) {
+          await file.delete();
+        }
+      } catch (_) {
+        // Cleanup is best-effort; do not mask the original export error.
       }
       rethrow;
     }

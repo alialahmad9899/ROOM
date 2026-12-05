@@ -811,6 +811,43 @@ void main() {
       );
     });
 
+    test(
+      'caps streamed backup output and deletes the partial archive on overflow',
+      () async {
+        const start = 1796258700000;
+        await store.upsert(
+          makeCandle(
+            openTimeMs: start,
+            eventTimeMs: start + 899999,
+          ),
+        );
+
+        final baseline = await store.exportBackup(
+          symbol: 'BTCUSDT',
+          instrumentId: 'crypto.spot.binance.BTC.USDT',
+          sourceId: 'binance_spot_public',
+          directory: temporaryDirectory,
+        );
+        final cappedDirectory = Directory(
+          p.join(temporaryDirectory.path, 'capped-export'),
+        );
+
+        await expectLater(
+          store.exportBackup(
+            symbol: 'BTCUSDT',
+            instrumentId: 'crypto.spot.binance.BTC.USDT',
+            sourceId: 'binance_spot_public',
+            directory: cappedDirectory,
+            maxBytes: await baseline.length() - 1,
+          ),
+          throwsStateError,
+        );
+
+        expect(await cappedDirectory.exists(), isTrue);
+        expect(await cappedDirectory.list().toList(), isEmpty);
+      },
+    );
+
     test('does not advance the history cursor when a page is malformed',
         () async {
       const start = 1796258700000;
