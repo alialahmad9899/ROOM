@@ -18,7 +18,7 @@ void main() {
     double rsi = 60,
     double? swingHigh = 104,
     double? swingLow = 96,
-    MarketInterval interval = executionInterval,
+    MarketInterval interval = MarketInterval.oneHour,
     MarketPriceZone? support,
     MarketPriceZone? resistance,
   }) {
