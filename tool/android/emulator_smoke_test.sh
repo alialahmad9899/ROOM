@@ -191,13 +191,13 @@ while (( release_elapsed < STARTUP_TIMEOUT_SECONDS )); do
   release_error="$(adb logcat -d -v time | grep -F 'ORBIT_AI_STARTUP_FAILURE:' || true)"
   if [[ -n "$release_error" ]]; then
     echo "ORBIT AI Release reported a startup failure:"
-    printf '%s\\n' "$release_error"
+    printf '%s\n' "$release_error"
     adb logcat -d -v time | grep -F -A 12 'ORBIT_AI_STARTUP_FAILURE:' || true
     exit 1
   fi
 
   release_ready="$(adb logcat -d -v time | grep -F 'ORBIT_AI_STARTUP_READY: sqlite_version=4' || true)"
-  release_pid="$(adb shell pidof "$PACKAGE_NAME" | tr -d '\\r' | xargs || true)"
+  release_pid="$(adb shell pidof "$PACKAGE_NAME" | tr -d '\r' | xargs || true)"
   if [[ -n "$release_ready" && -n "$release_pid" ]]; then
     break
   fi
@@ -214,7 +214,7 @@ if [[ -z "$release_pid" || -z "$release_ready" ]]; then
 fi
 
 sleep 8
-release_pid_after="$(adb shell pidof "$PACKAGE_NAME" | tr -d '\\r' | xargs || true)"
+release_pid_after="$(adb shell pidof "$PACKAGE_NAME" | tr -d '\r' | xargs || true)"
 if [[ -z "$release_pid_after" ]]; then
   echo "ORBIT AI Release process exited shortly after startup."
   exit 1
@@ -224,7 +224,7 @@ runtime_log="$(adb logcat -d -v time)"
 release_crash="$(grep -B 8 -A 20 -F "Process: $PACKAGE_NAME" <<<"$runtime_log" || true)"
 if grep -q "FATAL EXCEPTION" <<<"$release_crash"; then
   echo "A fatal Android exception was recorded for ORBIT AI Release:"
-  printf '%s\\n' "$release_crash"
+  printf '%s\n' "$release_crash"
   exit 1
 fi
 
