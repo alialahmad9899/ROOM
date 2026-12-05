@@ -249,6 +249,7 @@ void main() {
         interval: history(
           interval: interval,
           closes: [for (var index = 0; index < 230; index++) 40000 + index * 2],
+          nowMs: DateTime.utc(2026, 12, 5, 12).millisecondsSinceEpoch,
         ),
     };
     final now = evaluationTime(values[MarketInterval.fifteenMinutes]!);

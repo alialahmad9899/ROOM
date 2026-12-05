@@ -135,13 +135,17 @@ class TechnicalMarketAnalyzer {
     final rsi14 = rsiSeries.last!;
     final atr14 = atrSeries.last!;
     final atrPercent = atr14 / latestClose * 100;
-    final baseline = _median(
-      atrSeries
-          .skip(math.max(0, atrSeries.length - volatilityBaselineBars))
-          .whereType<double>()
-          .map((atr) => atr / latestClose * 100)
-          .toList(growable: false),
-    );
+    final baselineStart = atrSeries.length > volatilityBaselineBars
+        ? atrSeries.length - volatilityBaselineBars
+        : 0;
+    final baselineValues = <double>[];
+    for (var index = baselineStart; index < atrSeries.length; index++) {
+      final atr = atrSeries[index];
+      if (atr != null) {
+        baselineValues.add(atr / candles[index].close * 100);
+      }
+    }
+    final baseline = _median(baselineValues);
 
     final slopeReferenceIndex = latestIndex - 10;
     final ema50Reference = ema50Series[slopeReferenceIndex];
@@ -167,9 +171,10 @@ class TechnicalMarketAnalyzer {
       candles: candles,
       pivots: pivots,
     );
+    final volumeStart = candles.length > 20 ? candles.length - 20 : 0;
     final volumeAverage = _average(
       candles
-          .skip(math.max(0, candles.length - 20))
+          .skip(volumeStart)
           .map((candle) => candle.volume)
           .toList(growable: false),
     );
@@ -277,8 +282,8 @@ class TechnicalMarketAnalyzer {
           isLow = false;
         }
       }
-      if (isHigh) highs.add(_Pivot(index, current.high));
-      if (isLow) lows.add(_Pivot(index, current.low));
+      if (isHigh) highs.add(_Pivot(current.high));
+      if (isLow) lows.add(_Pivot(current.low));
     }
 
     return _PivotCollection(highs: highs, lows: lows);
@@ -463,9 +468,8 @@ class TechnicalMarketAnalyzer {
 }
 
 class _Pivot {
-  const _Pivot(this.index, this.price);
+  const _Pivot(this.price);
 
-  final int index;
   final double price;
 }
 
