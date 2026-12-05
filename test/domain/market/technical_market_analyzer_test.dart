@@ -119,7 +119,7 @@ void main() {
   test('classifies a sustained downtrend', () {
     final closes = [
       for (var index = 0; index < 260; index++)
-        60000 - index * 12 - (index % 5) * 1.5,
+        60000.0 - index * 12 - (index % 5) * 1.5,
     ];
     final result = analyze(
       MarketInterval.oneHour,
@@ -137,7 +137,7 @@ void main() {
       interval: MarketInterval.fifteenMinutes,
       closes: [
         for (var index = 0; index < 250; index++)
-          40000 + (index.isEven ? 1.0 : -1.0),
+          40000.0 + (index.isEven ? 1.0 : -1.0),
       ],
     );
     final result = analyze(MarketInterval.fifteenMinutes, values);
@@ -150,7 +150,7 @@ void main() {
     final values = history(
       interval: MarketInterval.fourHours,
       closes: [
-        for (var index = 0; index < 250; index++) 40000 + index * 5,
+        for (var index = 0; index < 250; index++) 40000.0 + index * 5,
       ],
       addOpenCandle: true,
     );
@@ -164,7 +164,7 @@ void main() {
   test('waits instead of calculating with insufficient history', () {
     final values = history(
       interval: MarketInterval.oneDay,
-      closes: [for (var index = 0; index < 180; index++) 40000 + index],
+      closes: [for (var index = 0; index < 180; index++) 40000.0 + index],
     );
     final result = analyze(MarketInterval.oneDay, values);
 
@@ -176,7 +176,7 @@ void main() {
   test('blocks technical analysis when the source clock is unsynchronized', () {
     final values = history(
       interval: MarketInterval.fifteenMinutes,
-      closes: [for (var index = 0; index < 240; index++) 40000 + index],
+      closes: [for (var index = 0; index < 240; index++) 40000.0 + index],
     );
     final result = analyze(
       MarketInterval.fifteenMinutes,
@@ -192,11 +192,11 @@ void main() {
   test('rejects mixed-source data before technical calculations', () {
     final good = history(
       interval: MarketInterval.fifteenMinutes,
-      closes: [for (var index = 0; index < 230; index++) 40000 + index],
+      closes: [for (var index = 0; index < 230; index++) 40000.0 + index],
     );
     final alternate = history(
       interval: MarketInterval.fifteenMinutes,
-      closes: [for (var index = 0; index < 230; index++) 41000 + index],
+      closes: [for (var index = 0; index < 230; index++) 41000.0 + index],
       dataSourceId: 'other_public_source',
     );
     final result = analyze(
@@ -212,7 +212,7 @@ void main() {
   test('blocks data that contains a historical candle gap', () {
     final values = history(
       interval: MarketInterval.fifteenMinutes,
-      closes: [for (var index = 0; index < 240; index++) 40000 + index],
+      closes: [for (var index = 0; index < 240; index++) 40000.0 + index],
     );
     final corrupted = [...values];
     corrupted[80] = Candle(
@@ -243,7 +243,7 @@ void main() {
   test('refuses non-UTC evaluation timestamps', () {
     final values = history(
       interval: MarketInterval.fifteenMinutes,
-      closes: [for (var index = 0; index < 230; index++) 40000 + index],
+      closes: [for (var index = 0; index < 230; index++) 40000.0 + index],
     );
     expect(
       () => analyzer.analyze(
@@ -262,7 +262,7 @@ void main() {
       for (final interval in MarketInterval.values)
         interval: history(
           interval: interval,
-          closes: [for (var index = 0; index < 230; index++) 40000 + index * 2],
+          closes: [for (var index = 0; index < 230; index++) 40000.0 + index * 2],
           nowMs: DateTime.utc(2026, 12, 5, 12).millisecondsSinceEpoch,
         ),
     };
