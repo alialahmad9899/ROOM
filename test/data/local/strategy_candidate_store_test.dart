@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit_ai/data/local/sqlite_candle_store.dart';
 import 'package:orbit_ai/domain/market/market_interval.dart';
 import 'package:orbit_ai/domain/market/strategy_assessment.dart';
+import 'package:orbit_ai/domain/market/strategy_candidate_record.dart';
 import 'package:orbit_ai/domain/market/strategy_lifecycle_evaluator.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart' as sqflite;
