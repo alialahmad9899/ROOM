@@ -267,6 +267,14 @@ void main() {
     );
     expect(record!.status, StrategyLifecycleStatus.targetReached);
     expect(record.reachedTarget?.multipleR, 2);
+    expect(
+      await store.finalizeStrategyCandidateEvaluation(
+        candidateId: 'btc-trend-1h-20261201-1000',
+        evaluatedAt: DateTime.utc(2026, 12, 1, 10, 41),
+        reason: 'لم تُبلَغ كل الأهداف.',
+      ),
+      isFalse,
+    );
     final events = await store.loadStrategyCandidateEvents(
       'btc-trend-1h-20261201-1000',
     );

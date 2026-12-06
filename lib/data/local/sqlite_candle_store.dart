@@ -678,6 +678,33 @@ class SqliteCandleStore {
     final validUntilMs = validUntil.toUtc().millisecondsSinceEpoch;
     final entryZoneLower = plan.effectiveEntryZoneLowerBound;
     final entryZoneUpper = plan.effectiveEntryZoneUpperBound;
+    final expectedRiskDistance =
+        (plan.referenceEntryPrice - plan.stopLoss).abs();
+    final riskTolerance = plan.referenceEntryPrice * 1e-8;
+    var previousTargetR = 0.0;
+    var previousTargetPrice = plan.referenceEntryPrice;
+    var targetsValid = true;
+    for (final target in plan.targets) {
+      final movesInProfitDirection =
+          assessment.direction == StrategyDirection.long
+              ? target.price > previousTargetPrice
+              : target.price < previousTargetPrice;
+      if (!_isPositiveFinite(target.multipleR) ||
+          !_isPositiveFinite(target.price) ||
+          target.multipleR <= previousTargetR ||
+          !movesInProfitDirection) {
+        targetsValid = false;
+        break;
+      }
+      previousTargetR = target.multipleR;
+      previousTargetPrice = target.price;
+    }
+    final stopOutsideEntryZone =
+        assessment.direction == StrategyDirection.long
+            ? plan.stopLoss < entryZoneLower
+            : assessment.direction == StrategyDirection.short
+                ? plan.stopLoss > entryZoneUpper
+                : false;
     if (createdAtMs <= 0 ||
         validUntilMs <= createdAtMs ||
         !plan.referenceEntryPrice.isFinite ||
@@ -694,6 +721,9 @@ class SqliteCandleStore {
         plan.riskDistance <= 0 ||
         !plan.riskDistanceAtr.isFinite ||
         plan.riskDistanceAtr <= 0 ||
+        !stopOutsideEntryZone ||
+        (expectedRiskDistance - plan.riskDistance).abs() > riskTolerance ||
+        !targetsValid ||
         plan.targets.isEmpty) {
       throw ArgumentError('Candidate price plan or timestamps are invalid.');
     }
@@ -864,6 +894,11 @@ class SqliteCandleStore {
       }
       if (result.reachedTargets.any((target) => !isStoredTarget(target))) {
         throw ArgumentError('A reached target does not match the candidate price plan.');
+      }
+      final reachedMultiples =
+          result.reachedTargets.map((target) => target.multipleR).toSet();
+      if (reachedMultiples.length != result.reachedTargets.length) {
+        throw ArgumentError('A lifecycle result cannot report the same target more than once.');
       }
 
       final newlyReachedTargets = result.reachedTargets
