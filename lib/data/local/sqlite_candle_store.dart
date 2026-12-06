@@ -50,7 +50,7 @@ class SqliteCandleStore {
     final database = await selectedFactory.openDatabase(
       resolvedPath,
       options: sqflite.OpenDatabaseOptions(
-        version: 5,
+        version: 6,
         onCreate: (db, version) async {
           await _createCandleSchema(db);
           await _createSyncStateSchema(db);
@@ -60,7 +60,11 @@ class SqliteCandleStore {
           if (oldVersion < 2) await _createSyncStateSchema(db);
           if (oldVersion < 3) await _migrateInstrumentMetadata(db);
           if (oldVersion < 4) await _migrateSourceAwareIdentity(db);
-          if (oldVersion < 5) await _createStrategyCandidateSchema(db);
+          if (oldVersion < 5) {
+            await _createStrategyCandidateSchema(db);
+          } else if (oldVersion < 6) {
+            await _migrateStrategyCandidateSchemaV6(db);
+          }
         },
       ),
     );
@@ -306,7 +310,11 @@ class SqliteCandleStore {
         updated_at_ms INTEGER NOT NULL,
         last_evaluated_at_ms INTEGER,
         latest_closed_candle_at_ms INTEGER,
+        entry_reached_at_ms INTEGER,
+        outcome_status TEXT,
         reference_entry_price REAL NOT NULL,
+        entry_zone_lower_bound REAL NOT NULL,
+        entry_zone_upper_bound REAL NOT NULL,
         stop_loss REAL NOT NULL,
         risk_distance REAL NOT NULL,
         risk_distance_atr REAL NOT NULL,
@@ -342,6 +350,31 @@ class SqliteCandleStore {
     await db.execute('''
       CREATE INDEX idx_strategy_candidate_events_candidate
       ON strategy_candidate_events(candidate_id, event_id ASC)
+    ''');
+  }
+
+  static Future<void> _migrateStrategyCandidateSchemaV6(
+    sqflite.DatabaseExecutor db,
+  ) async {
+    await db.execute(
+      'ALTER TABLE strategy_candidates ADD COLUMN entry_reached_at_ms INTEGER',
+    );
+    await db.execute(
+      'ALTER TABLE strategy_candidates ADD COLUMN outcome_status TEXT',
+    );
+    await db.execute(
+      'ALTER TABLE strategy_candidates '
+      'ADD COLUMN entry_zone_lower_bound REAL NOT NULL DEFAULT 0',
+    );
+    await db.execute(
+      'ALTER TABLE strategy_candidates '
+      'ADD COLUMN entry_zone_upper_bound REAL NOT NULL DEFAULT 0',
+    );
+    await db.execute('''
+      UPDATE strategy_candidates
+      SET entry_zone_lower_bound = reference_entry_price,
+          entry_zone_upper_bound = reference_entry_price
+      WHERE entry_zone_lower_bound = 0 OR entry_zone_upper_bound = 0
     ''');
   }
 
@@ -694,7 +727,11 @@ class SqliteCandleStore {
         'updated_at_ms': createdAtMs,
         'last_evaluated_at_ms': null,
         'latest_closed_candle_at_ms': null,
+        'entry_reached_at_ms': null,
+        'outcome_status': null,
         'reference_entry_price': plan.referenceEntryPrice,
+        'entry_zone_lower_bound': plan.effectiveEntryZoneLowerBound,
+        'entry_zone_upper_bound': plan.effectiveEntryZoneUpperBound,
         'stop_loss': plan.stopLoss,
         'risk_distance': plan.riskDistance,
         'risk_distance_atr': plan.riskDistanceAtr,
@@ -725,8 +762,8 @@ class SqliteCandleStore {
     });
   }
 
-  /// Applies a lifecycle evaluation in chronological order and appends an
-  /// immutable event only when the state changes or a higher R target is hit.
+  /// Applies one closed-candle lifecycle evaluation in chronological order.
+  /// Entry and every newly reached TP level receive their own immutable event.
   Future<bool> applyStrategyCandidateLifecycle({
     required String candidateId,
     required StrategyLifecycleResult result,
@@ -736,12 +773,15 @@ class SqliteCandleStore {
     }
     if (result.status == StrategyLifecycleStatus.notCandidate ||
         result.status == StrategyLifecycleStatus.invalidInput ||
-        result.latestPrice == null ||
-        !result.latestPrice!.isFinite ||
-        result.latestPrice! <= 0 ||
-        result.latestClosedCandleAt == null ||
-        result.latestClosedCandleAt!.isAfter(result.evaluatedAt)) {
-      throw ArgumentError('Only a valid candidate lifecycle result can be saved.');
+        result.status == StrategyLifecycleStatus.evaluated ||
+        !_isPositiveFinite(result.latestPrice) ||
+        !_isPositiveFinite(result.latestCandleHigh) ||
+        !_isPositiveFinite(result.latestCandleLow) ||
+        result.latestCandleHigh < result.latestCandleLow ||
+        result.latestCandleHigh < result.latestPrice ||
+        result.latestCandleLow > result.latestPrice ||
+        result.latestClosedCandleAt.isAfter(result.evaluatedAt)) {
+      throw ArgumentError('Only a valid closed-candle lifecycle result can be saved.');
     }
 
     return _database.transaction((transaction) async {
@@ -761,7 +801,7 @@ class SqliteCandleStore {
       final storedClosedCandleAtMs =
           row['latest_closed_candle_at_ms'] as int?;
       final latestClosedCandleAtMs =
-          result.latestClosedCandleAt!.toUtc().millisecondsSinceEpoch;
+          result.latestClosedCandleAt.toUtc().millisecondsSinceEpoch;
       if (evaluatedAtMs < createdAtMs ||
           (lastEvaluatedAtMs != null && evaluatedAtMs < lastEvaluatedAtMs) ||
           (storedClosedCandleAtMs != null &&
@@ -772,90 +812,199 @@ class SqliteCandleStore {
       final currentStatus = StrategyLifecycleStatus.values.byName(
         row['candidate_status']! as String,
       );
-      if (currentStatus == StrategyLifecycleStatus.invalidated ||
-          currentStatus == StrategyLifecycleStatus.expired) {
+      if (currentStatus == StrategyLifecycleStatus.stopped ||
+          currentStatus == StrategyLifecycleStatus.invalidated ||
+          currentStatus == StrategyLifecycleStatus.expired ||
+          currentStatus == StrategyLifecycleStatus.evaluated) {
         return false;
       }
 
-      final reached = result.reachedTarget;
+      final oldEntryAtMs = row['entry_reached_at_ms'] as int?;
+      final proposedEntryAtMs =
+          result.entryReachedAt?.toUtc().millisecondsSinceEpoch;
+      if (oldEntryAtMs != null &&
+          proposedEntryAtMs != null &&
+          proposedEntryAtMs < oldEntryAtMs) {
+        return false;
+      }
+      final effectiveEntryAtMs = oldEntryAtMs ?? proposedEntryAtMs;
+      if (effectiveEntryAtMs != null &&
+          (effectiveEntryAtMs < createdAtMs ||
+              effectiveEntryAtMs > latestClosedCandleAtMs)) {
+        throw ArgumentError('Entry-reached timestamp is outside candidate history.');
+      }
+
+      final oldMultiple =
+          (row['reached_target_multiple_r'] as num?)?.toDouble();
+      final oldTargetPrice =
+          (row['reached_target_price'] as num?)?.toDouble();
+      final newlyReachedTargets = result.reachedTargets
+          .where(
+            (target) =>
+                (oldMultiple == null || target.multipleR > oldMultiple) &&
+                _isPositiveFinite(target.multipleR) &&
+                _isPositiveFinite(target.price),
+          )
+          .toList(growable: false)
+        ..sort((left, right) => left.multipleR.compareTo(right.multipleR));
+
       if (result.status == StrategyLifecycleStatus.targetReached &&
-          reached == null) {
-        throw ArgumentError('A reached target must include its R multiple and price.');
+          newlyReachedTargets.isEmpty &&
+          oldMultiple == null) {
+        throw ArgumentError('A first target result must include a newly reached target.');
+      }
+      if (result.status == StrategyLifecycleStatus.entryReached &&
+          effectiveEntryAtMs == null) {
+        throw ArgumentError('An entry-reached result must include its candle time.');
+      }
+      if ((result.status == StrategyLifecycleStatus.stopped ||
+              result.status == StrategyLifecycleStatus.targetReached) &&
+          effectiveEntryAtMs == null) {
+        throw ArgumentError('Stop/target outcomes require a previously reached entry.');
       }
 
-      if (currentStatus == StrategyLifecycleStatus.targetReached) {
-        if (result.status != StrategyLifecycleStatus.targetReached) {
-          return false;
-        }
-        final oldMultiple =
-            (row['reached_target_multiple_r'] as num?)?.toDouble() ?? 0;
-        if (reached!.multipleR <= oldMultiple) {
-          return false;
-        }
-
-        await transaction.update(
-          'strategy_candidates',
-          {
-            'updated_at_ms': evaluatedAtMs,
-            'last_evaluated_at_ms': evaluatedAtMs,
-            'latest_price': result.latestPrice,
-            'latest_closed_candle_at_ms': latestClosedCandleAtMs,
-            'reason': result.reason,
-            'reached_target_multiple_r': reached.multipleR,
-            'reached_target_price': reached.price,
-          },
-          where: 'candidate_id = ?',
-          whereArgs: [candidateId],
-        );
-        await transaction.insert('strategy_candidate_events', {
-          'candidate_id': candidateId,
-          'event_type': StrategyCandidateEventType.targetProgress.name,
-          'from_status': currentStatus.name,
-          'to_status': StrategyLifecycleStatus.targetReached.name,
-          'evaluated_at_ms': evaluatedAtMs,
-          'latest_price': result.latestPrice,
-          'latest_closed_candle_at_ms': latestClosedCandleAtMs,
-          'reason': result.reason,
-          'reached_target_multiple_r': reached.multipleR,
-          'reached_target_price': reached.price,
-        });
-        return true;
-      }
-
-      final statusChanged = result.status != currentStatus;
+      final newHighestTarget = newlyReachedTargets.isEmpty
+          ? null
+          : newlyReachedTargets.last;
+      final candidateStatus = result.status;
       await transaction.update(
         'strategy_candidates',
         {
-          'candidate_status': result.status.name,
+          'candidate_status': candidateStatus.name,
           'updated_at_ms': evaluatedAtMs,
           'last_evaluated_at_ms': evaluatedAtMs,
           'latest_price': result.latestPrice,
           'latest_closed_candle_at_ms': latestClosedCandleAtMs,
+          'entry_reached_at_ms': effectiveEntryAtMs,
           'reason': result.reason,
-          'reached_target_multiple_r': reached?.multipleR,
-          'reached_target_price': reached?.price,
+          'reached_target_multiple_r':
+              newHighestTarget?.multipleR ?? oldMultiple,
+          'reached_target_price': newHighestTarget?.price ?? oldTargetPrice,
         },
         where: 'candidate_id = ?',
         whereArgs: [candidateId],
       );
 
-      if (statusChanged) {
+      var eventStatus = currentStatus;
+      final entryWasJustReached =
+          oldEntryAtMs == null && effectiveEntryAtMs != null;
+      if (entryWasJustReached) {
+        await transaction.insert('strategy_candidate_events', {
+          'candidate_id': candidateId,
+          'event_type': StrategyCandidateEventType.entryReached.name,
+          'from_status': currentStatus.name,
+          'to_status': StrategyLifecycleStatus.entryReached.name,
+          'evaluated_at_ms': effectiveEntryAtMs,
+          'latest_price': result.latestPrice,
+          'latest_closed_candle_at_ms': latestClosedCandleAtMs,
+          'reason': 'تم تسجيل أول وصول مؤكد إلى منطقة الدخول.',
+          'reached_target_multiple_r': null,
+          'reached_target_price': null,
+        });
+        eventStatus = StrategyLifecycleStatus.entryReached;
+      }
+
+      for (final target in newlyReachedTargets) {
+        await transaction.insert('strategy_candidate_events', {
+          'candidate_id': candidateId,
+          'event_type': StrategyCandidateEventType.targetProgress.name,
+          'from_status': eventStatus.name,
+          'to_status': StrategyLifecycleStatus.targetReached.name,
+          'evaluated_at_ms': evaluatedAtMs,
+          'latest_price': result.latestPrice,
+          'latest_closed_candle_at_ms': latestClosedCandleAtMs,
+          'reason': 'تم بلوغ الهدف ${target.multipleR}R.',
+          'reached_target_multiple_r': target.multipleR,
+          'reached_target_price': target.price,
+        });
+        eventStatus = StrategyLifecycleStatus.targetReached;
+      }
+
+      final hasSpecificProgressEvent =
+          entryWasJustReached || newlyReachedTargets.isNotEmpty;
+      if (candidateStatus != currentStatus && !hasSpecificProgressEvent) {
         await transaction.insert('strategy_candidate_events', {
           'candidate_id': candidateId,
           'event_type': StrategyCandidateEventType.lifecycleTransition.name,
           'from_status': currentStatus.name,
-          'to_status': result.status.name,
+          'to_status': candidateStatus.name,
           'evaluated_at_ms': evaluatedAtMs,
           'latest_price': result.latestPrice,
           'latest_closed_candle_at_ms': latestClosedCandleAtMs,
           'reason': result.reason,
-          'reached_target_multiple_r': reached?.multipleR,
-          'reached_target_price': reached?.price,
+          'reached_target_multiple_r': null,
+          'reached_target_price': null,
         });
       }
       return true;
     });
   }
+
+  /// Closes a stopped, expired or invalidated outcome after all available
+  /// lifecycle events have been recorded. The original outcome remains stored.
+  Future<bool> finalizeStrategyCandidateEvaluation({
+    required String candidateId,
+    required DateTime evaluatedAt,
+    required String reason,
+  }) async {
+    if (candidateId.trim().isEmpty || reason.trim().isEmpty) {
+      throw ArgumentError('Candidate ID and evaluation reason are required.');
+    }
+    return _database.transaction((transaction) async {
+      final rows = await transaction.query(
+        'strategy_candidates',
+        where: 'candidate_id = ?',
+        whereArgs: [candidateId],
+        limit: 1,
+      );
+      if (rows.isEmpty) {
+        throw StateError('Strategy candidate does not exist.');
+      }
+      final row = rows.single;
+      final currentStatus = StrategyLifecycleStatus.values.byName(
+        row['candidate_status']! as String,
+      );
+      if (currentStatus != StrategyLifecycleStatus.stopped &&
+          currentStatus != StrategyLifecycleStatus.expired &&
+          currentStatus != StrategyLifecycleStatus.invalidated) {
+        return false;
+      }
+
+      final evaluatedAtMs = evaluatedAt.toUtc().millisecondsSinceEpoch;
+      final lastEvaluatedAtMs = row['last_evaluated_at_ms'] as int?;
+      if (lastEvaluatedAtMs != null && evaluatedAtMs < lastEvaluatedAtMs) {
+        return false;
+      }
+
+      await transaction.update(
+        'strategy_candidates',
+        {
+          'candidate_status': StrategyLifecycleStatus.evaluated.name,
+          'outcome_status': currentStatus.name,
+          'updated_at_ms': evaluatedAtMs,
+          'last_evaluated_at_ms': evaluatedAtMs,
+          'reason': reason,
+        },
+        where: 'candidate_id = ?',
+        whereArgs: [candidateId],
+      );
+      await transaction.insert('strategy_candidate_events', {
+        'candidate_id': candidateId,
+        'event_type': StrategyCandidateEventType.evaluationCompleted.name,
+        'from_status': currentStatus.name,
+        'to_status': StrategyLifecycleStatus.evaluated.name,
+        'evaluated_at_ms': evaluatedAtMs,
+        'latest_price': row['latest_price'],
+        'latest_closed_candle_at_ms': row['latest_closed_candle_at_ms'],
+        'reason': reason,
+        'reached_target_multiple_r': row['reached_target_multiple_r'],
+        'reached_target_price': row['reached_target_price'],
+      });
+      return true;
+    });
+  }
+
+  bool _isPositiveFinite(double value) => value.isFinite && value > 0;
 
   Future<StrategyCandidateRecord?> loadStrategyCandidate(
     String candidateId,
