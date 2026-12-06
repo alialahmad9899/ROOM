@@ -8,7 +8,7 @@ void main() {
   final createdAt = DateTime.utc(2026, 12, 1, 10);
   final validUntil = DateTime.utc(2026, 12, 1, 12);
   final now = DateTime.utc(2026, 12, 1, 10, 30);
-  final latestClosedCandleAt = DateTime.utc(2026, 12, 1, 10, 15);
+  final candleAt = DateTime.utc(2026, 12, 1, 10, 15);
   const maximumDataAge = Duration(minutes: 90);
 
   const longPlan = StrategyPricePlan(
@@ -53,99 +53,212 @@ void main() {
   StrategyLifecycleResult evaluate({
     StrategyAssessment? candidate,
     double price = 102,
+    double high = 103,
+    double low = 101,
     DateTime? evaluatedAt,
     DateTime? dataAt,
     DateTime? expiry,
+    DateTime? created,
+    StrategyLifecycleStatus previousStatus =
+        StrategyLifecycleStatus.monitoring,
+    DateTime? entryAt,
+    double? previousTargetR,
     Duration dataAgeLimit = maximumDataAge,
   }) {
     return evaluator.evaluate(
       assessment: candidate ?? assessment(),
-      candidateCreatedAt: createdAt,
+      candidateCreatedAt: created ?? createdAt,
       validUntil: expiry ?? validUntil,
       now: evaluatedAt ?? now,
-      latestClosedCandleAt: dataAt ?? latestClosedCandleAt,
+      previousStatus: previousStatus,
+      entryReachedAt: entryAt,
+      previouslyReachedTargetMultipleR: previousTargetR,
+      latestClosedCandleAt: dataAt ?? candleAt,
       maximumDataAge: dataAgeLimit,
       latestPrice: price,
+      latestCandleHigh: high,
+      latestCandleLow: low,
     );
   }
 
-  test('keeps a valid candidate under monitoring', () {
+  test('keeps a valid candidate under monitoring before entry is touched', () {
     final result = evaluate();
 
     expect(result.status, StrategyLifecycleStatus.monitoring);
     expect(result.isMonitoring, isTrue);
     expect(result.isTerminal, isFalse);
     expect(result.latestPrice, 102);
-    expect(result.reachedTarget, isNull);
+    expect(result.reachedTargets, isEmpty);
+    expect(result.entryReachedAt, isNull);
   });
 
-  test('invalidates a long candidate when stop is touched or breached', () {
-    final atStop = evaluate(price: 95);
-    final belowStop = evaluate(price: 93);
+  test('records first entry-zone touch on a later closed candle', () {
+    final result = evaluate(price: 99.5, high: 101, low: 99);
 
-    expect(atStop.status, StrategyLifecycleStatus.invalidated);
-    expect(belowStop.status, StrategyLifecycleStatus.invalidated);
-    expect(atStop.isTerminal, isTrue);
+    expect(result.status, StrategyLifecycleStatus.entryReached);
+    expect(result.entryReachedAt, candleAt);
+    expect(result.reachedTargets, isEmpty);
   });
 
-  test('invalidates a short candidate when stop is touched or breached', () {
+  test('does not count target reached in the same candle as first entry touch', () {
+    final result = evaluate(price: 111, high: 112, low: 99);
+
+    expect(result.status, StrategyLifecycleStatus.entryReached);
+    expect(result.entryReachedAt, candleAt);
+    expect(result.reachedTargets, isEmpty);
+  });
+
+  test('invalidates a long idea when the stop is crossed before entry', () {
+    final result = evaluate(price: 95, high: 99, low: 94);
+
+    expect(result.status, StrategyLifecycleStatus.invalidated);
+    expect(result.isTerminal, isTrue);
+    expect(result.entryReachedAt, isNull);
+  });
+
+  test('stops a long idea when the stop is crossed after entry', () {
+    final result = evaluate(
+      price: 95,
+      high: 99,
+      low: 94,
+      entryAt: candleAt.subtract(const Duration(minutes: 1)),
+      previousStatus: StrategyLifecycleStatus.entryReached,
+    );
+
+    expect(result.status, StrategyLifecycleStatus.stopped);
+    expect(result.entryReachedAt, candleAt.subtract(const Duration(minutes: 1)));
+  });
+
+  test('invalidates a short idea when stop is crossed before entry', () {
     final result = evaluate(
       candidate: assessment(
         direction: StrategyDirection.short,
         plan: shortPlan,
       ),
       price: 105,
+      high: 106,
+      low: 101,
     );
 
     expect(result.status, StrategyLifecycleStatus.invalidated);
   });
 
-  test('records the highest achieved target for a long candidate', () {
-    final result = evaluate(price: 111);
+  test('stops a short idea when stop is crossed after entry', () {
+    final result = evaluate(
+      candidate: assessment(
+        direction: StrategyDirection.short,
+        plan: shortPlan,
+      ),
+      price: 105,
+      high: 106,
+      low: 101,
+      entryAt: candleAt.subtract(const Duration(minutes: 1)),
+      previousStatus: StrategyLifecycleStatus.entryReached,
+    );
 
-    expect(result.status, StrategyLifecycleStatus.targetReached);
-    expect(result.reachedTarget?.multipleR, 2);
-    expect(result.reason, contains('2.0R'));
+    expect(result.status, StrategyLifecycleStatus.stopped);
   });
 
-  test('records the highest achieved target for a short candidate', () {
+  test('records every newly touched target for a long idea separately', () {
+    final entryAt = candleAt.subtract(const Duration(minutes: 1));
+    final result = evaluate(
+      price: 111,
+      high: 112,
+      low: 108,
+      entryAt: entryAt,
+      previousStatus: StrategyLifecycleStatus.entryReached,
+    );
+
+    expect(result.status, StrategyLifecycleStatus.targetReached);
+    expect(result.reachedTargets.map((target) => target.multipleR), [1, 2]);
+    expect(result.reachedTarget?.multipleR, 2);
+    expect(result.reason, contains('2 هدف'));
+  });
+
+  test('records every newly touched target for a short idea separately', () {
+    final entryAt = candleAt.subtract(const Duration(minutes: 1));
     final result = evaluate(
       candidate: assessment(
         direction: StrategyDirection.short,
         plan: shortPlan,
       ),
       price: 89,
+      high: 96,
+      low: 88,
+      entryAt: entryAt,
+      previousStatus: StrategyLifecycleStatus.entryReached,
     );
 
     expect(result.status, StrategyLifecycleStatus.targetReached);
+    expect(result.reachedTargets.map((target) => target.multipleR), [1, 2]);
     expect(result.reachedTarget?.multipleR, 2);
   });
 
-  test('expires at the exact exclusive validity deadline', () {
-    final result = evaluate(evaluatedAt: validUntil);
+  test('does not report lower targets again after they were reached', () {
+    final entryAt = candleAt.subtract(const Duration(minutes: 1));
+    final result = evaluate(
+      price: 104,
+      high: 104.5,
+      low: 99,
+      entryAt: entryAt,
+      previousStatus: StrategyLifecycleStatus.targetReached,
+      previousTargetR: 1,
+    );
+
+    expect(result.status, StrategyLifecycleStatus.targetReached);
+    expect(result.reachedTargets, isEmpty);
+  });
+
+  test('conservatively records stop before target when both occur in one candle', () {
+    final result = evaluate(
+      price: 100,
+      high: 111,
+      low: 94,
+      entryAt: candleAt.subtract(const Duration(minutes: 1)),
+      previousStatus: StrategyLifecycleStatus.entryReached,
+    );
+
+    expect(result.status, StrategyLifecycleStatus.stopped);
+    expect(result.reachedTargets, isEmpty);
+  });
+
+  test('does not count the candle that created the candidate as its entry', () {
+    final result = evaluate(
+      created: candleAt,
+      dataAt: candleAt,
+      price: 99,
+      high: 101,
+      low: 98,
+    );
+
+    expect(result.status, StrategyLifecycleStatus.monitoring);
+    expect(result.entryReachedAt, isNull);
+  });
+
+  test('expires at the exact exclusive validity deadline even with stale data', () {
+    final result = evaluate(
+      evaluatedAt: validUntil,
+      dataAt: DateTime.utc(2026, 12, 1, 8),
+      dataAgeLimit: const Duration(minutes: 30),
+    );
 
     expect(result.status, StrategyLifecycleStatus.expired);
     expect(result.isTerminal, isTrue);
   });
 
-  test('stale data prevents stop and target evaluation', () {
+  test('stale data prevents stop, entry and target evaluation', () {
     final result = evaluate(
-      price: 120,
+      price: 111,
+      high: 112,
+      low: 99,
       dataAt: DateTime.utc(2026, 12, 1, 8),
       dataAgeLimit: const Duration(minutes: 30),
     );
 
     expect(result.status, StrategyLifecycleStatus.dataStale);
     expect(result.isTerminal, isFalse);
-  });
-
-  test('an expired candidate is marked expired even if market data is stale', () {
-    final result = evaluate(
-      evaluatedAt: validUntil,
-      dataAt: DateTime.utc(2026, 12, 1, 7),
-    );
-
-    expect(result.status, StrategyLifecycleStatus.expired);
+    expect(result.entryReachedAt, isNull);
+    expect(result.reachedTargets, isEmpty);
   });
 
   test('waiting assessments are not treated as lifecycle candidates', () {
@@ -159,42 +272,59 @@ void main() {
     expect(result.status, StrategyLifecycleStatus.notCandidate);
   });
 
-  test('rejects future candle timestamps and invalid input durations', () {
+  test('rejects future candle timestamps, invalid OHLC and invalid data limits', () {
     final futureCandle = evaluate(
       dataAt: DateTime.utc(2026, 12, 1, 11),
     );
+    final badCandle = evaluate(high: 99, low: 101);
     final invalidAge = evaluate(dataAgeLimit: Duration.zero);
 
     expect(futureCandle.status, StrategyLifecycleStatus.invalidInput);
+    expect(badCandle.status, StrategyLifecycleStatus.invalidInput);
     expect(invalidAge.status, StrategyLifecycleStatus.invalidInput);
   });
 
-  test('rejects inconsistent price plans', () {
-    const invalidPlan = StrategyPricePlan(
+  test('rejects inconsistent price plans and invalid entry zones', () {
+    const invalidRiskPlan = StrategyPricePlan(
       referenceEntryPrice: 100,
       stopLoss: 95,
       riskDistance: 4,
       riskDistanceAtr: 2,
       targets: [StrategyPriceTarget(multipleR: 1, price: 105)],
     );
-    final result = evaluate(candidate: assessment(plan: invalidPlan));
+    const invalidEntryZonePlan = StrategyPricePlan(
+      referenceEntryPrice: 100,
+      entryZoneLowerBound: 101,
+      entryZoneUpperBound: 102,
+      stopLoss: 95,
+      riskDistance: 5,
+      riskDistanceAtr: 2.5,
+      targets: [StrategyPriceTarget(multipleR: 1, price: 105)],
+    );
 
-    expect(result.status, StrategyLifecycleStatus.invalidInput);
+    expect(
+      evaluate(candidate: assessment(plan: invalidRiskPlan)).status,
+      StrategyLifecycleStatus.invalidInput,
+    );
+    expect(
+      evaluate(candidate: assessment(plan: invalidEntryZonePlan)).status,
+      StrategyLifecycleStatus.invalidInput,
+    );
+  });
+
+  test('does not reopen terminal states', () {
+    final result = evaluate(
+      previousStatus: StrategyLifecycleStatus.stopped,
+      entryAt: candleAt.subtract(const Duration(minutes: 1)),
+    );
+
+    expect(result.status, StrategyLifecycleStatus.stopped);
+    expect(result.isTerminal, isTrue);
   });
 
   test('rejects inverted validity windows and future candidate creation', () {
-    final invertedWindow = evaluate(
-      expiry: createdAt,
-    );
-    final futureCreated = evaluator.evaluate(
-      assessment: assessment(),
-      candidateCreatedAt: now.add(const Duration(minutes: 1)),
-      validUntil: validUntil,
-      now: now,
-      latestClosedCandleAt: latestClosedCandleAt,
-      maximumDataAge: maximumDataAge,
-      latestPrice: 102,
-    );
+    final invertedWindow = evaluate(expiry: createdAt);
+    final futureCreated = evaluate(created: now.add(const Duration(minutes: 1)));
 
     expect(invertedWindow.status, StrategyLifecycleStatus.invalidInput);
     expect(futureCreated.status, StrategyLifecycleStatus.invalidInput);

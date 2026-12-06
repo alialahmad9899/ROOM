@@ -676,10 +676,18 @@ class SqliteCandleStore {
     final plan = assessment.pricePlan!;
     final createdAtMs = createdAt.toUtc().millisecondsSinceEpoch;
     final validUntilMs = validUntil.toUtc().millisecondsSinceEpoch;
+    final entryZoneLower = plan.effectiveEntryZoneLowerBound;
+    final entryZoneUpper = plan.effectiveEntryZoneUpperBound;
     if (createdAtMs <= 0 ||
         validUntilMs <= createdAtMs ||
         !plan.referenceEntryPrice.isFinite ||
         plan.referenceEntryPrice <= 0 ||
+        !entryZoneLower.isFinite ||
+        entryZoneLower <= 0 ||
+        !entryZoneUpper.isFinite ||
+        entryZoneUpper < entryZoneLower ||
+        plan.referenceEntryPrice < entryZoneLower ||
+        plan.referenceEntryPrice > entryZoneUpper ||
         !plan.stopLoss.isFinite ||
         plan.stopLoss <= 0 ||
         !plan.riskDistance.isFinite ||
@@ -838,6 +846,26 @@ class SqliteCandleStore {
           (row['reached_target_multiple_r'] as num?)?.toDouble();
       final oldTargetPrice =
           (row['reached_target_price'] as num?)?.toDouble();
+      final storedTargetsJson = jsonDecode(row['targets_json']! as String);
+      if (storedTargetsJson is! List) {
+        throw StateError('Stored candidate targets are corrupt.');
+      }
+      bool isStoredTarget(StrategyPriceTarget target) {
+        return storedTargetsJson.any((item) {
+          if (item is! Map) return false;
+          final raw = Map<String, dynamic>.from(item);
+          final multipleR = raw['multiple_r'];
+          final price = raw['price'];
+          return multipleR is num &&
+              price is num &&
+              multipleR.toDouble() == target.multipleR &&
+              price.toDouble() == target.price;
+        });
+      }
+      if (result.reachedTargets.any((target) => !isStoredTarget(target))) {
+        throw ArgumentError('A reached target does not match the candidate price plan.');
+      }
+
       final newlyReachedTargets = result.reachedTargets
           .where(
             (target) =>
@@ -852,6 +880,10 @@ class SqliteCandleStore {
           newlyReachedTargets.isEmpty &&
           oldMultiple == null) {
         throw ArgumentError('A first target result must include a newly reached target.');
+      }
+      if (result.status == StrategyLifecycleStatus.invalidated &&
+          effectiveEntryAtMs != null) {
+        throw ArgumentError('An idea invalidated after entry must be recorded as stopped.');
       }
       if (result.status == StrategyLifecycleStatus.entryReached &&
           effectiveEntryAtMs == null) {
@@ -921,7 +953,10 @@ class SqliteCandleStore {
       }
 
       final hasSpecificProgressEvent =
-          entryWasJustReached || newlyReachedTargets.isNotEmpty;
+          (candidateStatus == StrategyLifecycleStatus.entryReached &&
+              entryWasJustReached) ||
+          (candidateStatus == StrategyLifecycleStatus.targetReached &&
+              newlyReachedTargets.isNotEmpty);
       if (candidateStatus != currentStatus && !hasSpecificProgressEvent) {
         await transaction.insert('strategy_candidate_events', {
           'candidate_id': candidateId,
@@ -971,8 +1006,10 @@ class SqliteCandleStore {
       }
 
       final evaluatedAtMs = evaluatedAt.toUtc().millisecondsSinceEpoch;
+      final createdAtMs = row['created_at_ms']! as int;
       final lastEvaluatedAtMs = row['last_evaluated_at_ms'] as int?;
-      if (lastEvaluatedAtMs != null && evaluatedAtMs < lastEvaluatedAtMs) {
+      if (evaluatedAtMs < createdAtMs ||
+          (lastEvaluatedAtMs != null && evaluatedAtMs < lastEvaluatedAtMs)) {
         return false;
       }
 

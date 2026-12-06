@@ -26,6 +26,8 @@ class StrategyCandidateRecord {
     required this.validUntil,
     required this.updatedAt,
     required this.referenceEntryPrice,
+    required this.entryZoneLowerBound,
+    required this.entryZoneUpperBound,
     required this.stopLoss,
     required this.riskDistance,
     required this.riskDistanceAtr,

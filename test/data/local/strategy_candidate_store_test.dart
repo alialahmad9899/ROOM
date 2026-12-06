@@ -37,7 +37,7 @@ void main() {
 
   final createdAt = DateTime.utc(2026, 12, 1, 10, 20);
   final validUntil = DateTime.utc(2026, 12, 1, 12);
-  final latestClosedCandleAt = DateTime.utc(2026, 12, 1, 10, 15);
+  final latestClosedCandleAt = DateTime.utc(2026, 12, 1, 10, 25);
 
   const pricePlan = StrategyPricePlan(
     referenceEntryPrice: 100,
@@ -86,15 +86,27 @@ void main() {
     DateTime? at,
     DateTime? candleAt,
     StrategyPriceTarget? reachedTarget,
+    Iterable<StrategyPriceTarget> reachedTargets = const [],
+    double? high,
+    double? low,
+    DateTime? entryAt,
     String? reason,
   }) {
+    final allReachedTargets = reachedTargets.isNotEmpty
+        ? reachedTargets
+        : reachedTarget == null
+            ? const <StrategyPriceTarget>[]
+            : [reachedTarget];
     return StrategyLifecycleResult(
       status: status,
       reason: reason ?? status.name,
       evaluatedAt: at ?? DateTime.utc(2026, 12, 1, 10, 30),
       latestPrice: price,
+      latestCandleHigh: high ?? price,
+      latestCandleLow: low ?? price,
       latestClosedCandleAt: candleAt ?? latestClosedCandleAt,
-      reachedTarget: reachedTarget,
+      entryReachedAt: entryAt,
+      reachedTargets: allReachedTargets,
     );
   }
 
@@ -161,6 +173,7 @@ void main() {
         result: lifecycle(
           status: StrategyLifecycleStatus.dataStale,
           at: DateTime.utc(2026, 12, 1, 10, 20),
+          candleAt: DateTime.utc(2026, 12, 1, 10, 20),
         ),
       ),
       isTrue,
@@ -170,6 +183,7 @@ void main() {
         candidateId: 'btc-trend-1h-20261201-1000',
         result: lifecycle(
           at: DateTime.utc(2026, 12, 1, 10, 25),
+          candleAt: DateTime.utc(2026, 12, 1, 10, 25),
           price: 103,
         ),
       ),
@@ -186,7 +200,7 @@ void main() {
     ]);
     expect(events[1].type, StrategyCandidateEventType.lifecycleTransition);
     expect(events[1].fromStatus, StrategyLifecycleStatus.monitoring);
-    expect(events[1].latestClosedCandleAt, latestClosedCandleAt);
+    expect(events[1].latestClosedCandleAt, DateTime.utc(2026, 12, 1, 10, 20));
     expect(events[2].fromStatus, StrategyLifecycleStatus.dataStale);
 
     final saved = await store.loadStrategyCandidate(
@@ -206,6 +220,10 @@ void main() {
         result: lifecycle(
           status: StrategyLifecycleStatus.targetReached,
           price: 106,
+          high: 106,
+          low: 104,
+          candleAt: DateTime.utc(2026, 12, 1, 10, 25),
+          entryAt: DateTime.utc(2026, 12, 1, 10, 25),
           reachedTarget: pricePlan.targets[0],
         ),
       ),
@@ -217,7 +235,11 @@ void main() {
         result: lifecycle(
           status: StrategyLifecycleStatus.targetReached,
           price: 111,
+          high: 111,
+          low: 108,
           at: DateTime.utc(2026, 12, 1, 10, 35),
+          candleAt: DateTime.utc(2026, 12, 1, 10, 35),
+          entryAt: DateTime.utc(2026, 12, 1, 10, 25),
           reachedTarget: pricePlan.targets[1],
         ),
       ),
@@ -229,11 +251,15 @@ void main() {
         result: lifecycle(
           status: StrategyLifecycleStatus.targetReached,
           price: 109,
+          high: 109,
+          low: 108,
           at: DateTime.utc(2026, 12, 1, 10, 40),
+          candleAt: DateTime.utc(2026, 12, 1, 10, 40),
+          entryAt: DateTime.utc(2026, 12, 1, 10, 25),
           reachedTarget: pricePlan.targets[1],
         ),
       ),
-      isFalse,
+      isTrue,
     );
 
     final record = await store.loadStrategyCandidate(
@@ -246,7 +272,8 @@ void main() {
     );
     expect(events.map((event) => event.type).toList(), [
       StrategyCandidateEventType.created,
-      StrategyCandidateEventType.lifecycleTransition,
+      StrategyCandidateEventType.entryReached,
+      StrategyCandidateEventType.targetProgress,
       StrategyCandidateEventType.targetProgress,
     ]);
   });
@@ -342,7 +369,7 @@ void main() {
       throwsArgumentError,
     );
   });
-  test('migrates a v4 database to v5 without losing candles or cursors',
+  test('migrates a v4 database to v6 without losing candles or cursors',
       () async {
     final legacyPath = p.join(temporaryDirectory.path, 'legacy_v4.db');
     final legacy = await databaseFactoryFfi.openDatabase(
@@ -421,7 +448,7 @@ void main() {
       databasePath: legacyPath,
     );
     try {
-      expect(await migrated.schemaVersion, 5);
+      expect(await migrated.schemaVersion, 6);
       final candles = await migrated.latestCandles(
         symbol: 'BTCUSDT',
         instrumentId: 'crypto.spot.binance.BTC.USDT',
@@ -450,7 +477,7 @@ void main() {
         result: lifecycle(
           status: StrategyLifecycleStatus.dataStale,
           at: DateTime.utc(2026, 12, 1, 10, 35),
-          candleAt: DateTime.utc(2026, 12, 1, 10, 15),
+          candleAt: DateTime.utc(2026, 12, 1, 10, 25),
         ),
       ),
       isTrue,
@@ -461,7 +488,7 @@ void main() {
         result: lifecycle(
           status: StrategyLifecycleStatus.monitoring,
           at: DateTime.utc(2026, 12, 1, 10, 36),
-          candleAt: DateTime.utc(2026, 12, 1, 10, 10),
+          candleAt: DateTime.utc(2026, 12, 1, 10, 20),
         ),
       ),
       isFalse,
@@ -471,6 +498,174 @@ void main() {
     );
     expect(record!.status, StrategyLifecycleStatus.dataStale);
     expect(record.latestClosedCandleAt, latestClosedCandleAt);
+  });
+
+  test('persists entry reached time and the full entry zone across reopen',
+      () async {
+    await createCandidate();
+    expect(
+      await store.applyStrategyCandidateLifecycle(
+        candidateId: 'btc-trend-1h-20261201-1000',
+        result: lifecycle(
+          status: StrategyLifecycleStatus.entryReached,
+          price: 100,
+          high: 101,
+          low: 99,
+          entryAt: DateTime.utc(2026, 12, 1, 10, 25),
+          candleAt: DateTime.utc(2026, 12, 1, 10, 25),
+        ),
+      ),
+      isTrue,
+    );
+    await store.close();
+    store = await SqliteCandleStore.open(
+      factory: databaseFactoryFfi,
+      databasePath: databasePath,
+    );
+    final record = await store.loadStrategyCandidate(
+      'btc-trend-1h-20261201-1000',
+    );
+    expect(record!.status, StrategyLifecycleStatus.entryReached);
+    expect(record.entryReachedAt, DateTime.utc(2026, 12, 1, 10, 25));
+    expect(record.entryZoneLowerBound, 100);
+    expect(record.entryZoneUpperBound, 100);
+    final events = await store.loadStrategyCandidateEvents(
+      'btc-trend-1h-20261201-1000',
+    );
+    expect(events.last.type, StrategyCandidateEventType.entryReached);
+  });
+
+  test('closes a stopped candidate as evaluated while preserving its outcome',
+      () async {
+    await createCandidate();
+    await store.applyStrategyCandidateLifecycle(
+      candidateId: 'btc-trend-1h-20261201-1000',
+      result: lifecycle(
+        status: StrategyLifecycleStatus.stopped,
+        price: 95,
+        high: 100,
+        low: 94,
+        entryAt: DateTime.utc(2026, 12, 1, 10, 25),
+        candleAt: DateTime.utc(2026, 12, 1, 10, 30),
+      ),
+    );
+    expect(
+      await store.finalizeStrategyCandidateEvaluation(
+        candidateId: 'btc-trend-1h-20261201-1000',
+        evaluatedAt: DateTime.utc(2026, 12, 1, 10, 35),
+        reason: 'تم إغلاق تقييم الفكرة بعد تسجيل الوقف.',
+      ),
+      isTrue,
+    );
+    final record = await store.loadStrategyCandidate(
+      'btc-trend-1h-20261201-1000',
+    );
+    expect(record!.status, StrategyLifecycleStatus.evaluated);
+    expect(record.outcomeStatus, StrategyLifecycleStatus.stopped);
+    final events = await store.loadStrategyCandidateEvents(
+      'btc-trend-1h-20261201-1000',
+    );
+    expect(events.last.type, StrategyCandidateEventType.evaluationCompleted);
+    expect(events.last.fromStatus, StrategyLifecycleStatus.stopped);
+    expect(events.last.toStatus, StrategyLifecycleStatus.evaluated);
+  });
+
+  test('migrates a v5 candidate record to v6 without losing its price plan',
+      () async {
+    final legacyPath = p.join(temporaryDirectory.path, 'legacy_v5_candidates.db');
+    final legacy = await databaseFactoryFfi.openDatabase(
+      legacyPath,
+      options: sqflite.OpenDatabaseOptions(
+        version: 5,
+        onCreate: (db, version) async {
+          await db.execute('''
+            CREATE TABLE strategy_candidates (
+              candidate_id TEXT NOT NULL PRIMARY KEY,
+              symbol TEXT NOT NULL,
+              instrument_id TEXT NOT NULL,
+              source_id TEXT NOT NULL,
+              strategy_code TEXT NOT NULL,
+              interval_code TEXT NOT NULL,
+              direction TEXT NOT NULL,
+              candidate_status TEXT NOT NULL,
+              created_at_ms INTEGER NOT NULL,
+              valid_until_ms INTEGER NOT NULL,
+              updated_at_ms INTEGER NOT NULL,
+              last_evaluated_at_ms INTEGER,
+              latest_closed_candle_at_ms INTEGER,
+              reference_entry_price REAL NOT NULL,
+              stop_loss REAL NOT NULL,
+              risk_distance REAL NOT NULL,
+              risk_distance_atr REAL NOT NULL,
+              targets_json TEXT NOT NULL,
+              evidence_json TEXT NOT NULL,
+              reason TEXT NOT NULL,
+              latest_price REAL,
+              reached_target_multiple_r REAL,
+              reached_target_price REAL
+            )
+          ''');
+          await db.execute('''
+            CREATE TABLE strategy_candidate_events (
+              event_id INTEGER PRIMARY KEY AUTOINCREMENT,
+              candidate_id TEXT NOT NULL,
+              event_type TEXT NOT NULL,
+              from_status TEXT,
+              to_status TEXT NOT NULL,
+              evaluated_at_ms INTEGER NOT NULL,
+              latest_price REAL,
+              latest_closed_candle_at_ms INTEGER,
+              reason TEXT NOT NULL,
+              reached_target_multiple_r REAL,
+              reached_target_price REAL
+            )
+          ''');
+        },
+      ),
+    );
+    await legacy.insert('strategy_candidates', {
+      'candidate_id': 'btc-trend-1h-v5',
+      'symbol': 'BTCUSDT',
+      'instrument_id': 'crypto.spot.binance.BTC.USDT',
+      'source_id': 'binance_spot_public',
+      'strategy_code': 'trendFollowing',
+      'interval_code': '1h',
+      'direction': 'long',
+      'candidate_status': 'monitoring',
+      'created_at_ms': createdAt.millisecondsSinceEpoch,
+      'valid_until_ms': validUntil.millisecondsSinceEpoch,
+      'updated_at_ms': createdAt.millisecondsSinceEpoch,
+      'last_evaluated_at_ms': null,
+      'latest_closed_candle_at_ms': null,
+      'reference_entry_price': 100.0,
+      'stop_loss': 95.0,
+      'risk_distance': 5.0,
+      'risk_distance_atr': 2.5,
+      'targets_json': '[{"multiple_r":1.0,"price":105.0}]',
+      'evidence_json': '["legacy candidate"]',
+      'reason': 'existing v5 record',
+      'latest_price': null,
+      'reached_target_multiple_r': null,
+      'reached_target_price': null,
+    });
+    await legacy.close();
+
+    final migrated = await SqliteCandleStore.open(
+      factory: databaseFactoryFfi,
+      databasePath: legacyPath,
+    );
+    try {
+      expect(await migrated.schemaVersion, 6);
+      final record = await migrated.loadStrategyCandidate('btc-trend-1h-v5');
+      expect(record, isNotNull);
+      expect(record!.referenceEntryPrice, 100);
+      expect(record.entryZoneLowerBound, 100);
+      expect(record.entryZoneUpperBound, 100);
+      expect(record.entryReachedAt, isNull);
+      expect(record.outcomeStatus, isNull);
+    } finally {
+      await migrated.close();
+    }
   });
 
 }
