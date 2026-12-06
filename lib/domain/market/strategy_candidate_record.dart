@@ -150,6 +150,7 @@ class StrategyCandidateLifecycleEvent {
     required this.reason,
     this.fromStatus,
     this.latestPrice,
+    this.latestClosedCandleAt,
     this.reachedTarget,
   });
 

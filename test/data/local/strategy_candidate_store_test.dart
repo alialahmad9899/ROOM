@@ -185,6 +185,7 @@ void main() {
     ]);
     expect(events[1].type, StrategyCandidateEventType.lifecycleTransition);
     expect(events[1].fromStatus, StrategyLifecycleStatus.monitoring);
+    expect(events[1].latestClosedCandleAt, latestClosedCandleAt);
     expect(events[2].fromStatus, StrategyLifecycleStatus.dataStale);
 
     final saved = await store.loadStrategyCandidate(

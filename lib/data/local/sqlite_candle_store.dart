@@ -314,7 +314,6 @@ class SqliteCandleStore {
         evidence_json TEXT NOT NULL,
         reason TEXT NOT NULL,
         latest_price REAL,
-        latest_closed_candle_at_ms INTEGER,
         reached_target_multiple_r REAL,
         reached_target_price REAL
       )
@@ -334,6 +333,7 @@ class SqliteCandleStore {
         to_status TEXT NOT NULL,
         evaluated_at_ms INTEGER NOT NULL,
         latest_price REAL,
+        latest_closed_candle_at_ms INTEGER,
         reason TEXT NOT NULL,
         reached_target_multiple_r REAL,
         reached_target_price REAL
