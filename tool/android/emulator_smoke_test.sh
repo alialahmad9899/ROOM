@@ -120,8 +120,8 @@ try:
         raise SystemExit(f"SQLite integrity_check failed: {integrity}")
 
     version = connection.execute("PRAGMA user_version").fetchone()[0]
-    if version != 4:
-        raise SystemExit(f"Expected SQLite schema v4, found v{version}")
+    if version != 6:
+        raise SystemExit(f"Expected SQLite schema v6, found v{version}")
 
     tables = {
         row[0]
@@ -129,7 +129,12 @@ try:
             "SELECT name FROM sqlite_master WHERE type = 'table'"
         )
     }
-    required_tables = {"market_candles", "market_sync_state"}
+    required_tables = {
+        "market_candles",
+        "market_sync_state",
+        "strategy_candidates",
+        "strategy_candidate_events",
+    }
     missing_tables = required_tables - tables
     if missing_tables:
         raise SystemExit(f"Required SQLite tables missing: {sorted(missing_tables)}")
@@ -156,13 +161,31 @@ try:
     if primary_key_columns("market_candles") != expected_candle_key:
         raise SystemExit("market_candles primary key does not match SQLite v4")
     if primary_key_columns("market_sync_state") != expected_cursor_key:
-        raise SystemExit("market_sync_state primary key does not match SQLite v4")
+        raise SystemExit("market_sync_state primary key does not match SQLite v6")
+    if primary_key_columns("strategy_candidates") != ["candidate_id"]:
+        raise SystemExit("strategy_candidates primary key does not match SQLite v6")
+    if primary_key_columns("strategy_candidate_events") != ["event_id"]:
+        raise SystemExit("strategy_candidate_events primary key does not match SQLite v6")
+    candidate_columns = {
+        row[1] for row in connection.execute("PRAGMA table_info(strategy_candidates)")
+    }
+    required_candidate_columns = {
+        "entry_reached_at_ms",
+        "outcome_status",
+        "entry_zone_lower_bound",
+        "entry_zone_upper_bound",
+    }
+    missing_candidate_columns = required_candidate_columns - candidate_columns
+    if missing_candidate_columns:
+        raise SystemExit(
+            f"SQLite v6 candidate columns missing: {sorted(missing_candidate_columns)}"
+        )
 
     candle_count = connection.execute(
         "SELECT COUNT(*) FROM market_candles"
     ).fetchone()[0]
     print(
-        "SQLite smoke check passed: schema v4, integrity ok, "
+        "SQLite smoke check passed: schema v6, integrity ok, "
         f"{candle_count} persisted candle rows."
     )
 finally:
@@ -196,7 +219,7 @@ while (( release_elapsed < STARTUP_TIMEOUT_SECONDS )); do
     exit 1
   fi
 
-  release_ready="$(adb logcat -d -v time | grep -F 'ORBIT_AI_STARTUP_READY: sqlite_version=4' || true)"
+  release_ready="$(adb logcat -d -v time | grep -F 'ORBIT_AI_STARTUP_READY: sqlite_version=6' || true)"
   release_pid="$(adb shell pidof "$PACKAGE_NAME" | tr -d '\r' | xargs || true)"
   if [[ -n "$release_ready" && -n "$release_pid" ]]; then
     break
@@ -208,7 +231,7 @@ while (( release_elapsed < STARTUP_TIMEOUT_SECONDS )); do
 done
 
 if [[ -z "$release_pid" || -z "$release_ready" ]]; then
-  echo "Signed Release APK did not reach the SQLite v4 startup-ready marker."
+  echo "Signed Release APK did not reach the SQLite v6 startup-ready marker."
   adb logcat -d -v time | grep -E -i 'flutter|sqflite|sqlite|orbit_ai|exception|fatal' | tail -n 160 || true
   exit 1
 fi
