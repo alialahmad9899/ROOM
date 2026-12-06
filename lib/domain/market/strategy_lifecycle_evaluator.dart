@@ -21,6 +21,7 @@ class StrategyLifecycleResult {
     required this.reason,
     required this.evaluatedAt,
     this.latestPrice,
+    this.latestClosedCandleAt,
     this.reachedTarget,
   });
 
@@ -28,6 +29,7 @@ class StrategyLifecycleResult {
   final String reason;
   final DateTime evaluatedAt;
   final double? latestPrice;
+  final DateTime? latestClosedCandleAt;
   final StrategyPriceTarget? reachedTarget;
 
   bool get isMonitoring => status == StrategyLifecycleStatus.monitoring;
@@ -61,6 +63,7 @@ class StrategyLifecycleEvaluator {
         assessment.reason,
         now,
         latestPrice: latestPrice,
+        latestClosedCandleAt: latestClosedCandleAt,
       );
     }
 
@@ -78,6 +81,7 @@ class StrategyLifecycleEvaluator {
         'مدخلات دورة حياة الفرصة أو خطة السعر غير صالحة.',
         now,
         latestPrice: latestPrice,
+        latestClosedCandleAt: latestClosedCandleAt,
       );
     }
 
@@ -89,6 +93,7 @@ class StrategyLifecycleEvaluator {
         'انتهت صلاحية المرشح البحثي.',
         now,
         latestPrice: latestPrice,
+        latestClosedCandleAt: latestClosedCandleAt,
       );
     }
 
@@ -99,6 +104,7 @@ class StrategyLifecycleEvaluator {
         'آخر شمعة مغلقة أقدم من الحد المسموح؛ لا يمكن تقييم المرشح بأمان.',
         now,
         latestPrice: latestPrice,
+        latestClosedCandleAt: latestClosedCandleAt,
       );
     }
 
@@ -111,6 +117,7 @@ class StrategyLifecycleEvaluator {
         'تم تجاوز مستوى وقف الخسارة؛ أُبطل المرشح البحثي.',
         now,
         latestPrice: latestPrice,
+        latestClosedCandleAt: latestClosedCandleAt,
       );
     }
 
@@ -130,6 +137,7 @@ class StrategyLifecycleEvaluator {
         'وصل السعر إلى هدف ${highestReached.multipleR}R أو تجاوزه.',
         now,
         latestPrice: latestPrice,
+        latestClosedCandleAt: latestClosedCandleAt,
         reachedTarget: highestReached,
       );
     }
@@ -139,6 +147,7 @@ class StrategyLifecycleEvaluator {
       'المرشح ما زال ضمن الصلاحية ولم يتحقق شرط الإبطال أو أي هدف.',
       now,
       latestPrice: latestPrice,
+        latestClosedCandleAt: latestClosedCandleAt,
     );
   }
 
@@ -187,6 +196,7 @@ class StrategyLifecycleEvaluator {
     String reason,
     DateTime now, {
     double? latestPrice,
+    DateTime? latestClosedCandleAt,
     StrategyPriceTarget? reachedTarget,
   }) {
     return StrategyLifecycleResult(
@@ -194,6 +204,7 @@ class StrategyLifecycleEvaluator {
       reason: reason,
       evaluatedAt: now,
       latestPrice: latestPrice,
+        latestClosedCandleAt: latestClosedCandleAt,
       reachedTarget: reachedTarget,
     );
   }

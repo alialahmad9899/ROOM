@@ -31,6 +31,7 @@ class StrategyCandidateRecord {
     required Iterable<String> evidence,
     required this.reason,
     this.lastEvaluatedAt,
+    this.latestClosedCandleAt,
     this.latestPrice,
     this.reachedTarget,
   })  : targets = List.unmodifiable(targets),
@@ -48,6 +49,7 @@ class StrategyCandidateRecord {
   final DateTime validUntil;
   final DateTime updatedAt;
   final DateTime? lastEvaluatedAt;
+  final DateTime? latestClosedCandleAt;
   final double referenceEntryPrice;
   final double stopLoss;
   final double riskDistance;
@@ -121,6 +123,9 @@ class StrategyCandidateRecord {
       lastEvaluatedAt: row['last_evaluated_at_ms'] == null
           ? null
           : _utcDate(row['last_evaluated_at_ms']),
+      latestClosedCandleAt: row['latest_closed_candle_at_ms'] == null
+          ? null
+          : _utcDate(row['latest_closed_candle_at_ms']),
       referenceEntryPrice:
           (row['reference_entry_price']! as num).toDouble(),
       stopLoss: (row['stop_loss']! as num).toDouble(),
@@ -155,6 +160,7 @@ class StrategyCandidateLifecycleEvent {
   final StrategyLifecycleStatus toStatus;
   final DateTime evaluatedAt;
   final double? latestPrice;
+  final DateTime? latestClosedCandleAt;
   final String reason;
   final StrategyPriceTarget? reachedTarget;
 
@@ -179,6 +185,9 @@ class StrategyCandidateLifecycleEvent {
       ),
       evaluatedAt: _utcDate(row['evaluated_at_ms']),
       latestPrice: (row['latest_price'] as num?)?.toDouble(),
+      latestClosedCandleAt: row['latest_closed_candle_at_ms'] == null
+          ? null
+          : _utcDate(row['latest_closed_candle_at_ms']),
       reason: row['reason']! as String,
       reachedTarget: reachedMultiple == null || reachedPrice == null
           ? null

@@ -305,6 +305,7 @@ class SqliteCandleStore {
         valid_until_ms INTEGER NOT NULL,
         updated_at_ms INTEGER NOT NULL,
         last_evaluated_at_ms INTEGER,
+        latest_closed_candle_at_ms INTEGER,
         reference_entry_price REAL NOT NULL,
         stop_loss REAL NOT NULL,
         risk_distance REAL NOT NULL,
@@ -313,6 +314,7 @@ class SqliteCandleStore {
         evidence_json TEXT NOT NULL,
         reason TEXT NOT NULL,
         latest_price REAL,
+        latest_closed_candle_at_ms INTEGER,
         reached_target_multiple_r REAL,
         reached_target_price REAL
       )
@@ -691,6 +693,7 @@ class SqliteCandleStore {
         'valid_until_ms': validUntilMs,
         'updated_at_ms': createdAtMs,
         'last_evaluated_at_ms': null,
+        'latest_closed_candle_at_ms': null,
         'reference_entry_price': plan.referenceEntryPrice,
         'stop_loss': plan.stopLoss,
         'risk_distance': plan.riskDistance,
@@ -713,6 +716,7 @@ class SqliteCandleStore {
         'to_status': StrategyLifecycleStatus.monitoring.name,
         'evaluated_at_ms': createdAtMs,
         'latest_price': plan.referenceEntryPrice,
+        'latest_closed_candle_at_ms': null,
         'reason': 'تم إنشاء مرشح بحثي وحفظ خطة السعر الأصلية.',
         'reached_target_multiple_r': null,
         'reached_target_price': null,
@@ -734,7 +738,9 @@ class SqliteCandleStore {
         result.status == StrategyLifecycleStatus.invalidInput ||
         result.latestPrice == null ||
         !result.latestPrice!.isFinite ||
-        result.latestPrice! <= 0) {
+        result.latestPrice! <= 0 ||
+        result.latestClosedCandleAt == null ||
+        result.latestClosedCandleAt!.isAfter(result.evaluatedAt)) {
       throw ArgumentError('Only a valid candidate lifecycle result can be saved.');
     }
 
@@ -752,7 +758,10 @@ class SqliteCandleStore {
       final evaluatedAtMs = result.evaluatedAt.toUtc().millisecondsSinceEpoch;
       final createdAtMs = row['created_at_ms']! as int;
       final lastEvaluatedAtMs = row['last_evaluated_at_ms'] as int?;
+      final latestClosedCandleAtMs =
+          result.latestClosedCandleAt!.toUtc().millisecondsSinceEpoch;
       if (evaluatedAtMs < createdAtMs ||
+          latestClosedCandleAtMs < createdAtMs ||
           (lastEvaluatedAtMs != null && evaluatedAtMs < lastEvaluatedAtMs)) {
         return false;
       }
@@ -787,6 +796,7 @@ class SqliteCandleStore {
             'updated_at_ms': evaluatedAtMs,
             'last_evaluated_at_ms': evaluatedAtMs,
             'latest_price': result.latestPrice,
+            'latest_closed_candle_at_ms': latestClosedCandleAtMs,
             'reason': result.reason,
             'reached_target_multiple_r': reached.multipleR,
             'reached_target_price': reached.price,
@@ -801,6 +811,7 @@ class SqliteCandleStore {
           'to_status': StrategyLifecycleStatus.targetReached.name,
           'evaluated_at_ms': evaluatedAtMs,
           'latest_price': result.latestPrice,
+          'latest_closed_candle_at_ms': latestClosedCandleAtMs,
           'reason': result.reason,
           'reached_target_multiple_r': reached.multipleR,
           'reached_target_price': reached.price,
@@ -816,6 +827,7 @@ class SqliteCandleStore {
           'updated_at_ms': evaluatedAtMs,
           'last_evaluated_at_ms': evaluatedAtMs,
           'latest_price': result.latestPrice,
+          'latest_closed_candle_at_ms': latestClosedCandleAtMs,
           'reason': result.reason,
           'reached_target_multiple_r': reached?.multipleR,
           'reached_target_price': reached?.price,

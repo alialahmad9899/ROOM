@@ -90,6 +90,7 @@ void main() {
       reason: reason ?? status.name,
       evaluatedAt: at ?? DateTime.utc(2026, 12, 1, 10, 30),
       latestPrice: price,
+      latestClosedCandleAt: latestClosedCandleAt,
       reachedTarget: reachedTarget,
     );
   }
@@ -120,6 +121,7 @@ void main() {
     expect(restored.targets, hasLength(3));
     expect(restored.evidence, hasLength(3));
     expect(restored.lastEvaluatedAt, isNull);
+    expect(restored.latestClosedCandleAt, isNull);
   });
 
   test('duplicate candidate creation never resets original timestamps or plan',
@@ -188,6 +190,7 @@ void main() {
     );
     expect(saved!.latestPrice, 103);
     expect(saved.lastEvaluatedAt, DateTime.utc(2026, 12, 1, 10, 25));
+    expect(saved.latestClosedCandleAt, latestClosedCandleAt);
   });
 
   test('records higher target progress without duplicating lower targets',
