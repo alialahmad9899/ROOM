@@ -758,10 +758,14 @@ class SqliteCandleStore {
       final evaluatedAtMs = result.evaluatedAt.toUtc().millisecondsSinceEpoch;
       final createdAtMs = row['created_at_ms']! as int;
       final lastEvaluatedAtMs = row['last_evaluated_at_ms'] as int?;
+      final storedClosedCandleAtMs =
+          row['latest_closed_candle_at_ms'] as int?;
       final latestClosedCandleAtMs =
           result.latestClosedCandleAt!.toUtc().millisecondsSinceEpoch;
       if (evaluatedAtMs < createdAtMs ||
-          (lastEvaluatedAtMs != null && evaluatedAtMs < lastEvaluatedAtMs)) {
+          (lastEvaluatedAtMs != null && evaluatedAtMs < lastEvaluatedAtMs) ||
+          (storedClosedCandleAtMs != null &&
+              latestClosedCandleAtMs < storedClosedCandleAtMs)) {
         return false;
       }
 

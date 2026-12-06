@@ -489,7 +489,7 @@ void main() {
       expect(unchanged[MarketInterval.fifteenMinutes], openTime);
     });
 
-    test('migrates a v2 database to v4 without losing sync cursors', () async {
+    test('migrates a v2 database through current schema without losing sync cursors', () async {
       const openTime = 1796258700000;
       await store.close();
       await databaseFactoryFfi.deleteDatabase(databasePath);

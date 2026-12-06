@@ -83,6 +83,7 @@ void main() {
     StrategyLifecycleStatus status = StrategyLifecycleStatus.monitoring,
     double price = 102,
     DateTime? at,
+    DateTime? candleAt,
     StrategyPriceTarget? reachedTarget,
     String? reason,
   }) {
@@ -91,7 +92,7 @@ void main() {
       reason: reason ?? status.name,
       evaluatedAt: at ?? DateTime.utc(2026, 12, 1, 10, 30),
       latestPrice: price,
-      latestClosedCandleAt: latestClosedCandleAt,
+      latestClosedCandleAt: candleAt ?? latestClosedCandleAt,
       reachedTarget: reachedTarget,
     );
   }
@@ -436,6 +437,38 @@ void main() {
     } finally {
       await migrated.close();
     }
+  });
+
+  test('does not apply a later evaluation using an older closed candle',
+      () async {
+    await createCandidate();
+    expect(
+      await store.applyStrategyCandidateLifecycle(
+        candidateId: 'btc-trend-1h-20261201-1000',
+        result: lifecycle(
+          status: StrategyLifecycleStatus.dataStale,
+          at: DateTime.utc(2026, 12, 1, 10, 35),
+          candleAt: DateTime.utc(2026, 12, 1, 10, 15),
+        ),
+      ),
+      isTrue,
+    );
+    expect(
+      await store.applyStrategyCandidateLifecycle(
+        candidateId: 'btc-trend-1h-20261201-1000',
+        result: lifecycle(
+          status: StrategyLifecycleStatus.monitoring,
+          at: DateTime.utc(2026, 12, 1, 10, 36),
+          candleAt: DateTime.utc(2026, 12, 1, 10, 10),
+        ),
+      ),
+      isFalse,
+    );
+    final record = await store.loadStrategyCandidate(
+      'btc-trend-1h-20261201-1000',
+    );
+    expect(record!.status, StrategyLifecycleStatus.dataStale);
+    expect(record.latestClosedCandleAt, latestClosedCandleAt);
   });
 
 }
