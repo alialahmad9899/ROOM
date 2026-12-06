@@ -6,6 +6,7 @@ import 'package:orbit_ai/domain/market/market_interval.dart';
 import 'package:orbit_ai/domain/market/strategy_assessment.dart';
 import 'package:orbit_ai/domain/market/strategy_lifecycle_evaluator.dart';
 import 'package:path/path.dart' as p;
+import 'package:sqflite/sqflite.dart' as sqflite;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
@@ -33,7 +34,7 @@ void main() {
     }
   });
 
-  final createdAt = DateTime.utc(2026, 12, 1, 10);
+  final createdAt = DateTime.utc(2026, 12, 1, 10, 20);
   final validUntil = DateTime.utc(2026, 12, 1, 12);
   final latestClosedCandleAt = DateTime.utc(2026, 12, 1, 10, 15);
 
@@ -338,4 +339,103 @@ void main() {
       throwsArgumentError,
     );
   });
+  test('migrates a v4 database to v5 without losing candles or cursors',
+      () async {
+    final legacyPath = p.join(temporaryDirectory.path, 'legacy_v4.db');
+    final legacy = await databaseFactoryFfi.openDatabase(
+      legacyPath,
+      options: sqflite.OpenDatabaseOptions(
+        version: 4,
+        onCreate: (db, version) async {
+          await db.execute('''
+            CREATE TABLE market_candles (
+              symbol TEXT NOT NULL,
+              instrument_id TEXT NOT NULL,
+              transport TEXT NOT NULL,
+              interval_code TEXT NOT NULL,
+              open_time_ms INTEGER NOT NULL,
+              close_time_ms INTEGER NOT NULL,
+              open REAL NOT NULL,
+              high REAL NOT NULL,
+              low REAL NOT NULL,
+              close REAL NOT NULL,
+              volume REAL NOT NULL,
+              is_closed INTEGER NOT NULL,
+              event_time_ms INTEGER NOT NULL,
+              received_at_ms INTEGER NOT NULL,
+              processed_at_ms INTEGER NOT NULL,
+              source_clock_offset_ms INTEGER NOT NULL DEFAULT 0,
+              source_id TEXT NOT NULL,
+              PRIMARY KEY (instrument_id, source_id, interval_code, open_time_ms)
+            )
+          ''');
+          await db.execute('''
+            CREATE TABLE market_sync_state (
+              symbol TEXT NOT NULL,
+              instrument_id TEXT NOT NULL,
+              source_id TEXT NOT NULL,
+              interval_code TEXT NOT NULL,
+              resume_open_time_ms INTEGER NOT NULL,
+              updated_at_ms INTEGER NOT NULL,
+              PRIMARY KEY (instrument_id, source_id, interval_code)
+            )
+          ''');
+        },
+      ),
+    );
+    const openTime = 1796258700000;
+    await legacy.insert('market_candles', {
+      'symbol': 'BTCUSDT',
+      'instrument_id': 'crypto.spot.binance.BTC.USDT',
+      'transport': 'rest',
+      'interval_code': '15m',
+      'open_time_ms': openTime,
+      'close_time_ms': openTime + 899999,
+      'open': 42000.0,
+      'high': 42200.0,
+      'low': 41900.0,
+      'close': 42125.0,
+      'volume': 10.0,
+      'is_closed': 1,
+      'event_time_ms': openTime + 899999,
+      'received_at_ms': openTime + 900000,
+      'processed_at_ms': openTime + 900001,
+      'source_clock_offset_ms': 0,
+      'source_id': 'binance_spot_public',
+    });
+    await legacy.insert('market_sync_state', {
+      'symbol': 'BTCUSDT',
+      'instrument_id': 'crypto.spot.binance.BTC.USDT',
+      'source_id': 'binance_spot_public',
+      'interval_code': '15m',
+      'resume_open_time_ms': openTime + 900000,
+      'updated_at_ms': openTime + 900002,
+    });
+    await legacy.close();
+
+    final migrated = await SqliteCandleStore.open(
+      factory: databaseFactoryFfi,
+      databasePath: legacyPath,
+    );
+    try {
+      expect(await migrated.schemaVersion, 5);
+      final candles = await migrated.latestCandles(
+        symbol: 'BTCUSDT',
+        instrumentId: 'crypto.spot.binance.BTC.USDT',
+        sourceId: 'binance_spot_public',
+        interval: MarketInterval.fifteenMinutes,
+      );
+      expect(candles, hasLength(1));
+      expect(candles.single.close, 42125.0);
+      final cursors = await migrated.loadResumeCursors(
+        symbol: 'BTCUSDT',
+        instrumentId: 'crypto.spot.binance.BTC.USDT',
+        sourceId: 'binance_spot_public',
+      );
+      expect(cursors[MarketInterval.fifteenMinutes], openTime + 900000);
+    } finally {
+      await migrated.close();
+    }
+  });
+
 }

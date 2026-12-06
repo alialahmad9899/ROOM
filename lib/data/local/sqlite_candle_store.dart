@@ -761,7 +761,6 @@ class SqliteCandleStore {
       final latestClosedCandleAtMs =
           result.latestClosedCandleAt!.toUtc().millisecondsSinceEpoch;
       if (evaluatedAtMs < createdAtMs ||
-          latestClosedCandleAtMs < createdAtMs ||
           (lastEvaluatedAtMs != null && evaluatedAtMs < lastEvaluatedAtMs)) {
         return false;
       }
