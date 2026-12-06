@@ -1,3 +1,4 @@
+import 'candle.dart';
 import 'strategy_assessment.dart';
 
 enum StrategyLifecycleStatus {
@@ -61,6 +62,42 @@ class StrategyLifecycleResult {
 class StrategyLifecycleEvaluator {
   const StrategyLifecycleEvaluator();
 
+  /// Evaluates a confirmed, closed candle and derives OHLC/time directly
+  /// from the market-data model so callers cannot accidentally pass an open bar.
+  StrategyLifecycleResult evaluateClosedCandle({
+    required StrategyAssessment assessment,
+    required Candle candle,
+    required DateTime candidateCreatedAt,
+    required DateTime validUntil,
+    required DateTime now,
+    required StrategyLifecycleStatus previousStatus,
+    required DateTime? entryReachedAt,
+    required double? previouslyReachedTargetMultipleR,
+    required Duration maximumDataAge,
+  }) {
+    if (!candle.isClosed) {
+      throw ArgumentError('Lifecycle evaluation requires a confirmed closed candle.');
+    }
+    if (candle.interval != assessment.interval) {
+      throw ArgumentError('Candle interval does not match the strategy execution interval.');
+    }
+    candle.validate();
+    return evaluate(
+      assessment: assessment,
+      candidateCreatedAt: candidateCreatedAt,
+      validUntil: validUntil,
+      now: now,
+      previousStatus: previousStatus,
+      entryReachedAt: entryReachedAt,
+      previouslyReachedTargetMultipleR: previouslyReachedTargetMultipleR,
+      latestClosedCandleAt: candle.closeTimeUtc,
+      maximumDataAge: maximumDataAge,
+      latestPrice: candle.close,
+      latestCandleHigh: candle.high,
+      latestCandleLow: candle.low,
+    );
+  }
+
   StrategyLifecycleResult evaluate({
     required StrategyAssessment assessment,
     required DateTime candidateCreatedAt,
@@ -119,11 +156,13 @@ class StrategyLifecycleEvaluator {
       );
     }
 
-    // Expiry is time-based and decidable even when market data is stale.
-    if (!now.isBefore(validUntil)) {
+    if (previousStatus == StrategyLifecycleStatus.stopped ||
+        previousStatus == StrategyLifecycleStatus.invalidated ||
+        previousStatus == StrategyLifecycleStatus.expired ||
+        previousStatus == StrategyLifecycleStatus.evaluated) {
       return _result(
-        StrategyLifecycleStatus.expired,
-        'انتهت مدة صلاحية الفكرة قبل تحقق شرط إغلاقها.',
+        previousStatus,
+        'هذه الفكرة وصلت إلى حالة نهائية ولا يعاد فتحها.',
         now,
         latestPrice,
         latestCandleHigh,
@@ -133,13 +172,11 @@ class StrategyLifecycleEvaluator {
       );
     }
 
-    if (previousStatus == StrategyLifecycleStatus.stopped ||
-        previousStatus == StrategyLifecycleStatus.invalidated ||
-        previousStatus == StrategyLifecycleStatus.expired ||
-        previousStatus == StrategyLifecycleStatus.evaluated) {
+    // Expiry is time-based and decidable even when market data is stale.
+    if (!now.isBefore(validUntil)) {
       return _result(
-        previousStatus,
-        'هذه الفكرة وصلت إلى حالة نهائية ولا يعاد فتحها.',
+        StrategyLifecycleStatus.expired,
+        'انتهت مدة صلاحية الفكرة قبل تحقق شرط إغلاقها.',
         now,
         latestPrice,
         latestCandleHigh,

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:orbit_ai/domain/market/candle.dart';
 import 'package:orbit_ai/domain/market/market_interval.dart';
 import 'package:orbit_ai/domain/market/strategy_assessment.dart';
 import 'package:orbit_ai/domain/market/strategy_lifecycle_evaluator.dart';
@@ -328,5 +329,121 @@ void main() {
 
     expect(invertedWindow.status, StrategyLifecycleStatus.invalidInput);
     expect(futureCreated.status, StrategyLifecycleStatus.invalidInput);
+  });  test('preserves a terminal stopped outcome after expiry time passes', () {
+    final result = evaluate(
+      previousStatus: StrategyLifecycleStatus.stopped,
+      entryAt: candleAt.subtract(const Duration(minutes: 1)),
+      evaluatedAt: validUntil.add(const Duration(hours: 1)),
+    );
+
+    expect(result.status, StrategyLifecycleStatus.stopped);
+    expect(result.isTerminal, isTrue);
   });
+
+  test('typed closed-candle entry point uses candle OHLC and close timestamp', () {
+    final candle = Candle(
+      symbol: 'BTCUSDT',
+      instrumentId: 'crypto.spot.binance.BTC.USDT',
+      interval: MarketInterval.oneHour,
+      openTimeMs: DateTime.utc(2026, 12, 1, 10).millisecondsSinceEpoch,
+      closeTimeMs: candleAt.millisecondsSinceEpoch,
+      open: 100,
+      high: 101,
+      low: 99,
+      close: 100,
+      volume: 5,
+      isClosed: true,
+      eventTimeMs: candleAt.millisecondsSinceEpoch,
+      receivedAtMs: now.millisecondsSinceEpoch,
+      processedAtMs: now.millisecondsSinceEpoch,
+      sourceClockOffsetMs: 0,
+      sourceId: 'binance_spot_public',
+    );
+
+    final result = evaluator.evaluateClosedCandle(
+      assessment: assessment(),
+      candle: candle,
+      candidateCreatedAt: createdAt,
+      validUntil: validUntil,
+      now: now,
+      previousStatus: StrategyLifecycleStatus.monitoring,
+      entryReachedAt: null,
+      previouslyReachedTargetMultipleR: null,
+      maximumDataAge: maximumDataAge,
+    );
+
+    expect(result.status, StrategyLifecycleStatus.entryReached);
+    expect(result.latestClosedCandleAt, candle.closeTimeUtc);
+    expect(result.latestCandleHigh, 101);
+    expect(result.latestCandleLow, 99);
+    expect(result.latestPrice, 100);
+  });
+
+  test('typed lifecycle entry point rejects open candles and mismatched intervals', () {
+    final openCandle = Candle(
+      symbol: 'BTCUSDT',
+      interval: MarketInterval.oneHour,
+      openTimeMs: DateTime.utc(2026, 12, 1, 10).millisecondsSinceEpoch,
+      closeTimeMs: candleAt.millisecondsSinceEpoch,
+      open: 100,
+      high: 101,
+      low: 99,
+      close: 100,
+      volume: 5,
+      isClosed: false,
+      eventTimeMs: candleAt.millisecondsSinceEpoch,
+      receivedAtMs: now.millisecondsSinceEpoch,
+      processedAtMs: now.millisecondsSinceEpoch,
+      sourceClockOffsetMs: 0,
+      sourceId: 'binance_spot_public',
+    );
+    final wrongIntervalCandle = Candle(
+      symbol: 'BTCUSDT',
+      interval: MarketInterval.fifteenMinutes,
+      openTimeMs: DateTime.utc(2026, 12, 1, 10).millisecondsSinceEpoch,
+      closeTimeMs: candleAt.millisecondsSinceEpoch,
+      open: 100,
+      high: 101,
+      low: 99,
+      close: 100,
+      volume: 5,
+      isClosed: true,
+      eventTimeMs: candleAt.millisecondsSinceEpoch,
+      receivedAtMs: now.millisecondsSinceEpoch,
+      processedAtMs: now.millisecondsSinceEpoch,
+      sourceClockOffsetMs: 0,
+      sourceId: 'binance_spot_public',
+    );
+
+    expect(
+      () => evaluator.evaluateClosedCandle(
+        assessment: assessment(),
+        candle: openCandle,
+        candidateCreatedAt: createdAt,
+        validUntil: validUntil,
+        now: now,
+        previousStatus: StrategyLifecycleStatus.monitoring,
+        entryReachedAt: null,
+        previouslyReachedTargetMultipleR: null,
+        maximumDataAge: maximumDataAge,
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => evaluator.evaluateClosedCandle(
+        assessment: assessment(),
+        candle: wrongIntervalCandle,
+        candidateCreatedAt: createdAt,
+        validUntil: validUntil,
+        now: now,
+        previousStatus: StrategyLifecycleStatus.monitoring,
+        entryReachedAt: null,
+        previouslyReachedTargetMultipleR: null,
+        maximumDataAge: maximumDataAge,
+      ),
+      throwsArgumentError,
+    );
+  });
+
+
 }

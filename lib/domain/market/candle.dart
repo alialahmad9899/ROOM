@@ -69,6 +69,9 @@ class Candle {
   DateTime get openTimeUtc =>
       DateTime.fromMillisecondsSinceEpoch(openTimeMs, isUtc: true);
 
+  DateTime get closeTimeUtc =>
+      DateTime.fromMillisecondsSinceEpoch(closeTimeMs, isUtc: true);
+
   DateTime get receivedAtUtc =>
       DateTime.fromMillisecondsSinceEpoch(receivedAtMs, isUtc: true);
 

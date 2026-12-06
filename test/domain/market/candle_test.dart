@@ -69,6 +69,10 @@ void main() {
       );
 
       expect(candle.isClosed, isTrue);
+      expect(
+        candle.closeTimeUtc,
+        DateTime.fromMillisecondsSinceEpoch(1796259599999, isUtc: true),
+      );
     });
 
     test('rejects inconsistent OHLC data', () {
