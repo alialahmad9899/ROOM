@@ -847,6 +847,7 @@ class SqliteCandleStore {
           'to_status': result.status.name,
           'evaluated_at_ms': evaluatedAtMs,
           'latest_price': result.latestPrice,
+          'latest_closed_candle_at_ms': latestClosedCandleAtMs,
           'reason': result.reason,
           'reached_target_multiple_r': reached?.multipleR,
           'reached_target_price': reached?.price,
