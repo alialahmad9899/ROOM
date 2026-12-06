@@ -668,4 +668,60 @@ void main() {
     }
   });
 
+  test('finalizes a candidate after all planned targets have been reached',
+      () async {
+    await createCandidate();
+    final targetLevels = [
+      (target: pricePlan.targets[0], price: 106, high: 106, low: 104),
+      (target: pricePlan.targets[1], price: 111, high: 111, low: 108),
+      (target: pricePlan.targets[2], price: 116, high: 116, low: 112),
+    ];
+    var time = DateTime.utc(2026, 12, 1, 10, 25);
+    for (final item in targetLevels) {
+      expect(
+        await store.applyStrategyCandidateLifecycle(
+          candidateId: 'btc-trend-1h-20261201-1000',
+          result: lifecycle(
+            status: StrategyLifecycleStatus.targetReached,
+            price: item.price,
+            high: item.high,
+            low: item.low,
+            at: time,
+            candleAt: time,
+            entryAt: DateTime.utc(2026, 12, 1, 10, 25),
+            reachedTarget: item.target,
+          ),
+        ),
+        isTrue,
+      );
+      time = time.add(const Duration(minutes: 5));
+    }
+
+    expect(
+      await store.finalizeStrategyCandidateEvaluation(
+        candidateId: 'btc-trend-1h-20261201-1000',
+        evaluatedAt: time,
+        reason: 'تم بلوغ جميع الأهداف الثلاثة وإغلاق التقييم.',
+      ),
+      isTrue,
+    );
+    final record = await store.loadStrategyCandidate(
+      'btc-trend-1h-20261201-1000',
+    );
+    expect(record!.status, StrategyLifecycleStatus.evaluated);
+    expect(record.outcomeStatus, StrategyLifecycleStatus.targetReached);
+    expect(record.reachedTarget?.multipleR, 3);
+    final events = await store.loadStrategyCandidateEvents(
+      'btc-trend-1h-20261201-1000',
+    );
+    expect(
+      events.where((event) => event.type == StrategyCandidateEventType.targetProgress),
+      hasLength(3),
+    );
+    expect(events.last.type, StrategyCandidateEventType.evaluationCompleted);
+    expect(events.last.fromStatus, StrategyLifecycleStatus.targetReached);
+    expect(events.last.toStatus, StrategyLifecycleStatus.evaluated);
+  });
+
+
 }

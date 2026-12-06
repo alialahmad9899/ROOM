@@ -318,8 +318,10 @@ class StrategyRiskEngine {
     if ((expectedDistance - plan.riskDistance).abs() > tolerance) {
       return 'مسافة المخاطرة لا تتطابق مع سعر الدخول ووقف الخسارة.';
     }
-    if ((direction == StrategyDirection.long && stop >= entry) ||
-        (direction == StrategyDirection.short && stop <= entry)) {
+    if ((direction == StrategyDirection.long &&
+            stop >= plan.effectiveEntryZoneLowerBound) ||
+        (direction == StrategyDirection.short &&
+            stop <= plan.effectiveEntryZoneUpperBound)) {
       return 'وقف الخسارة يقع في جهة غير صحيحة بالنسبة للاتجاه.';
     }
     if (plan.targets.isEmpty) return 'لا توجد أهداف سعرية قابلة للتقييم.';

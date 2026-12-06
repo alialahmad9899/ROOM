@@ -227,4 +227,27 @@ void main() {
       throwsArgumentError,
     );
   });
+  test('rejects a stop that sits inside the entry zone', () {
+    const planWithWideEntryZone = StrategyPricePlan(
+      referenceEntryPrice: 100,
+      entryZoneLowerBound: 98,
+      entryZoneUpperBound: 102,
+      stopLoss: 99,
+      riskDistance: 1,
+      riskDistanceAtr: 0.5,
+      targets: [StrategyPriceTarget(multipleR: 1, price: 101)],
+    );
+    final result = engine.calculate(
+      direction: StrategyDirection.long,
+      plan: planWithWideEntryZone,
+      accountEquityQuote: 10000,
+      policy: policy,
+      costs: costs,
+    );
+
+    expect(result.isSized, isFalse);
+    expect(result.reason, contains('جهة غير صحيحة'));
+  });
+
+
 }

@@ -363,6 +363,8 @@ void main() {
     final result = evaluator.evaluateClosedCandle(
       assessment: assessment(),
       candle: candle,
+      expectedInstrumentId: 'crypto.spot.binance.BTC.USDT',
+      expectedSourceId: 'binance_spot_public',
       candidateCreatedAt: createdAt,
       validUntil: validUntil,
       now: now,
@@ -419,6 +421,8 @@ void main() {
       () => evaluator.evaluateClosedCandle(
         assessment: assessment(),
         candle: openCandle,
+        expectedInstrumentId: 'crypto.spot.binance.BTC.USDT',
+        expectedSourceId: 'binance_spot_public',
         candidateCreatedAt: createdAt,
         validUntil: validUntil,
         now: now,
@@ -433,6 +437,81 @@ void main() {
       () => evaluator.evaluateClosedCandle(
         assessment: assessment(),
         candle: wrongIntervalCandle,
+        expectedInstrumentId: 'crypto.spot.binance.BTC.USDT',
+        expectedSourceId: 'binance_spot_public',
+        candidateCreatedAt: createdAt,
+        validUntil: validUntil,
+        now: now,
+        previousStatus: StrategyLifecycleStatus.monitoring,
+        entryReachedAt: null,
+        previouslyReachedTargetMultipleR: null,
+        maximumDataAge: maximumDataAge,
+      ),
+      throwsArgumentError,
+    );
+  });
+
+
+  test('does not regress from targetReached to entryReached on a later candle', () {
+    final entryAt = candleAt.subtract(const Duration(minutes: 1));
+    final result = evaluate(
+      price: 104,
+      high: 104.5,
+      low: 99,
+      entryAt: entryAt,
+      previousStatus: StrategyLifecycleStatus.targetReached,
+      previousTargetR: 1,
+      dataAt: candleAt.add(const Duration(minutes: 15)),
+      evaluatedAt: now.add(const Duration(minutes: 15)),
+    );
+
+    expect(result.status, StrategyLifecycleStatus.targetReached);
+    expect(result.reachedTargets, isEmpty);
+  });
+
+  test('rejects a stop placed inside the entry zone', () {
+    const invalidStopPlan = StrategyPricePlan(
+      referenceEntryPrice: 100,
+      entryZoneLowerBound: 98,
+      entryZoneUpperBound: 102,
+      stopLoss: 99,
+      riskDistance: 1,
+      riskDistanceAtr: 0.5,
+      targets: [StrategyPriceTarget(multipleR: 1, price: 101)],
+    );
+
+    expect(
+      evaluate(candidate: assessment(plan: invalidStopPlan)).status,
+      StrategyLifecycleStatus.invalidInput,
+    );
+  });
+
+  test('typed lifecycle entry point rejects a different source or instrument', () {
+    final wrongSource = Candle(
+      symbol: 'BTCUSDT',
+      instrumentId: 'crypto.spot.binance.BTC.USDT',
+      interval: MarketInterval.oneHour,
+      openTimeMs: DateTime.utc(2026, 12, 1, 10).millisecondsSinceEpoch,
+      closeTimeMs: candleAt.millisecondsSinceEpoch,
+      open: 100,
+      high: 101,
+      low: 99,
+      close: 100,
+      volume: 5,
+      isClosed: true,
+      eventTimeMs: candleAt.millisecondsSinceEpoch,
+      receivedAtMs: now.millisecondsSinceEpoch,
+      processedAtMs: now.millisecondsSinceEpoch,
+      sourceClockOffsetMs: 0,
+      sourceId: 'untrusted_source',
+    );
+
+    expect(
+      () => evaluator.evaluateClosedCandle(
+        assessment: assessment(),
+        candle: wrongSource,
+        expectedInstrumentId: 'crypto.spot.binance.BTC.USDT',
+        expectedSourceId: 'binance_spot_public',
         candidateCreatedAt: createdAt,
         validUntil: validUntil,
         now: now,

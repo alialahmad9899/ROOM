@@ -67,6 +67,8 @@ class StrategyLifecycleEvaluator {
   StrategyLifecycleResult evaluateClosedCandle({
     required StrategyAssessment assessment,
     required Candle candle,
+    required String expectedInstrumentId,
+    required String expectedSourceId,
     required DateTime candidateCreatedAt,
     required DateTime validUntil,
     required DateTime now,
@@ -80,6 +82,10 @@ class StrategyLifecycleEvaluator {
     }
     if (candle.interval != assessment.interval) {
       throw ArgumentError('Candle interval does not match the strategy execution interval.');
+    }
+    if (candle.instrumentId != expectedInstrumentId ||
+        candle.sourceId != expectedSourceId) {
+      throw ArgumentError('Candle market identity does not match the stored candidate.');
     }
     candle.validate();
     return evaluate(
@@ -280,6 +286,20 @@ class StrategyLifecycleEvaluator {
       }
     }
 
+    if (hasReachedTarget ||
+        previousStatus == StrategyLifecycleStatus.targetReached) {
+      return _result(
+        StrategyLifecycleStatus.targetReached,
+        'تم بلوغ هدف سابق؛ الفكرة ما زالت قيد المتابعة للهدف التالي أو الإغلاق.',
+        now,
+        latestPrice,
+        latestCandleHigh,
+        latestCandleLow,
+        latestClosedCandleAt,
+        entryReachedAt: entryReachedAt,
+      );
+    }
+
     if (hasReachedEntry || entryTouched) {
       return _result(
         StrategyLifecycleStatus.entryReached,
@@ -346,8 +366,10 @@ class StrategyLifecycleEvaluator {
     if ((expectedRiskDistance - plan.riskDistance).abs() > tolerance) {
       return false;
     }
-    if ((direction == StrategyDirection.long && stop >= entry) ||
-        (direction == StrategyDirection.short && stop <= entry)) {
+    if ((direction == StrategyDirection.long &&
+            stop >= plan.effectiveEntryZoneLowerBound) ||
+        (direction == StrategyDirection.short &&
+            stop <= plan.effectiveEntryZoneUpperBound)) {
       return false;
     }
 

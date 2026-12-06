@@ -999,11 +999,27 @@ class SqliteCandleStore {
       final currentStatus = StrategyLifecycleStatus.values.byName(
         row['candidate_status']! as String,
       );
-      if (currentStatus != StrategyLifecycleStatus.stopped &&
-          currentStatus != StrategyLifecycleStatus.expired &&
-          currentStatus != StrategyLifecycleStatus.invalidated) {
-        return false;
+      var canFinalize = currentStatus == StrategyLifecycleStatus.stopped ||
+          currentStatus == StrategyLifecycleStatus.expired ||
+          currentStatus == StrategyLifecycleStatus.invalidated;
+      if (currentStatus == StrategyLifecycleStatus.targetReached) {
+        final rawTargets = jsonDecode(row['targets_json']! as String);
+        final reachedMultiple =
+            (row['reached_target_multiple_r'] as num?)?.toDouble();
+        if (rawTargets is List &&
+            rawTargets.isNotEmpty &&
+            reachedMultiple != null) {
+          final plannedMultiples = rawTargets
+              .whereType<Map>()
+              .map((item) => item['multiple_r'])
+              .whereType<num>()
+              .map((value) => value.toDouble())
+              .toList(growable: false);
+          canFinalize = plannedMultiples.isNotEmpty &&
+              plannedMultiples.every((multiple) => multiple <= reachedMultiple);
+        }
       }
+      if (!canFinalize) return false;
 
       final evaluatedAtMs = evaluatedAt.toUtc().millisecondsSinceEpoch;
       final createdAtMs = row['created_at_ms']! as int;
