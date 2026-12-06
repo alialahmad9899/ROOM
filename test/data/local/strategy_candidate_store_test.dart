@@ -680,9 +680,9 @@ void main() {
       () async {
     await createCandidate();
     final targetLevels = [
-      (target: pricePlan.targets[0], price: 106, high: 106, low: 104),
-      (target: pricePlan.targets[1], price: 111, high: 111, low: 108),
-      (target: pricePlan.targets[2], price: 116, high: 116, low: 112),
+      (target: pricePlan.targets[0], price: 106.0, high: 106.0, low: 104.0),
+      (target: pricePlan.targets[1], price: 111.0, high: 111.0, low: 108.0),
+      (target: pricePlan.targets[2], price: 116.0, high: 116.0, low: 112.0),
     ];
     var time = DateTime.utc(2026, 12, 1, 10, 25);
     for (final item in targetLevels) {
