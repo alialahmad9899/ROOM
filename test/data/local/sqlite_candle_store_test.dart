@@ -67,8 +67,8 @@ void main() {
   }
 
   group('SqliteCandleStore integration', () {
-    test('reports SQLite schema version 4 after opening', () async {
-      expect(await store.schemaVersion, 4);
+    test('reports SQLite schema version 5 after opening', () async {
+      expect(await store.schemaVersion, 5);
     });
 
 

@@ -10,6 +10,9 @@ import '../../domain/market/candle.dart';
 import '../../domain/market/candle_storage_snapshot.dart';
 import '../../domain/market/market_interval.dart';
 import '../../domain/market/local_backup_import_report.dart';
+import '../../domain/market/strategy_assessment.dart';
+import '../../domain/market/strategy_candidate_record.dart';
+import '../../domain/market/strategy_lifecycle_evaluator.dart';
 
 class SqliteCandleStore {
   static const _maximumBackupRecordCharacters = 64 * 1024;
@@ -47,15 +50,17 @@ class SqliteCandleStore {
     final database = await selectedFactory.openDatabase(
       resolvedPath,
       options: sqflite.OpenDatabaseOptions(
-        version: 4,
+        version: 5,
         onCreate: (db, version) async {
           await _createCandleSchema(db);
           await _createSyncStateSchema(db);
+          await _createStrategyCandidateSchema(db);
         },
         onUpgrade: (db, oldVersion, newVersion) async {
           if (oldVersion < 2) await _createSyncStateSchema(db);
           if (oldVersion < 3) await _migrateInstrumentMetadata(db);
           if (oldVersion < 4) await _migrateSourceAwareIdentity(db);
+          if (oldVersion < 5) await _createStrategyCandidateSchema(db);
         },
       ),
     );
@@ -280,6 +285,61 @@ class SqliteCandleStore {
         updated_at_ms INTEGER NOT NULL,
         PRIMARY KEY (instrument_id, source_id, interval_code)
       )
+    ''');
+  }
+
+  static Future<void> _createStrategyCandidateSchema(
+    sqflite.DatabaseExecutor db,
+  ) async {
+    await db.execute('''
+      CREATE TABLE strategy_candidates (
+        candidate_id TEXT NOT NULL PRIMARY KEY,
+        symbol TEXT NOT NULL,
+        instrument_id TEXT NOT NULL,
+        source_id TEXT NOT NULL,
+        strategy_code TEXT NOT NULL,
+        interval_code TEXT NOT NULL,
+        direction TEXT NOT NULL,
+        candidate_status TEXT NOT NULL,
+        created_at_ms INTEGER NOT NULL,
+        valid_until_ms INTEGER NOT NULL,
+        updated_at_ms INTEGER NOT NULL,
+        last_evaluated_at_ms INTEGER,
+        reference_entry_price REAL NOT NULL,
+        stop_loss REAL NOT NULL,
+        risk_distance REAL NOT NULL,
+        risk_distance_atr REAL NOT NULL,
+        targets_json TEXT NOT NULL,
+        evidence_json TEXT NOT NULL,
+        reason TEXT NOT NULL,
+        latest_price REAL,
+        reached_target_multiple_r REAL,
+        reached_target_price REAL
+      )
+    ''');
+    await db.execute('''
+      CREATE INDEX idx_strategy_candidates_scope
+      ON strategy_candidates(
+        instrument_id, source_id, interval_code, candidate_status, updated_at_ms DESC
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE strategy_candidate_events (
+        event_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        candidate_id TEXT NOT NULL,
+        event_type TEXT NOT NULL,
+        from_status TEXT,
+        to_status TEXT NOT NULL,
+        evaluated_at_ms INTEGER NOT NULL,
+        latest_price REAL,
+        reason TEXT NOT NULL,
+        reached_target_multiple_r REAL,
+        reached_target_price REAL
+      )
+    ''');
+    await db.execute('''
+      CREATE INDEX idx_strategy_candidate_events_candidate
+      ON strategy_candidate_events(candidate_id, event_id ASC)
     ''');
   }
 
@@ -547,6 +607,276 @@ class SqliteCandleStore {
     }
 
     return Map<MarketInterval, int>.unmodifiable(cursors);
+  }
+
+  /// Creates an immutable research candidate record.
+  ///
+  /// Repeated calls with the same candidate ID and identity are idempotent:
+  /// the original creation time, expiry and price plan are never reset.
+  Future<bool> saveStrategyCandidate({
+    required String candidateId,
+    required String symbol,
+    required String instrumentId,
+    required String sourceId,
+    required StrategyAssessment assessment,
+    required DateTime createdAt,
+    required DateTime validUntil,
+  }) async {
+    if (candidateId.trim().isEmpty ||
+        candidateId.length > 128 ||
+        symbol.trim().isEmpty ||
+        instrumentId.trim().isEmpty ||
+        sourceId.trim().isEmpty) {
+      throw ArgumentError('Candidate and market identity fields are required.');
+    }
+    if (!assessment.isCandidate ||
+        assessment.status != StrategyAssessmentStatus.monitoring ||
+        assessment.pricePlan == null) {
+      throw ArgumentError('Only a valid monitoring candidate can be saved.');
+    }
+    if (!validUntil.isAfter(createdAt)) {
+      throw ArgumentError('Candidate validity must end after creation.');
+    }
+
+    final plan = assessment.pricePlan!;
+    final createdAtMs = createdAt.toUtc().millisecondsSinceEpoch;
+    final validUntilMs = validUntil.toUtc().millisecondsSinceEpoch;
+    if (createdAtMs <= 0 ||
+        validUntilMs <= createdAtMs ||
+        !plan.referenceEntryPrice.isFinite ||
+        plan.referenceEntryPrice <= 0 ||
+        !plan.stopLoss.isFinite ||
+        plan.stopLoss <= 0 ||
+        !plan.riskDistance.isFinite ||
+        plan.riskDistance <= 0 ||
+        !plan.riskDistanceAtr.isFinite ||
+        plan.riskDistanceAtr <= 0 ||
+        plan.targets.isEmpty) {
+      throw ArgumentError('Candidate price plan or timestamps are invalid.');
+    }
+
+    return _database.transaction((transaction) async {
+      final existing = await transaction.query(
+        'strategy_candidates',
+        where: 'candidate_id = ?',
+        whereArgs: [candidateId],
+        limit: 1,
+      );
+      if (existing.isNotEmpty) {
+        final row = existing.single;
+        final sameIdentity = row['symbol'] == symbol &&
+            row['instrument_id'] == instrumentId &&
+            row['source_id'] == sourceId &&
+            row['strategy_code'] == assessment.strategy.name &&
+            row['interval_code'] == assessment.interval.exchangeCode &&
+            row['direction'] == assessment.direction.name;
+        if (!sameIdentity) {
+          throw StateError(
+            'Candidate ID is already bound to a different market or strategy identity.',
+          );
+        }
+        return false;
+      }
+
+      await transaction.insert('strategy_candidates', {
+        'candidate_id': candidateId,
+        'symbol': symbol,
+        'instrument_id': instrumentId,
+        'source_id': sourceId,
+        'strategy_code': assessment.strategy.name,
+        'interval_code': assessment.interval.exchangeCode,
+        'direction': assessment.direction.name,
+        'candidate_status': StrategyLifecycleStatus.monitoring.name,
+        'created_at_ms': createdAtMs,
+        'valid_until_ms': validUntilMs,
+        'updated_at_ms': createdAtMs,
+        'last_evaluated_at_ms': null,
+        'reference_entry_price': plan.referenceEntryPrice,
+        'stop_loss': plan.stopLoss,
+        'risk_distance': plan.riskDistance,
+        'risk_distance_atr': plan.riskDistanceAtr,
+        'targets_json': jsonEncode([
+          for (final target in plan.targets)
+            {'multiple_r': target.multipleR, 'price': target.price},
+        ]),
+        'evidence_json': jsonEncode(assessment.evidence),
+        'reason': assessment.reason,
+        'latest_price': null,
+        'reached_target_multiple_r': null,
+        'reached_target_price': null,
+      });
+
+      await transaction.insert('strategy_candidate_events', {
+        'candidate_id': candidateId,
+        'event_type': StrategyCandidateEventType.created.name,
+        'from_status': null,
+        'to_status': StrategyLifecycleStatus.monitoring.name,
+        'evaluated_at_ms': createdAtMs,
+        'latest_price': plan.referenceEntryPrice,
+        'reason': 'تم إنشاء مرشح بحثي وحفظ خطة السعر الأصلية.',
+        'reached_target_multiple_r': null,
+        'reached_target_price': null,
+      });
+      return true;
+    });
+  }
+
+  /// Applies a lifecycle evaluation in chronological order and appends an
+  /// immutable event only when the state changes or a higher R target is hit.
+  Future<bool> applyStrategyCandidateLifecycle({
+    required String candidateId,
+    required StrategyLifecycleResult result,
+  }) async {
+    if (candidateId.trim().isEmpty) {
+      throw ArgumentError.value(candidateId, 'candidateId');
+    }
+    if (result.status == StrategyLifecycleStatus.notCandidate ||
+        result.status == StrategyLifecycleStatus.invalidInput ||
+        result.latestPrice == null ||
+        !result.latestPrice!.isFinite ||
+        result.latestPrice! <= 0) {
+      throw ArgumentError('Only a valid candidate lifecycle result can be saved.');
+    }
+
+    return _database.transaction((transaction) async {
+      final rows = await transaction.query(
+        'strategy_candidates',
+        where: 'candidate_id = ?',
+        whereArgs: [candidateId],
+        limit: 1,
+      );
+      if (rows.isEmpty) {
+        throw StateError('Strategy candidate does not exist.');
+      }
+      final row = rows.single;
+      final evaluatedAtMs = result.evaluatedAt.toUtc().millisecondsSinceEpoch;
+      final createdAtMs = row['created_at_ms']! as int;
+      final lastEvaluatedAtMs = row['last_evaluated_at_ms'] as int?;
+      if (evaluatedAtMs < createdAtMs ||
+          (lastEvaluatedAtMs != null && evaluatedAtMs < lastEvaluatedAtMs)) {
+        return false;
+      }
+
+      final currentStatus = StrategyLifecycleStatus.values.byName(
+        row['candidate_status']! as String,
+      );
+      if (currentStatus == StrategyLifecycleStatus.invalidated ||
+          currentStatus == StrategyLifecycleStatus.expired) {
+        return false;
+      }
+
+      final reached = result.reachedTarget;
+      if (result.status == StrategyLifecycleStatus.targetReached &&
+          reached == null) {
+        throw ArgumentError('A reached target must include its R multiple and price.');
+      }
+
+      if (currentStatus == StrategyLifecycleStatus.targetReached) {
+        if (result.status != StrategyLifecycleStatus.targetReached) {
+          return false;
+        }
+        final oldMultiple =
+            (row['reached_target_multiple_r'] as num?)?.toDouble() ?? 0;
+        if (reached!.multipleR <= oldMultiple) {
+          return false;
+        }
+
+        await transaction.update(
+          'strategy_candidates',
+          {
+            'updated_at_ms': evaluatedAtMs,
+            'last_evaluated_at_ms': evaluatedAtMs,
+            'latest_price': result.latestPrice,
+            'reason': result.reason,
+            'reached_target_multiple_r': reached.multipleR,
+            'reached_target_price': reached.price,
+          },
+          where: 'candidate_id = ?',
+          whereArgs: [candidateId],
+        );
+        await transaction.insert('strategy_candidate_events', {
+          'candidate_id': candidateId,
+          'event_type': StrategyCandidateEventType.targetProgress.name,
+          'from_status': currentStatus.name,
+          'to_status': StrategyLifecycleStatus.targetReached.name,
+          'evaluated_at_ms': evaluatedAtMs,
+          'latest_price': result.latestPrice,
+          'reason': result.reason,
+          'reached_target_multiple_r': reached.multipleR,
+          'reached_target_price': reached.price,
+        });
+        return true;
+      }
+
+      final statusChanged = result.status != currentStatus;
+      await transaction.update(
+        'strategy_candidates',
+        {
+          'candidate_status': result.status.name,
+          'updated_at_ms': evaluatedAtMs,
+          'last_evaluated_at_ms': evaluatedAtMs,
+          'latest_price': result.latestPrice,
+          'reason': result.reason,
+          'reached_target_multiple_r': reached?.multipleR,
+          'reached_target_price': reached?.price,
+        },
+        where: 'candidate_id = ?',
+        whereArgs: [candidateId],
+      );
+
+      if (statusChanged) {
+        await transaction.insert('strategy_candidate_events', {
+          'candidate_id': candidateId,
+          'event_type': StrategyCandidateEventType.lifecycleTransition.name,
+          'from_status': currentStatus.name,
+          'to_status': result.status.name,
+          'evaluated_at_ms': evaluatedAtMs,
+          'latest_price': result.latestPrice,
+          'reason': result.reason,
+          'reached_target_multiple_r': reached?.multipleR,
+          'reached_target_price': reached?.price,
+        });
+      }
+      return true;
+    });
+  }
+
+  Future<StrategyCandidateRecord?> loadStrategyCandidate(
+    String candidateId,
+  ) async {
+    final rows = await _database.query(
+      'strategy_candidates',
+      where: 'candidate_id = ?',
+      whereArgs: [candidateId],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return StrategyCandidateRecord.fromDatabaseMap(
+      Map<String, Object?>.from(rows.single),
+    );
+  }
+
+  Future<List<StrategyCandidateLifecycleEvent>> loadStrategyCandidateEvents(
+    String candidateId, {
+    int limit = 500,
+  }) async {
+    if (limit < 1 || limit > 5000) {
+      throw ArgumentError.value(limit, 'limit', 'Must be between 1 and 5000.');
+    }
+    final rows = await _database.query(
+      'strategy_candidate_events',
+      where: 'candidate_id = ?',
+      whereArgs: [candidateId],
+      orderBy: 'event_id ASC',
+      limit: limit,
+    );
+    return rows
+        .map(
+          (row) => StrategyCandidateLifecycleEvent.fromDatabaseMap(
+            Map<String, Object?>.from(row),
+          ),
+        )
+        .toList(growable: false);
   }
 
   Future<void> _upsertAllInTransaction(
