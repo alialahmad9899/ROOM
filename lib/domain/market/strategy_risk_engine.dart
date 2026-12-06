@@ -302,6 +302,11 @@ class StrategyRiskEngine {
     final entry = plan.referenceEntryPrice;
     final stop = plan.stopLoss;
     if (!_isPositiveFinite(entry) ||
+        !_isPositiveFinite(plan.effectiveEntryZoneLowerBound) ||
+        !_isPositiveFinite(plan.effectiveEntryZoneUpperBound) ||
+        plan.effectiveEntryZoneLowerBound > plan.effectiveEntryZoneUpperBound ||
+        entry < plan.effectiveEntryZoneLowerBound ||
+        entry > plan.effectiveEntryZoneUpperBound ||
         !_isPositiveFinite(stop) ||
         !_isPositiveFinite(plan.riskDistance) ||
         !_isPositiveFinite(plan.riskDistanceAtr)) {

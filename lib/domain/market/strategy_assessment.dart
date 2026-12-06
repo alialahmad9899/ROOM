@@ -24,6 +24,8 @@ class StrategyPricePlan {
     required this.riskDistance,
     required this.riskDistanceAtr,
     required this.targets,
+    this.entryZoneLowerBound,
+    this.entryZoneUpperBound,
   });
 
   /// The latest closed-candle price used for research, not a promised fill.
@@ -32,6 +34,13 @@ class StrategyPricePlan {
   final double riskDistance;
   final double riskDistanceAtr;
   final List<StrategyPriceTarget> targets;
+  final double? entryZoneLowerBound;
+  final double? entryZoneUpperBound;
+
+  double get effectiveEntryZoneLowerBound =>
+      entryZoneLowerBound ?? referenceEntryPrice;
+  double get effectiveEntryZoneUpperBound =>
+      entryZoneUpperBound ?? referenceEntryPrice;
 }
 
 class StrategyAssessment {

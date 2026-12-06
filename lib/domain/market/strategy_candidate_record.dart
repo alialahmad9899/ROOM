@@ -7,7 +7,9 @@ import 'strategy_lifecycle_evaluator.dart';
 enum StrategyCandidateEventType {
   created,
   lifecycleTransition,
+  entryReached,
   targetProgress,
+  evaluationCompleted,
 }
 
 class StrategyCandidateRecord {
@@ -32,6 +34,8 @@ class StrategyCandidateRecord {
     required this.reason,
     this.lastEvaluatedAt,
     this.latestClosedCandleAt,
+    this.entryReachedAt,
+    this.outcomeStatus,
     this.latestPrice,
     this.reachedTarget,
   })  : targets = List.unmodifiable(targets),
@@ -50,7 +54,11 @@ class StrategyCandidateRecord {
   final DateTime updatedAt;
   final DateTime? lastEvaluatedAt;
   final DateTime? latestClosedCandleAt;
+  final DateTime? entryReachedAt;
+  final StrategyLifecycleStatus? outcomeStatus;
   final double referenceEntryPrice;
+  final double entryZoneLowerBound;
+  final double entryZoneUpperBound;
   final double stopLoss;
   final double riskDistance;
   final double riskDistanceAtr;
@@ -126,8 +134,20 @@ class StrategyCandidateRecord {
       latestClosedCandleAt: row['latest_closed_candle_at_ms'] == null
           ? null
           : _utcDate(row['latest_closed_candle_at_ms']),
+      entryReachedAt: row['entry_reached_at_ms'] == null
+          ? null
+          : _utcDate(row['entry_reached_at_ms']),
+      outcomeStatus: row['outcome_status'] == null
+          ? null
+          : StrategyLifecycleStatus.values.byName(
+              row['outcome_status']! as String,
+            ),
       referenceEntryPrice:
           (row['reference_entry_price']! as num).toDouble(),
+      entryZoneLowerBound:
+          (row['entry_zone_lower_bound']! as num).toDouble(),
+      entryZoneUpperBound:
+          (row['entry_zone_upper_bound']! as num).toDouble(),
       stopLoss: (row['stop_loss']! as num).toDouble(),
       riskDistance: (row['risk_distance']! as num).toDouble(),
       riskDistanceAtr: (row['risk_distance_atr']! as num).toDouble(),
