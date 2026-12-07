@@ -9,7 +9,6 @@ import 'package:orbit_ai/domain/market/strategy_assessment.dart';
 import 'package:orbit_ai/domain/market/strategy_candidate_record.dart';
 import 'package:orbit_ai/domain/market/strategy_lifecycle_evaluator.dart';
 import 'package:path/path.dart' as p;
-import 'package:sqflite/sqflite.dart' as sqflite;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
@@ -181,6 +180,14 @@ void main() {
     )).single;
     expect(candidate.status, StrategyLifecycleStatus.entryReached);
     expect(candidate.entryReachedAt, nextCandle.closeTimeUtc);
+
+    final duplicateEntryCandle = await process(nextCandle);
+    expect(duplicateEntryCandle.updatedCount, 0);
+    expect(duplicateEntryCandle.activeCount, 1);
+    expect(
+      await store.loadStrategyCandidateEvents(candidate.candidateId),
+      hasLength(2),
+    );
 
     final targetOne = candle(
       DateTime.utc(2026, 12, 1, 12, 59, 59),

@@ -246,7 +246,9 @@ class _MarketHomePageState extends State<MarketHomePage> {
   void _enqueueCandidateLifecycle(Candle candle) {
     if (!candle.isClosed ||
         candle.interval != MarketInterval.oneHour ||
-        !_source.isServerClockSynchronized) {
+        !_source.isServerClockSynchronized ||
+        _qualityReport == null ||
+        !_qualityReport!.isClean) {
       return;
     }
 

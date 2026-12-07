@@ -1,7 +1,6 @@
 import '../../domain/market/candle.dart';
 import '../../domain/market/market_interval.dart';
 import '../../domain/market/strategy_assessment.dart';
-import '../../domain/market/strategy_candidate_record.dart';
 import '../../domain/market/strategy_lifecycle_evaluator.dart';
 import 'sqlite_candle_store.dart';
 
@@ -48,14 +47,14 @@ class StrategyCandidateLifecycleService {
   StrategyCandidateLifecycleService({
     required this.store,
     required this.policy,
-    StrategyLifecycleEvaluator evaluator = const StrategyLifecycleEvaluator(),
-  }) : _evaluator = evaluator {
+    this.evaluator = const StrategyLifecycleEvaluator(),
+  }) {
     policy.validate();
   }
 
   final SqliteCandleStore store;
   final StrategyCandidateLifecyclePolicy policy;
-  final StrategyLifecycleEvaluator _evaluator;
+  final StrategyLifecycleEvaluator evaluator;
 
   Future<StrategyCandidateProcessingReport> processClosedCandle({
     required Candle candle,
@@ -114,11 +113,11 @@ class StrategyCandidateLifecycleService {
       // event that arrives after a newer one.
       if (!closedAt.isAfter(candidate.createdAt) ||
           (candidate.latestClosedCandleAt != null &&
-              closedAt.isBefore(candidate.latestClosedCandleAt!))) {
+              !closedAt.isAfter(candidate.latestClosedCandleAt!))) {
         continue;
       }
 
-      final result = _evaluator.evaluateClosedCandle(
+      final result = evaluator.evaluateClosedCandle(
         assessment: candidate.toAssessment(),
         candle: candle,
         expectedInstrumentId: instrumentId,
