@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/local/local_backup_service.dart';
 import '../../data/local/sqlite_candle_store.dart';
 import '../../data/local/storage_budget_guard.dart';
+import '../../data/local/strategy_candidate_lifecycle_service.dart';
 import '../../domain/market/candle.dart';
 import '../../domain/market/candle_integrity_report.dart';
 import '../../domain/market/candle_storage_snapshot.dart';
@@ -45,6 +46,11 @@ class _MarketHomePageState extends State<MarketHomePage> {
   final Map<MarketInterval, List<Candle>> _analysisHistory = {};
   late final TechnicalMarketAnalyzer _technicalAnalyzer;
   late final BaselineStrategyEngine _strategyEngine;
+  late final StrategyCandidateLifecycleService _candidateLifecycleService;
+  Future<void> _candidateProcessingQueue = Future<void>.value();
+  int _activeResearchCandidateCount = 0;
+  String? _candidateLifecycleError;
+  String? _candidateLifecycleMessage;
   MultiTimeframeMarketAnalysis? _marketAnalysis;
   List<StrategyAssessment> _strategyAssessments = [];
   MarketConnectionStatus _connectionStatus =
@@ -67,12 +73,21 @@ class _MarketHomePageState extends State<MarketHomePage> {
       readinessPolicy: TechnicalMarketAnalyzer.conservativeReadinessPolicy(),
     );
     _strategyEngine = BaselineStrategyEngine();
+    _candidateLifecycleService = StrategyCandidateLifecycleService(
+      store: widget.candleStore,
+      // Provisional research-only timing assumptions; Reality Lab must validate them.
+      policy: const StrategyCandidateLifecyclePolicy(
+        candidateValidityIntervals: 3,
+        maximumDataAgeIntervals: 2,
+      ),
+    );
     _backupService = LocalBackupService(
       candleStore: widget.candleStore,
       storageBudgetGuard: widget.storageBudgetGuard,
     );
     _subscription = _source.events.listen(_handleFeedEvent);
     unawaited(_loadStoredCandles());
+    unawaited(_refreshActiveResearchCandidates());
     unawaited(_loadStorageSnapshot());
     unawaited(_source.start());
   }
@@ -189,6 +204,16 @@ class _MarketHomePageState extends State<MarketHomePage> {
       if (changed) setState(() {});
       if (event.candles.any((candle) => candle.isClosed)) {
         _recalculateMarketAnalysis();
+        final executionCandles = event.candles
+            .where(
+              (candle) =>
+                  candle.interval == MarketInterval.oneHour && candle.isClosed,
+            )
+            .toList(growable: false)
+          ..sort((left, right) => left.closeTimeMs.compareTo(right.closeTimeMs));
+        if (executionCandles.isNotEmpty) {
+          _enqueueCandidateLifecycle(executionCandles.last);
+        }
       }
       // REST history pages are persisted with their resume cursor before the
       // source emits this event. WebSocket candles use upsertAll separately.
@@ -210,8 +235,68 @@ class _MarketHomePageState extends State<MarketHomePage> {
           _candles[candle.interval] = candle;
         });
       }
-      if (candle.isClosed) _recalculateMarketAnalysis();
+      if (candle.isClosed) {
+        _recalculateMarketAnalysis();
+        _enqueueCandidateLifecycle(candle);
+      }
       unawaited(_persistCandles([candle]));
+    }
+  }
+
+  void _enqueueCandidateLifecycle(Candle candle) {
+    if (!candle.isClosed ||
+        candle.interval != MarketInterval.oneHour ||
+        !_source.isServerClockSynchronized) {
+      return;
+    }
+
+    final assessments = List<StrategyAssessment>.of(_strategyAssessments);
+    _candidateProcessingQueue = _candidateProcessingQueue.then((_) async {
+      if (!mounted) return;
+      try {
+        final offsetMs = _source.serverClockOffsetMs ?? 0;
+        final nowUtc = DateTime.now().toUtc().add(
+          Duration(milliseconds: offsetMs),
+        );
+        final report = await _candidateLifecycleService.processClosedCandle(
+          candle: candle,
+          symbol: _instrument.symbol,
+          instrumentId: _instrument.id,
+          sourceId: _source.descriptor.id,
+          assessments: assessments,
+          nowUtc: nowUtc,
+        );
+        if (!mounted) return;
+        setState(() {
+          _activeResearchCandidateCount = report.activeCount;
+          _candidateLifecycleError = null;
+          _candidateLifecycleMessage =
+              'تم تحديث سجل الفرص: ${report.createdCount} جديدة، '
+              '${report.updatedCount} متابعة، ${report.finalizedCount} أُغلقت.';
+        });
+      } catch (error) {
+        if (!mounted) return;
+        setState(() => _candidateLifecycleError = error.toString());
+      }
+    });
+  }
+
+  Future<void> _refreshActiveResearchCandidates() async {
+    try {
+      final candidates =
+          await widget.candleStore.loadActiveStrategyCandidates(
+        instrumentId: _instrument.id,
+        sourceId: _source.descriptor.id,
+        interval: MarketInterval.oneHour,
+      );
+      if (!mounted) return;
+      setState(() {
+        _activeResearchCandidateCount = candidates.length;
+        _candidateLifecycleError = null;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _candidateLifecycleError = error.toString());
     }
   }
 
@@ -1115,6 +1200,47 @@ class _MarketHomePageState extends State<MarketHomePage> {
                 height: 1.5,
               ),
             ),
+            const SizedBox(height: 9),
+            Row(
+              children: [
+                const Icon(
+                  Icons.history_rounded,
+                  color: Color(0xFF55D7B7),
+                  size: 14,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'فرص محفوظة وقيد المتابعة: $_activeResearchCandidateCount',
+                    style: const TextStyle(
+                      color: Color(0xFFA8B5C0),
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (_candidateLifecycleMessage != null) ...[
+              const SizedBox(height: 5),
+              Text(
+                _candidateLifecycleMessage!,
+                style: const TextStyle(
+                  color: Color(0xFF7F9A91),
+                  fontSize: 9,
+                ),
+              ),
+            ],
+            if (_candidateLifecycleError != null) ...[
+              const SizedBox(height: 5),
+              Text(
+                'تعذر تحديث سجل الفرص: $_candidateLifecycleError',
+                style: const TextStyle(
+                  color: Color(0xFFFFB36C),
+                  fontSize: 9,
+                ),
+              ),
+            ],
             if (_marketAnalysis == null) ...[
               const SizedBox(height: 12),
               const Text(

@@ -70,6 +70,26 @@ class StrategyCandidateRecord {
   final double? latestPrice;
   final StrategyPriceTarget? reachedTarget;
 
+  StrategyAssessment toAssessment() {
+    return StrategyAssessment(
+      strategy: strategy,
+      interval: interval,
+      direction: direction,
+      status: StrategyAssessmentStatus.monitoring,
+      reason: reason,
+      evidence: evidence,
+      pricePlan: StrategyPricePlan(
+        referenceEntryPrice: referenceEntryPrice,
+        stopLoss: stopLoss,
+        riskDistance: riskDistance,
+        riskDistanceAtr: riskDistanceAtr,
+        targets: targets,
+        entryZoneLowerBound: entryZoneLowerBound,
+        entryZoneUpperBound: entryZoneUpperBound,
+      ),
+    );
+  }
+
   factory StrategyCandidateRecord.fromDatabaseMap(
     Map<String, Object?> row,
   ) {

@@ -1094,6 +1094,49 @@ class SqliteCandleStore {
 
   bool _isPositiveFinite(double value) => value.isFinite && value > 0;
 
+  /// Returns candidates whose lifecycle can still change for this market scope.
+  Future<List<StrategyCandidateRecord>> loadActiveStrategyCandidates({
+    required String instrumentId,
+    required String sourceId,
+    required MarketInterval interval,
+    int limit = 500,
+  }) async {
+    if (instrumentId.trim().isEmpty || sourceId.trim().isEmpty) {
+      throw ArgumentError('Candidate market identity fields are required.');
+    }
+    if (limit < 1 || limit > 5000) {
+      throw ArgumentError.value(limit, 'limit', 'Must be between 1 and 5000.');
+    }
+
+    final activeStatuses = [
+      StrategyLifecycleStatus.monitoring.name,
+      StrategyLifecycleStatus.entryReached.name,
+      StrategyLifecycleStatus.targetReached.name,
+      StrategyLifecycleStatus.dataStale.name,
+    ];
+    final placeholders = List.filled(activeStatuses.length, '?').join(', ');
+    final rows = await _database.query(
+      'strategy_candidates',
+      where: 'instrument_id = ? AND source_id = ? AND interval_code = ? '
+          'AND candidate_status IN ($placeholders)',
+      whereArgs: [
+        instrumentId,
+        sourceId,
+        interval.exchangeCode,
+        ...activeStatuses,
+      ],
+      orderBy: 'created_at_ms ASC',
+      limit: limit,
+    );
+    return rows
+        .map(
+          (row) => StrategyCandidateRecord.fromDatabaseMap(
+            Map<String, Object?>.from(row),
+          ),
+        )
+        .toList(growable: false);
+  }
+
   Future<StrategyCandidateRecord?> loadStrategyCandidate(
     String candidateId,
   ) async {
