@@ -863,7 +863,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
       if (mounted) {
         setState(() {
           _backupMessage =
-              'تم دمج ${report.candleRecords} شمعة و${report.cursorRecords} مؤشرات استئناف. لم يتم حذف البيانات الحالية.';
+              'تم دمج ${report.candleRecords} شمعة و${report.cursorRecords} مؤشرات استئناف و${report.candidateRecords} فرصة و${report.candidateEventRecords} حدث. لم يتم حذف البيانات الحالية.';
         });
       }
     } catch (error) {

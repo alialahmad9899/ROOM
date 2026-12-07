@@ -1163,7 +1163,7 @@ class SqliteCandleStore {
       'strategy_candidate_events',
       where: 'candidate_id = ?',
       whereArgs: [candidateId],
-      orderBy: 'event_id ASC',
+      orderBy: 'evaluated_at_ms ASC, event_id ASC',
       limit: limit,
     );
     return rows
@@ -1468,17 +1468,19 @@ class SqliteCandleStore {
     final safeSymbol = symbol.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
     final timestamp = DateTime.now().toUtc().millisecondsSinceEpoch;
     final file = File(
-      p.join(directory.path, 'orbit_ai_${safeSymbol}_$timestamp.orbitbackup'),
+      p.join(directory.path, 'orbit_ai_${safeSymbol}_${timestamp}.orbitbackup'),
     );
     final output = file.openWrite();
     final digestOutput = _DigestAccumulator();
     final digestInput = sha256.startChunkedConversion(digestOutput);
     var digestClosed = false;
     var candleCount = 0;
+    var candidateCount = 0;
+    var candidateEventCount = 0;
     var writtenBytes = 0;
 
     void writeLine(String line) {
-      final encodedLine = utf8.encode('$line\n');
+      final encodedLine = utf8.encode('$line\\n');
       if (maxBytes != null &&
           encodedLine.length > maxBytes - writtenBytes) {
         throw StateError(
@@ -1492,14 +1494,14 @@ class SqliteCandleStore {
     void writeHashedRecord(Map<String, Object?> record) {
       final line = jsonEncode(record);
       writeLine(line);
-      digestInput.add(utf8.encode('$line\n'));
+      digestInput.add(utf8.encode('$line\\n'));
     }
 
     try {
       await _database.transaction((transaction) async {
         writeHashedRecord({
           'record': 'header',
-          'format_version': 2,
+          'format_version': 3,
           'symbol': symbol,
           'instrument_id': instrumentId,
           'source_id': sourceId,
@@ -1559,6 +1561,76 @@ class SqliteCandleStore {
             'resume_open_time_ms': cursor['resume_open_time_ms'],
           });
         }
+
+        var afterCreatedAtMs = 0;
+        var afterCandidateId = '';
+        while (true) {
+          final candidates = await transaction.query(
+            'strategy_candidates',
+            where: '''
+              symbol = ? AND instrument_id = ? AND source_id = ?
+              AND (
+                created_at_ms > ? OR
+                (created_at_ms = ? AND candidate_id > ?)
+              )
+            ''',
+            whereArgs: [
+              symbol,
+              instrumentId,
+              sourceId,
+              afterCreatedAtMs,
+              afterCreatedAtMs,
+              afterCandidateId,
+            ],
+            orderBy: 'created_at_ms ASC, candidate_id ASC',
+            limit: pageSize,
+          );
+          if (candidates.isEmpty) break;
+
+          for (final row in candidates) {
+            final candidate = StrategyCandidateRecord.fromDatabaseMap(
+              Map<String, Object?>.from(row),
+            );
+            if (candidate.symbol != symbol ||
+                candidate.instrumentId != instrumentId ||
+                candidate.sourceId != sourceId) {
+              throw StateError(
+                'A strategy candidate escaped the requested backup scope.',
+              );
+            }
+            writeHashedRecord({
+              'record': 'candidate',
+              'data': Map<String, Object?>.from(row),
+            });
+            candidateCount++;
+
+            final events = await transaction.query(
+              'strategy_candidate_events',
+              where: 'candidate_id = ?',
+              whereArgs: [candidate.candidateId],
+              orderBy: 'evaluated_at_ms ASC, event_id ASC',
+            );
+            for (final event in events) {
+              final parsedEvent =
+                  StrategyCandidateLifecycleEvent.fromDatabaseMap(
+                Map<String, Object?>.from(event),
+              );
+              if (parsedEvent.candidateId != candidate.candidateId) {
+                throw StateError(
+                  'A strategy lifecycle event has an invalid candidate identity.',
+                );
+              }
+              writeHashedRecord({
+                'record': 'candidate_event',
+                'data': Map<String, Object?>.from(event),
+              });
+              candidateEventCount++;
+            }
+            afterCreatedAtMs = candidate.createdAt.millisecondsSinceEpoch;
+            afterCandidateId = candidate.candidateId;
+          }
+          if (candidates.length < pageSize) break;
+        }
       });
 
       digestInput.close();
@@ -1567,6 +1639,8 @@ class SqliteCandleStore {
         jsonEncode({
           'record': 'footer',
           'candle_count': candleCount,
+          'candidate_count': candidateCount,
+          'candidate_event_count': candidateEventCount,
           'sha256': digestOutput.value.toString(),
         }),
       );
@@ -1599,7 +1673,8 @@ class SqliteCandleStore {
 
   /// Validates a backup completely before applying any database changes.
   ///
-  /// The second pass merges candles and their scoped cursors atomically.
+  /// The second pass merges candles, candidates, lifecycle events and cursors
+  /// atomically without replacing a more recent local candidate state.
   Future<LocalBackupImportReport> importBackup(
     File backupFile, {
     String? expectedSymbol,
@@ -1618,28 +1693,60 @@ class SqliteCandleStore {
       expectedSourceId: expectedSourceId,
     );
 
+    var importedCandidateCount = 0;
+    var importedCandidateEventCount = 0;
     await _database.transaction((transaction) async {
       final pendingCandles = <Candle>[];
 
       await for (final line in _readBackupLines(backupFile)) {
         final decoded = jsonDecode(line);
-        if (decoded is! Map<String, dynamic> ||
-            decoded['record'] != 'candle') {
+        if (decoded is! Map<String, dynamic>) continue;
+        final recordType = decoded['record'];
+
+        if (recordType == 'candle') {
+          final rawData = decoded['data'];
+          if (rawData is! Map) {
+            throw const FormatException('Invalid candle record in backup.');
+          }
+          final candle = Candle.fromDatabaseMap(
+            Map<String, Object?>.from(rawData),
+          );
+          pendingCandles.add(candle);
+
+          if (pendingCandles.length >= 500) {
+            await _upsertAllInTransaction(transaction, pendingCandles);
+            pendingCandles.clear();
+          }
           continue;
         }
 
-        final rawData = decoded['data'];
-        if (rawData is! Map) {
-          throw const FormatException('Invalid candle record in backup.');
+        if (recordType == 'candidate') {
+          final rawData = decoded['data'];
+          if (rawData is! Map) {
+            throw const FormatException('Invalid candidate record in backup.');
+          }
+          final imported = await _mergeBackupCandidate(
+            transaction,
+            Map<String, Object?>.from(rawData),
+            verified,
+          );
+          if (imported) importedCandidateCount++;
+          continue;
         }
-        final candle = Candle.fromDatabaseMap(
-          Map<String, Object?>.from(rawData),
-        );
-        pendingCandles.add(candle);
 
-        if (pendingCandles.length >= 500) {
-          await _upsertAllInTransaction(transaction, pendingCandles);
-          pendingCandles.clear();
+        if (recordType == 'candidate_event') {
+          final rawData = decoded['data'];
+          if (rawData is! Map) {
+            throw const FormatException(
+              'Invalid candidate event record in backup.',
+            );
+          }
+          final imported = await _mergeBackupCandidateEvent(
+            transaction,
+            Map<String, Object?>.from(rawData),
+            verified,
+          );
+          if (imported) importedCandidateEventCount++;
         }
       }
 
@@ -1711,7 +1818,132 @@ class SqliteCandleStore {
       symbol: verified.symbol,
       candleRecords: verified.candleCount,
       cursorRecords: verified.resumeCursors.length,
+      candidateRecords: importedCandidateCount,
+      candidateEventRecords: importedCandidateEventCount,
     );
+  }
+
+  Future<bool> _mergeBackupCandidate(
+    sqflite.DatabaseExecutor transaction,
+    Map<String, Object?> data,
+    _VerifiedLocalBackup verified,
+  ) async {
+    final candidate = StrategyCandidateRecord.fromDatabaseMap(data);
+    if (verified.formatVersion < 3 ||
+        candidate.symbol != verified.symbol ||
+        candidate.instrumentId != verified.instrumentId ||
+        candidate.sourceId != verified.sourceId) {
+      throw const FormatException(
+        'Backup candidate identity does not match its header.',
+      );
+    }
+
+    const immutableFields = [
+      'candidate_id',
+      'symbol',
+      'instrument_id',
+      'source_id',
+      'strategy_code',
+      'interval_code',
+      'direction',
+      'created_at_ms',
+      'valid_until_ms',
+      'reference_entry_price',
+      'entry_zone_lower_bound',
+      'entry_zone_upper_bound',
+      'stop_loss',
+      'risk_distance',
+      'risk_distance_atr',
+      'targets_json',
+      'evidence_json',
+    ];
+    final existing = await transaction.query(
+      'strategy_candidates',
+      where: 'candidate_id = ?',
+      whereArgs: [candidate.candidateId],
+      limit: 1,
+    );
+    if (existing.isNotEmpty) {
+      final row = existing.single;
+      for (final field in immutableFields) {
+        if (row[field] != data[field]) {
+          throw FormatException(
+            'Candidate ${candidate.candidateId} conflicts with an existing immutable definition.',
+          );
+        }
+      }
+      // Preserve the current local status, evaluation time and outcome.
+      return false;
+    }
+
+    await transaction.insert('strategy_candidates', data);
+    return true;
+  }
+
+  Future<bool> _mergeBackupCandidateEvent(
+    sqflite.DatabaseExecutor transaction,
+    Map<String, Object?> data,
+    _VerifiedLocalBackup verified,
+  ) async {
+    final event = StrategyCandidateLifecycleEvent.fromDatabaseMap(data);
+    if (verified.formatVersion < 3 ||
+        !verified.candidateIds.contains(event.candidateId)) {
+      throw const FormatException(
+        'Backup lifecycle event has no candidate record in this archive.',
+      );
+    }
+
+    final candidateRows = await transaction.query(
+      'strategy_candidates',
+      where: 'candidate_id = ?',
+      whereArgs: [event.candidateId],
+      limit: 1,
+    );
+    if (candidateRows.isEmpty) {
+      throw StateError(
+        'Candidate ${event.candidateId} must be restored before its events.',
+      );
+    }
+
+    final existingEvents = await transaction.query(
+      'strategy_candidate_events',
+      where: '''
+        candidate_id = ? AND event_type = ? AND evaluated_at_ms = ?
+        AND to_status = ? AND from_status IS ? AND reason = ?
+      ''',
+      whereArgs: [
+        event.candidateId,
+        event.type.name,
+        event.evaluatedAt.toUtc().millisecondsSinceEpoch,
+        event.toStatus.name,
+        event.fromStatus?.name,
+        event.reason,
+      ],
+    );
+    for (final existing in existingEvents) {
+      if (existing['latest_price'] == data['latest_price'] &&
+          existing['latest_closed_candle_at_ms'] ==
+              data['latest_closed_candle_at_ms'] &&
+          existing['reached_target_multiple_r'] ==
+              data['reached_target_multiple_r'] &&
+          existing['reached_target_price'] == data['reached_target_price']) {
+        return false;
+      }
+    }
+
+    await transaction.insert('strategy_candidate_events', {
+      'candidate_id': event.candidateId,
+      'event_type': event.type.name,
+      'from_status': event.fromStatus?.name,
+      'to_status': event.toStatus.name,
+      'evaluated_at_ms': event.evaluatedAt.toUtc().millisecondsSinceEpoch,
+      'latest_price': data['latest_price'],
+      'latest_closed_candle_at_ms': data['latest_closed_candle_at_ms'],
+      'reason': event.reason,
+      'reached_target_multiple_r': data['reached_target_multiple_r'],
+      'reached_target_price': data['reached_target_price'],
+    });
+    return true;
   }
 
   Future<_VerifiedLocalBackup> _verifyBackup(
@@ -1729,6 +1961,8 @@ class SqliteCandleStore {
     var digestClosed = false;
     var lineNumber = 0;
     var candleCount = 0;
+    var candidateCount = 0;
+    var candidateEventCount = 0;
     var formatVersion = 0;
     var headerSeen = false;
     Map<String, dynamic>? footer;
@@ -1736,6 +1970,9 @@ class SqliteCandleStore {
     String? backupInstrumentId = expectedInstrumentId;
     String? backupSourceId = expectedSourceId;
     final resumeCursors = <MarketInterval, int>{};
+    final candidateIds = <String>{};
+    final candidateCreatedAtMs = <String, int>{};
+    final candidateEventIds = <String>{};
 
     try {
       await for (final line in _readBackupLines(backupFile)) {
@@ -1753,7 +1990,7 @@ class SqliteCandleStore {
         if (lineNumber == 1) {
           final rawVersion = decoded['format_version'];
           if (recordType != 'header' ||
-              (rawVersion != 1 && rawVersion != 2) ||
+              (rawVersion != 1 && rawVersion != 2 && rawVersion != 3) ||
               decoded['symbol'] is! String ||
               (decoded['symbol'] as String).isEmpty) {
             throw const FormatException('Unsupported ORBIT AI backup header.');
@@ -1766,7 +2003,7 @@ class SqliteCandleStore {
             );
           }
 
-          if (formatVersion == 2) {
+          if (formatVersion >= 2) {
             final rawInstrumentId = decoded['instrument_id'];
             final rawSourceId = decoded['source_id'];
             if (rawInstrumentId is! String ||
@@ -1795,7 +2032,7 @@ class SqliteCandleStore {
             backupSourceId = normalizedHeaderSourceId;
           }
           headerSeen = true;
-          digestInput.add(utf8.encode('$line\n'));
+          digestInput.add(utf8.encode('$line\\n'));
           continue;
         }
 
@@ -1814,7 +2051,7 @@ class SqliteCandleStore {
           throw const FormatException('Records found after backup footer.');
         }
 
-        digestInput.add(utf8.encode('$line\n'));
+        digestInput.add(utf8.encode('$line\\n'));
 
         switch (recordType) {
           case 'candle':
@@ -1847,7 +2084,8 @@ class SqliteCandleStore {
                 'Backup candle instrument does not match the selected instrument.',
               );
             }
-            if (expectedSourceId != null && candle.sourceId != expectedSourceId) {
+            if (expectedSourceId != null &&
+                candle.sourceId != expectedSourceId) {
               throw const FormatException(
                 'Backup candle source does not match the selected source.',
               );
@@ -1860,7 +2098,7 @@ class SqliteCandleStore {
                 decoded['resume_open_time_ms'] is! num) {
               throw FormatException('Invalid cursor record at line $lineNumber.');
             }
-            if (formatVersion == 2) {
+            if (formatVersion >= 2) {
               final cursorSourceId = decoded['source_id'];
               if (decoded['instrument_id'] != backupInstrumentId ||
                   cursorSourceId is! String ||
@@ -1886,6 +2124,72 @@ class SqliteCandleStore {
             }
             resumeCursors[interval] = cursor;
             break;
+          case 'candidate':
+            if (formatVersion < 3) {
+              throw FormatException(
+                'Candidate records require backup format v3 at line $lineNumber.',
+              );
+            }
+            final rawData = decoded['data'];
+            if (rawData is! Map) {
+              throw FormatException(
+                'Invalid candidate record at line $lineNumber.',
+              );
+            }
+            final candidate = StrategyCandidateRecord.fromDatabaseMap(
+              Map<String, Object?>.from(rawData),
+            );
+            if (candidate.symbol != backupSymbol ||
+                candidate.instrumentId != backupInstrumentId ||
+                candidate.sourceId != backupSourceId ||
+                candidateIds.contains(candidate.candidateId) ||
+                candidate.createdAt.millisecondsSinceEpoch <= 0 ||
+                !candidate.validUntil.isAfter(candidate.createdAt)) {
+              throw FormatException(
+                'Candidate identity, timestamps or uniqueness are invalid at line $lineNumber.',
+              );
+            }
+            candidateIds.add(candidate.candidateId);
+            candidateCreatedAtMs[candidate.candidateId] =
+                candidate.createdAt.millisecondsSinceEpoch;
+            candidateCount++;
+            break;
+          case 'candidate_event':
+            if (formatVersion < 3) {
+              throw FormatException(
+                'Candidate events require backup format v3 at line $lineNumber.',
+              );
+            }
+            final rawData = decoded['data'];
+            if (rawData is! Map) {
+              throw FormatException(
+                'Invalid candidate event record at line $lineNumber.',
+              );
+            }
+            final event = StrategyCandidateLifecycleEvent.fromDatabaseMap(
+              Map<String, Object?>.from(rawData),
+            );
+            final createdAtMs = candidateCreatedAtMs[event.candidateId];
+            final eventIdentity = '${event.candidateId}|${event.eventId}';
+            if (createdAtMs == null ||
+                event.eventId < 1 ||
+                event.evaluatedAt.millisecondsSinceEpoch < createdAtMs ||
+                !candidateEventIds.add(eventIdentity) ||
+                (event.latestPrice != null &&
+                    (!event.latestPrice!.isFinite || event.latestPrice! <= 0)) ||
+                (event.latestClosedCandleAt != null &&
+                    event.latestClosedCandleAt!.isAfter(event.evaluatedAt)) ||
+                (event.reachedTarget != null &&
+                    (!event.reachedTarget!.multipleR.isFinite ||
+                        event.reachedTarget!.multipleR <= 0 ||
+                        !event.reachedTarget!.price.isFinite ||
+                        event.reachedTarget!.price <= 0))) {
+              throw FormatException(
+                'Candidate event identity or values are invalid at line $lineNumber.',
+              );
+            }
+            candidateEventCount++;
+            break;
           default:
             throw FormatException(
               'Unknown backup record type at line $lineNumber.',
@@ -1909,12 +2213,32 @@ class SqliteCandleStore {
           'Backup count or SHA-256 checksum is invalid.',
         );
       }
+      if (formatVersion == 3) {
+        final footerCandidateCount = footer['candidate_count'];
+        final footerCandidateEventCount = footer['candidate_event_count'];
+        if (footerCandidateCount is! num ||
+            footerCandidateCount.toInt() != candidateCount ||
+            footerCandidateEventCount is! num ||
+            footerCandidateEventCount.toInt() != candidateEventCount) {
+          throw const FormatException(
+            'Backup candidate record counts are invalid.',
+          );
+        }
+      } else if (candidateCount != 0 || candidateEventCount != 0) {
+        throw const FormatException(
+          'Legacy backup unexpectedly contains candidate records.',
+        );
+      }
 
       return _VerifiedLocalBackup(
         symbol: backupSymbol!,
         instrumentId: backupInstrumentId,
         sourceId: backupSourceId,
         candleCount: candleCount,
+        candidateCount: candidateCount,
+        candidateEventCount: candidateEventCount,
+        formatVersion: formatVersion,
+        candidateIds: Set<String>.unmodifiable(candidateIds),
         resumeCursors: Map<MarketInterval, int>.unmodifiable(resumeCursors),
       );
     } catch (_) {
@@ -1929,7 +2253,7 @@ class SqliteCandleStore {
     }
   }
 
-  /// Reads JSONL records without allowing one malformed line to consume
+    /// Reads JSONL records without allowing one malformed line to consume
   /// unbounded memory. Valid candle/cursor records are far smaller than this
   /// compatibility ceiling.
   Stream<String> _readBackupLines(File backupFile) async* {
@@ -1986,6 +2310,10 @@ class _VerifiedLocalBackup {
     required this.instrumentId,
     required this.sourceId,
     required this.candleCount,
+    required this.candidateCount,
+    required this.candidateEventCount,
+    required this.formatVersion,
+    required this.candidateIds,
     required this.resumeCursors,
   });
 
@@ -1993,6 +2321,10 @@ class _VerifiedLocalBackup {
   final String? instrumentId;
   final String? sourceId;
   final int candleCount;
+  final int candidateCount;
+  final int candidateEventCount;
+  final int formatVersion;
+  final Set<String> candidateIds;
   final Map<MarketInterval, int> resumeCursors;
 }
 

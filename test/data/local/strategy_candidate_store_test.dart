@@ -139,6 +139,144 @@ void main() {
     expect(restored.latestClosedCandleAt, isNull);
   });
 
+  test('exports and restores candidate definitions and lifecycle events in v3',
+      () async {
+    await createCandidate();
+    await store.applyStrategyCandidateLifecycle(
+      candidateId: 'btc-trend-1h-20261201-1000',
+      result: lifecycle(
+        status: StrategyLifecycleStatus.entryReached,
+        price: 100,
+        high: 101,
+        low: 99,
+        entryAt: DateTime.utc(2026, 12, 1, 10, 25),
+        candleAt: DateTime.utc(2026, 12, 1, 10, 25),
+      ),
+    );
+
+    final backup = await store.exportBackup(
+      symbol: 'BTCUSDT',
+      instrumentId: 'crypto.spot.binance.BTC.USDT',
+      sourceId: 'binance_spot_public',
+      directory: temporaryDirectory,
+      pageSize: 1,
+    );
+    final backupLines = await backup.readAsLines();
+    final header = jsonDecode(backupLines.first) as Map<String, dynamic>;
+    expect(header['format_version'], 3);
+    expect(
+      backupLines.where((line) => line.contains('"record":"candidate"')),
+      hasLength(1),
+    );
+    expect(
+      backupLines.where((line) => line.contains('"record":"candidate_event"')),
+      hasLength(2),
+    );
+
+    final restoredStore = await SqliteCandleStore.open(
+      factory: databaseFactoryFfi,
+      databasePath: p.join(temporaryDirectory.path, 'v3_restored.db'),
+    );
+    try {
+      final report = await restoredStore.importBackup(
+        backup,
+        expectedSymbol: 'BTCUSDT',
+        expectedInstrumentId: 'crypto.spot.binance.BTC.USDT',
+        expectedSourceId: 'binance_spot_public',
+      );
+      expect(report.candidateRecords, 1);
+      expect(report.candidateEventRecords, 2);
+
+      final candidate = await restoredStore.loadStrategyCandidate(
+        'btc-trend-1h-20261201-1000',
+      );
+      expect(candidate, isNotNull);
+      expect(candidate!.status, StrategyLifecycleStatus.entryReached);
+      expect(candidate.createdAt, createdAt);
+      expect(candidate.validUntil, validUntil);
+
+      final events = await restoredStore.loadStrategyCandidateEvents(
+        candidate.candidateId,
+      );
+      expect(events, hasLength(2));
+      expect(events.first.type, StrategyCandidateEventType.created);
+      expect(events.last.type, StrategyCandidateEventType.entryReached);
+
+      final repeatedImport = await restoredStore.importBackup(
+        backup,
+        expectedSymbol: 'BTCUSDT',
+        expectedInstrumentId: 'crypto.spot.binance.BTC.USDT',
+        expectedSourceId: 'binance_spot_public',
+      );
+      expect(repeatedImport.candidateRecords, 0);
+      expect(repeatedImport.candidateEventRecords, 0);
+      expect(
+        await restoredStore.loadStrategyCandidateEvents(candidate.candidateId),
+        hasLength(2),
+      );
+    } finally {
+      await restoredStore.close();
+    }
+  });
+
+  test('v3 restore never downgrades a newer local candidate state', () async {
+    await createCandidate();
+    final backup = await store.exportBackup(
+      symbol: 'BTCUSDT',
+      instrumentId: 'crypto.spot.binance.BTC.USDT',
+      sourceId: 'binance_spot_public',
+      directory: temporaryDirectory,
+    );
+
+    final targetStore = await SqliteCandleStore.open(
+      factory: databaseFactoryFfi,
+      databasePath: p.join(temporaryDirectory.path, 'merge_target.db'),
+    );
+    try {
+      await targetStore.saveStrategyCandidate(
+        candidateId: 'btc-trend-1h-20261201-1000',
+        symbol: 'BTCUSDT',
+        instrumentId: 'crypto.spot.binance.BTC.USDT',
+        sourceId: 'binance_spot_public',
+        assessment: makeAssessment(),
+        createdAt: createdAt,
+        validUntil: validUntil,
+      );
+      await targetStore.applyStrategyCandidateLifecycle(
+        candidateId: 'btc-trend-1h-20261201-1000',
+        result: lifecycle(
+          status: StrategyLifecycleStatus.entryReached,
+          price: 100,
+          high: 101,
+          low: 99,
+          entryAt: DateTime.utc(2026, 12, 1, 10, 25),
+          candleAt: DateTime.utc(2026, 12, 1, 10, 25),
+        ),
+      );
+
+      final report = await targetStore.importBackup(
+        backup,
+        expectedSymbol: 'BTCUSDT',
+        expectedInstrumentId: 'crypto.spot.binance.BTC.USDT',
+        expectedSourceId: 'binance_spot_public',
+      );
+      expect(report.candidateRecords, 0);
+      expect(report.candidateEventRecords, 0);
+
+      final candidate = await targetStore.loadStrategyCandidate(
+        'btc-trend-1h-20261201-1000',
+      );
+      expect(candidate!.status, StrategyLifecycleStatus.entryReached);
+      expect(candidate.entryReachedAt, DateTime.utc(2026, 12, 1, 10, 25));
+      expect(
+        await targetStore.loadStrategyCandidateEvents(candidate.candidateId),
+        hasLength(2),
+      );
+    } finally {
+      await targetStore.close();
+    }
+  });
+
   test('duplicate candidate creation never resets original timestamps or plan',
       () async {
     expect(await createCandidate(), isTrue);
