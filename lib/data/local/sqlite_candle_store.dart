@@ -1480,7 +1480,7 @@ class SqliteCandleStore {
     var writtenBytes = 0;
 
     void writeLine(String line) {
-      final encodedLine = utf8.encode('$line\\n');
+      final encodedLine = utf8.encode('$line\n');
       if (maxBytes != null &&
           encodedLine.length > maxBytes - writtenBytes) {
         throw StateError(
@@ -1494,7 +1494,7 @@ class SqliteCandleStore {
     void writeHashedRecord(Map<String, Object?> record) {
       final line = jsonEncode(record);
       writeLine(line);
-      digestInput.add(utf8.encode('$line\\n'));
+      digestInput.add(utf8.encode('$line\n'));
     }
 
     try {
@@ -2032,7 +2032,7 @@ class SqliteCandleStore {
             backupSourceId = normalizedHeaderSourceId;
           }
           headerSeen = true;
-          digestInput.add(utf8.encode('$line\\n'));
+          digestInput.add(utf8.encode('$line\n'));
           continue;
         }
 
@@ -2051,7 +2051,7 @@ class SqliteCandleStore {
           throw const FormatException('Records found after backup footer.');
         }
 
-        digestInput.add(utf8.encode('$line\\n'));
+        digestInput.add(utf8.encode('$line\n'));
 
         switch (recordType) {
           case 'candle':
