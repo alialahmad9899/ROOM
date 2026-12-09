@@ -1468,7 +1468,7 @@ class SqliteCandleStore {
     final safeSymbol = symbol.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
     final timestamp = DateTime.now().toUtc().millisecondsSinceEpoch;
     final file = File(
-      p.join(directory.path, 'orbit_ai_$safeSymbol_$timestamp.orbitbackup'),
+      p.join(directory.path, 'orbit_ai_${safeSymbol}_$timestamp.orbitbackup'),
     );
     final output = file.openWrite();
     final digestOutput = _DigestAccumulator();
