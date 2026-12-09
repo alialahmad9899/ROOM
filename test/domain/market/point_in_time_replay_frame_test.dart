@@ -136,11 +136,11 @@ void main() {
     expect(frame.candleCount, 2);
     expect(
       () => frame.candlesFor(interval).add(first),
-      throwsUnsupportedError,
+      throwsA(isA<UnsupportedError>()),
     );
     expect(
       () => frame.candlesByInterval.clear(),
-      throwsUnsupportedError,
+      throwsA(isA<UnsupportedError>()),
     );
   });
 
@@ -206,7 +206,7 @@ void main() {
       () => builder.build(
         instrumentId: instrumentId,
         sourceId: sourceId,
-        candlesByInterval: const {},
+        candlesByInterval: <MarketInterval, Iterable<Candle>>{},
         decisionTimeUtc: DateTime(2026, 12, 1),
         availabilityDelay: Duration.zero,
       ),
@@ -216,7 +216,7 @@ void main() {
       () => builder.build(
         instrumentId: instrumentId,
         sourceId: sourceId,
-        candlesByInterval: const {},
+        candlesByInterval: <MarketInterval, Iterable<Candle>>{},
         decisionTimeUtc: DateTime.utc(2026, 12, 1),
         availabilityDelay: const Duration(seconds: -1),
       ),

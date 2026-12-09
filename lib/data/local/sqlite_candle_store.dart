@@ -1905,20 +1905,24 @@ class SqliteCandleStore {
       );
     }
 
+    final fromStatusCondition = event.fromStatus == null
+        ? 'from_status IS NULL'
+        : 'from_status = ?';
+    final eventIdentityArgs = <Object?>[
+      event.candidateId,
+      event.type.name,
+      event.evaluatedAt.toUtc().millisecondsSinceEpoch,
+      event.toStatus.name,
+      if (event.fromStatus != null) event.fromStatus!.name,
+      event.reason,
+    ];
     final existingEvents = await transaction.query(
       'strategy_candidate_events',
       where: '''
         candidate_id = ? AND event_type = ? AND evaluated_at_ms = ?
-        AND to_status = ? AND from_status IS ? AND reason = ?
+        AND to_status = ? AND $fromStatusCondition AND reason = ?
       ''',
-      whereArgs: [
-        event.candidateId,
-        event.type.name,
-        event.evaluatedAt.toUtc().millisecondsSinceEpoch,
-        event.toStatus.name,
-        event.fromStatus?.name,
-        event.reason,
-      ],
+      whereArgs: eventIdentityArgs,
     );
     for (final existing in existingEvents) {
       if (existing['latest_price'] == data['latest_price'] &&

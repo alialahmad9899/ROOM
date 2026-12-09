@@ -147,7 +147,7 @@ void main() {
 
     final exportedRecords = await savedBackup.readAsLines();
     final header = jsonDecode(exportedRecords.first) as Map<String, dynamic>;
-    expect(header['format_version'], 2);
+    expect(header['format_version'], 3);
     expect(header['instrument_id'], instrumentId);
     expect(header['source_id'], sourceId);
 
@@ -159,6 +159,8 @@ void main() {
 
     expect(report, isNotNull);
     expect(report!.candleRecords, 1);
+    expect(report.candidateRecords, 0);
+    expect(report.candidateEventRecords, 0);
     expect(await savedBackup.exists(), isTrue);
     expect(await stagedBackup.exists(), isFalse);
 
