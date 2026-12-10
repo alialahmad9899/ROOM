@@ -84,12 +84,24 @@ class PointInTimeReplayFrameBuilder {
     final framed = <MarketInterval, List<Candle>>{};
 
     for (final interval in MarketInterval.values) {
-      final supplied = (candlesByInterval[interval] ?? const <Candle>[])
-          .where((candle) => candle.instrumentId == instrumentId)
-          .toList(growable: false);
-
+      final supplied = candlesByInterval[interval] ?? const <Candle>[];
+      final eligible = <Candle>[];
+      final seenOpenTimes = <int>{};
       String? scopedSymbol;
+
       for (final candle in supplied) {
+        if (candle.instrumentId != instrumentId || !candle.isClosed) {
+          continue;
+        }
+
+        // Do not inspect data that was not available at this historical
+        // decision time. Even a future source mismatch or corrupt future row
+        // must not change an earlier replay result.
+        final knownAtMs = candle.eventTimeMs > candle.closeTimeMs
+            ? candle.eventTimeMs
+            : candle.closeTimeMs;
+        if (knownAtMs > latestKnownAtMs) continue;
+
         candle.validate();
         if (candle.interval != interval) {
           throw ArgumentError(
@@ -108,17 +120,6 @@ class PointInTimeReplayFrameBuilder {
             'Replay input contains multiple provider symbols for one instrument.',
           );
         }
-      }
-
-      final eligible = <Candle>[];
-      final seenOpenTimes = <int>{};
-      for (final candle in supplied) {
-        if (!candle.isClosed) continue;
-
-        final knownAtMs = candle.eventTimeMs > candle.closeTimeMs
-            ? candle.eventTimeMs
-            : candle.closeTimeMs;
-        if (knownAtMs > latestKnownAtMs) continue;
 
         if (!seenOpenTimes.add(candle.openTimeMs)) {
           throw StateError(

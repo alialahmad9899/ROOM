@@ -327,4 +327,42 @@ void main() {
     expect(after.atr14, before.atr14);
     expect(after.regime, before.regime);
   });
+
+  test('future source mismatches are invisible until their availability time', () {
+    const interval = MarketInterval.fifteenMinutes;
+    final primary = makeCandle(
+      interval: interval,
+      openTimeMs: 1_700_000_000_000,
+    );
+    final futureOtherSource = makeCandle(
+      interval: interval,
+      openTimeMs: primary.openTimeMs + interval.duration.inMilliseconds,
+      candleSourceId: 'future_alternate_source',
+    );
+
+    final beforeAvailability = builder.build(
+      instrumentId: instrumentId,
+      sourceId: sourceId,
+      candlesByInterval: {
+        interval: [primary, futureOtherSource],
+      },
+      decisionTimeUtc: utc(primary.closeTimeMs + 1000),
+      availabilityDelay: Duration.zero,
+    );
+    expect(beforeAvailability.candlesFor(interval), [primary]);
+
+    expect(
+      () => builder.build(
+        instrumentId: instrumentId,
+        sourceId: sourceId,
+        candlesByInterval: {
+          interval: [primary, futureOtherSource],
+        },
+        decisionTimeUtc: utc(futureOtherSource.closeTimeMs + 1000),
+        availabilityDelay: Duration.zero,
+      ),
+      throwsStateError,
+    );
+  });
+
 }
