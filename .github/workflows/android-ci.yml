@@ -1,0 +1,276 @@
+name: ORBIT AI Android CI
+
+on:
+  push:
+    branches:
+      - main
+      - "orbit/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: orbit-ai-android-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  inspect-and-build:
+    name: Inspect project plan, analyze, test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Inspect owner-provided project plan
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          from xml.etree import ElementTree as ET
+          import os
+
+          candidates = [
+              Path("خطة البرنامج يجب الالتزام بها.docx"),
+              Path("docs/خطة البرنامج يجب الالتزام بها.docx"),
+          ]
+          plan = next((path for path in candidates if path.exists()), None)
+          if plan is None:
+              print("No owner-provided DOCX plan was found.")
+              raise SystemExit(0)
+
+          ns = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
+          with ZipFile(plan) as archive:
+              root = ET.fromstring(archive.read("word/document.xml"))
+
+          lines = []
+          for paragraph in root.findall(".//w:p", ns):
+              value = "".join(node.text or "" for node in paragraph.findall(".//w:t", ns))
+              value = " ".join(value.split())
+              if value:
+                  lines.append(value)
+
+          content = "\n".join(lines)
+          print("===== OWNER PROJECT PLAN: BEGIN =====")
+          print(content)
+          print("===== OWNER PROJECT PLAN: END =====")
+
+          summary = Path(os.environ["GITHUB_STEP_SUMMARY"])
+          summary.write_text(
+              "# Owner-provided project plan\n\n"
+              "Extracted from: " + str(plan) + "\n\n"
+              + content + "\n",
+              encoding="utf-8",
+          )
+          PY
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle dependency cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.0"
+          channel: stable
+          cache: true
+
+      - name: Generate Android host project
+        shell: bash
+        run: |
+          flutter create --no-pub --platforms=android --org=com.orbitai --project-name=app "$RUNNER_TEMP/orbit_android_host"
+          mkdir -p android
+          cp -R "$RUNNER_TEMP/orbit_android_host/android/." android/
+          mkdir -p android/app/src/main/kotlin/com/orbitai/app
+          cp tool/android/MainActivity.kt android/app/src/main/kotlin/com/orbitai/app/MainActivity.kt
+          sed -i '/<application/i\    <uses-permission android:name="android.permission.INTERNET" />' android/app/src/main/AndroidManifest.xml
+          sed -i 's/android:label="[^"]*"/android:label="ORBIT AI"/' android/app/src/main/AndroidManifest.xml
+          grep -q 'android:label="ORBIT AI"' android/app/src/main/AndroidManifest.xml
+
+      - name: Install pinned Android NDK with retries
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [[ -z "$SDK_ROOT" ]]; then
+            echo "Android SDK root is not available."
+            exit 1
+          fi
+
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$SDKMANAGER" ]]; then
+            SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1)"
+          fi
+          if [[ -z "$SDKMANAGER" || ! -x "$SDKMANAGER" ]]; then
+            echo "Android sdkmanager was not found."
+            exit 1
+          fi
+
+          NDK_VERSION="28.2.13676358"
+          NDK_DIR="$SDK_ROOT/ndk/$NDK_VERSION"
+          for attempt in 1 2 3; do
+            echo "Installing Android NDK $NDK_VERSION (attempt $attempt/3)..."
+            if "$SDKMANAGER" --install "ndk;$NDK_VERSION" &&
+                [[ -f "$NDK_DIR/source.properties" ]] &&
+                grep -Fq "Pkg.Revision = $NDK_VERSION" "$NDK_DIR/source.properties"; then
+              echo "Android NDK $NDK_VERSION is ready."
+              exit 0
+            fi
+
+            echo "NDK installation failed or was incomplete; clearing partial SDK files."
+            rm -rf "$NDK_DIR" "$SDK_ROOT/.temp"
+            if [[ "$attempt" -lt 3 ]]; then
+              sleep $((attempt * 10))
+            fi
+          done
+
+          echo "Unable to install a verified Android NDK after three attempts."
+          exit 1
+
+      - name: Configure stable personal release signing
+        shell: bash
+        env:
+          ORBIT_RELEASE_BUNDLE: ${{ secrets.ORBIT_RELEASE_BUNDLE }}
+          # Backward compatibility with the original four-secret setup.
+          ORBIT_RELEASE_KEYSTORE_BASE64: ${{ secrets.ORBIT_RELEASE_KEYSTORE_BASE64 }}
+          ORBIT_RELEASE_KEYSTORE_PASSWORD: ${{ secrets.ORBIT_RELEASE_KEYSTORE_PASSWORD }}
+          ORBIT_RELEASE_KEY_ALIAS: ${{ secrets.ORBIT_RELEASE_KEY_ALIAS }}
+          ORBIT_RELEASE_KEY_PASSWORD: ${{ secrets.ORBIT_RELEASE_KEY_PASSWORD }}
+        run: python tool/android/configure_release_signing.py
+      - name: Resolve packages
+        run: flutter pub get
+
+      - name: Format and verify Dart sources
+        shell: bash
+        run: |
+          dart format lib test
+          dart format --output=none --set-exit-if-changed lib test
+          echo "===== DART FORMAT DIFF (for review) ====="
+          git diff -- lib test
+
+      - name: Static analysis
+        run: flutter analyze --fatal-infos
+
+      - name: Unit tests
+        run: flutter test --reporter expanded
+
+      - name: Build debug APK
+        run: flutter build apk --debug
+
+      - name: Build personal release APK for TECNO Spark 20C (ARM64 only)
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          flutter build apk --release --target-platform android-arm64 \
+            --build-name "0.1.${GITHUB_RUN_NUMBER}" \
+            --build-number "${GITHUB_RUN_NUMBER}"
+          mkdir -p "$RUNNER_TEMP/orbit-ai-release"
+          cp build/app/outputs/flutter-apk/app-release.apk \
+            "$RUNNER_TEMP/orbit-ai-release/app-release-arm64.apk"
+
+      - name: Verify personal release APK signature
+        shell: bash
+        run: |
+          APK="$RUNNER_TEMP/orbit-ai-release/app-release-arm64.apk"
+          APKSIGNER="$(find "${ANDROID_HOME}/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          if [[ -z "$APKSIGNER" || ! -x "$APKSIGNER" ]]; then
+            echo "Android apksigner was not found."
+            exit 1
+          fi
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/orbit-ai-apk-signature.txt"
+          SIGNING_MODE="$(cat "$RUNNER_TEMP/orbit-release-signing-mode")"
+          if [[ "$SIGNING_MODE" != "stable" ]]; then
+            echo "A stable personal signing key is required before a deliverable APK can be uploaded."
+            exit 1
+          fi
+          {
+            echo "## Release APK signature"
+            echo "- Signing mode: $SIGNING_MODE"
+            echo '```text'
+            cat "$RUNNER_TEMP/orbit-ai-apk-signature.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$SIGNING_MODE" == "stable" ]]; then
+            STORE_PASSWORD="$(awk -F= '$1=="storePassword" {print substr($0, index($0,"=")+1)}' android/key.properties)"
+            KEY_ALIAS="$(awk -F= '$1=="keyAlias" {print substr($0, index($0,"=")+1)}' android/key.properties)"
+            EXPECTED_CERT="$(keytool -list -v -keystore android/app/orbit-ai-release-key.p12 -storetype PKCS12 -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" 2>/dev/null | awk '/SHA256:/ {print $2; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+            APK_CERT="$(awk '/certificate SHA-256 digest:/ {print $NF; exit}' "$RUNNER_TEMP/orbit-ai-apk-signature.txt" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+            if [[ -z "$EXPECTED_CERT" || "$EXPECTED_CERT" != "$APK_CERT" ]]; then
+              echo "Release APK signer does not match the protected keystore."
+              exit 1
+            fi
+          fi
+      - name: Build Release x86_64 APK for emulator smoke test
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          flutter build apk --release --target-platform android-x64 \
+            --build-name "0.1.${GITHUB_RUN_NUMBER}" \
+            --build-number "${GITHUB_RUN_NUMBER}"
+          cp build/app/outputs/flutter-apk/app-release.apk \
+            "$RUNNER_TEMP/orbit-ai-release/app-release-x64-smoke.apk"
+
+      - name: Verify emulator Release APK and signing identity
+        shell: bash
+        run: |
+          APKSIGNER="$(find "${ANDROID_HOME}/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          X64_APK="$RUNNER_TEMP/orbit-ai-release/app-release-x64-smoke.apk"
+          "$APKSIGNER" verify --verbose --print-certs "$X64_APK" \
+            | tee "$RUNNER_TEMP/orbit-ai-x64-signature.txt"
+          ARM64_CERT="$(awk '/certificate SHA-256 digest:/ {print $NF; exit}' "$RUNNER_TEMP/orbit-ai-apk-signature.txt" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          X64_CERT="$(awk '/certificate SHA-256 digest:/ {print $NF; exit}' "$RUNNER_TEMP/orbit-ai-x64-signature.txt" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          if [[ -z "$ARM64_CERT" || "$ARM64_CERT" != "$X64_CERT" ]]; then
+            echo "The x86_64 smoke APK does not use the same release certificate as the ARM64 APK."
+            exit 1
+          fi
+
+      - name: Install and launch on Android Emulator
+        timeout-minutes: 25
+        env:
+          # GitHub-hosted Linux VMs may not expose KVM. The emulator then
+          # requires explicit TCG software CPU emulation instead of -accel off.
+          ANDROID_I_WANT_MY_TCG: "yes"
+        uses: reactivecircus/android-emulator-runner@v2.38.0
+        with:
+          api-level: 33
+          arch: x86_64
+          profile: pixel_2
+          disable-linux-hw-accel: true
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash tool/android/emulator_smoke_test.sh
+
+      - name: Create personal APK checksum
+        if: success()
+        shell: bash
+        run: |
+          APK="$RUNNER_TEMP/orbit-ai-release/app-release-arm64.apk"
+          sha256sum "$APK" | tee "$APK.sha256"
+
+      - name: Upload signed personal Release APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ORBIT-AI-TECNO-Spark-20C-ARM64-${{ github.run_number }}
+          path: |
+            ${{ runner.temp }}/orbit-ai-release/app-release-arm64.apk
+            ${{ runner.temp }}/orbit-ai-release/app-release-arm64.apk.sha256
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload emulator diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: orbit-ai-emulator-diagnostics-${{ github.run_number }}
+          path: ${{ runner.temp }}/orbit-ai-emulator-diagnostics
+          if-no-files-found: warn
+          retention-days: 7
