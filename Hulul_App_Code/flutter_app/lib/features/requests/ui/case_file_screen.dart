@@ -49,8 +49,8 @@ class CaseFileScreen extends ConsumerWidget {
                     child: Row(children: [
                       CircleAvatar(
                         radius: 24,
-                        backgroundColor: AppColors.navySoft,
-                        child: Icon(agencyIcon(agency), color: AppColors.navy),
+                        backgroundColor: AppColors.softBlue,
+                        child: Icon(agencyIcon(agency), color: AppColors.primary),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -64,8 +64,8 @@ class CaseFileScreen extends ConsumerWidget {
                       ),
                       Pill(
                           text: t.caseRequests(list.length),
-                          bg: AppColors.goldSoft,
-                          fg: AppColors.navy),
+                          bg: AppColors.softBlue,
+                          fg: AppColors.primaryStrong),
                     ]),
                   ),
                   for (final r in list) ...[
