@@ -479,7 +479,12 @@ class _DocListState extends ConsumerState<_DocList> {
                     style: const TextStyle(fontSize: AppText.l, fontWeight: FontWeight.w800),
                   ),
                 ),
-                const Icon(Icons.arrow_forward_rounded, size: 19),
+                Icon(
+                  Directionality.of(context) == TextDirection.rtl
+                      ? Icons.arrow_back_rounded
+                      : Icons.arrow_forward_rounded,
+                  size: 19,
+                ),
               ]),
             ),
             const SizedBox(height: 8),
