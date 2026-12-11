@@ -237,15 +237,18 @@ class _IconDisc extends StatelessWidget {
         width: 40,
         height: 40,
         decoration: BoxDecoration(
-          color: gold ? AppColors.goldSoft : AppColors.surface,
+          color: gold ? AppColors.goldSoft : AppColors.softBlue,
           shape: BoxShape.circle,
+          border: Border.all(color: AppColors.line),
         ),
         alignment: Alignment.center,
-        child: DuoIcon(icon,
-            size: 22,
-            color: AppColors.navy,
-            shapeColor: gold ? AppColors.gold : AppColors.navy,
-            shapeOpacity: gold ? 0.6 : 0.2),
+        child: DuoIcon(
+          icon,
+          size: 22,
+          color: AppColors.primaryStrong,
+          shapeColor: gold ? AppColors.gold : AppColors.primary,
+          shapeOpacity: gold ? 0.6 : 0.28,
+        ),
       );
 }
 
@@ -267,20 +270,31 @@ class _ProfileHeader extends ConsumerWidget {
       padding: const EdgeInsets.all(16),
       // Light look (owner 2026-12-02): soft blue, no dark block.
       decoration: BoxDecoration(
-        color: AppColors.navySoft,
+        color: AppColors.softBlue,
         borderRadius: BorderRadius.circular(AppRadius.card),
+        border: Border.all(color: AppColors.line),
+        boxShadow: appShadow,
       ),
       child: Row(children: [
         Container(
           width: 56,
           height: 56,
           alignment: Alignment.center,
-          decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+          decoration: BoxDecoration(
+            color: AppColors.card,
+            shape: BoxShape.circle,
+            border: Border.all(color: AppColors.line),
+          ),
           child: initial.isEmpty
-              ? const Icon(Icons.person_rounded, color: AppColors.navy, size: 30)
-              : Text(initial,
+              ? const Icon(Icons.person_rounded, color: AppColors.primary, size: 30)
+              : Text(
+                  initial,
                   style: const TextStyle(
-                      color: AppColors.navy, fontSize: AppText.xxl, fontWeight: FontWeight.w800)),
+                    color: AppColors.primaryStrong,
+                    fontSize: AppText.xxl,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
         ),
         const SizedBox(width: 14),
         Expanded(
