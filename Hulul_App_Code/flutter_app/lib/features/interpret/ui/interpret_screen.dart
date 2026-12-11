@@ -45,8 +45,8 @@ String interpretStatusLabel(AppLocalizations t, InterpretStatus s) => switch (s)
     };
 
 (Color, Color) _statusColors(InterpretStatus s) => switch (s) {
-      InterpretStatus.searching => (AppColors.goldSoft, AppColors.goldText),
-      InterpretStatus.offered => (AppColors.navySoft, AppColors.navy),
+      InterpretStatus.searching => (AppColors.warningSoft, AppColors.warning),
+      InterpretStatus.offered => (AppColors.softBlue, AppColors.primaryStrong),
       InterpretStatus.confirmed || InterpretStatus.delivered => (AppColors.okSoft, AppColors.ok),
       _ => (AppColors.surface, AppColors.muted),
     };
@@ -209,14 +209,25 @@ class _InterpretScreenState extends ConsumerState<InterpretScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(t.intTitle)),
       body: ListView(controller: _scroll, padding: const EdgeInsets.all(AppSpace.m), children: [
-        AppCard(
+        Container(
+          padding: const EdgeInsets.all(13),
+          decoration: BoxDecoration(
+            color: AppColors.softBlue,
+            borderRadius: BorderRadius.circular(AppRadius.tile),
+            border: Border.all(color: AppColors.line),
+          ),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Icon(Icons.translate, color: AppColors.gold),
+            const Icon(Icons.translate, color: AppColors.primary, size: 21),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                  _translator.isEmpty ? t.intIntro : t.intForTranslator(_translator),
-                  style: const TextStyle(height: 1.5)),
+                _translator.isEmpty ? t.intIntro : t.intForTranslator(_translator),
+                style: const TextStyle(
+                  height: 1.5,
+                  color: AppColors.ink,
+                  fontSize: AppText.s,
+                ),
+              ),
             ),
           ]),
         ),
@@ -267,27 +278,40 @@ class _InterpretScreenState extends ConsumerState<InterpretScreen> {
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Material(
-              color: _kind == k ? AppColors.navy : Colors.white,
-              borderRadius: BorderRadius.circular(AppRadius.button),
+              color: _kind == k ? AppColors.softBlue : AppColors.card,
+              borderRadius: BorderRadius.circular(AppRadius.tile),
               child: InkWell(
                 key: ValueKey('int-${k.name}'),
-                borderRadius: BorderRadius.circular(AppRadius.button),
+                borderRadius: BorderRadius.circular(AppRadius.tile),
                 onTap: () => setState(() => _kind = k),
                 child: Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(AppRadius.button),
-                    border: Border.all(color: _kind == k ? AppColors.navy : AppColors.line),
+                    borderRadius: BorderRadius.circular(AppRadius.tile),
+                    border: Border.all(
+                      color: _kind == k ? AppColors.primary : AppColors.line,
+                      width: _kind == k ? 1.5 : 1,
+                    ),
                   ),
                   child: Row(children: [
-                    Icon(interpretKindIcon(k), color: _kind == k ? AppColors.gold : AppColors.navy),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(interpretKindLabel(t, k),
-                          style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              color: _kind == k ? Colors.white : AppColors.ink)),
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: AppColors.card,
+                        borderRadius: BorderRadius.circular(AppRadius.button),
+                      ),
+                      child: Icon(interpretKindIcon(k), color: AppColors.primary, size: 20),
                     ),
+                    const SizedBox(width: 11),
+                    Expanded(
+                      child: Text(
+                        interpretKindLabel(t, k),
+                        style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
+                      ),
+                    ),
+                    if (_kind == k)
+                      const Icon(Icons.check_circle, color: AppColors.primary, size: 20),
                   ]),
                 ),
               ),
@@ -652,10 +676,20 @@ class _InterpretDetailState extends ConsumerState<InterpretDetailScreen> {
         if (translatorView)
           Container(
             width: double.infinity,
-            color: AppColors.goldSoft,
-            padding: const EdgeInsets.all(8),
-            child: Text(t.partnerViewNote(me.name),
-                textAlign: TextAlign.center, style: const TextStyle(fontSize: AppText.s)),
+            decoration: const BoxDecoration(
+              color: AppColors.softBlue,
+              border: Border(bottom: BorderSide(color: AppColors.line)),
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Text(
+              t.partnerViewNote(me.name),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: AppText.s,
+                color: AppColors.primaryStrong,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
         Expanded(
           child: ListView(padding: const EdgeInsets.all(AppSpace.m), children: [
@@ -788,8 +822,11 @@ class _InterpretDetailState extends ConsumerState<InterpretDetailScreen> {
         ),
         if (canWrite && (client || office || mineAsTranslator))
           Container(
-            color: Colors.white,
-            padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+            decoration: const BoxDecoration(
+              color: AppColors.card,
+              border: Border(top: BorderSide(color: AppColors.line)),
+            ),
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               if (_files.isNotEmpty)
                 AttachmentsPicker(
@@ -801,7 +838,7 @@ class _InterpretDetailState extends ConsumerState<InterpretDetailScreen> {
                     final picked = await pickAttachments(context, alreadyPicked: _files.length);
                     if (picked.isNotEmpty) setState(() => _files = [..._files, ...picked]);
                   },
-                  icon: const Icon(Icons.attach_file, color: AppColors.navy),
+                  icon: const Icon(Icons.attach_file, color: AppColors.primary),
                 ),
                 Expanded(
                   child: TextField(
@@ -817,7 +854,7 @@ class _InterpretDetailState extends ConsumerState<InterpretDetailScreen> {
                 IconButton(
                   key: const Key('int-send-msg'),
                   onPressed: _text.text.trim().isEmpty && _files.isEmpty ? null : () => _send(r),
-                  icon: const Icon(Icons.send, color: AppColors.gold),
+                  icon: const Icon(Icons.send, color: AppColors.primary),
                 ),
               ]),
             ]),
@@ -849,22 +886,33 @@ class _Msg extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: mine ? AppColors.navy : Colors.white,
+          color: mine ? null : AppColors.card,
+          gradient: mine ? navyGradient : null,
           borderRadius: BorderRadius.circular(AppRadius.tile),
           border: mine ? null : Border.all(color: AppColors.line),
+          boxShadow: mine ? null : appShadow,
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(who,
-              style: const TextStyle(
-                  color: AppColors.gold, fontWeight: FontWeight.w700, fontSize: AppText.s)),
+          Text(
+            who,
+            style: TextStyle(
+              color: mine ? AppColors.ice : AppColors.primaryStrong,
+              fontWeight: FontWeight.w700,
+              fontSize: AppText.s,
+            ),
+          ),
           if (m.files.isNotEmpty) AttachmentsList(files: m.files),
           if (m.text.isNotEmpty)
-            Text(m.text, style: TextStyle(color: mine ? Colors.white : AppColors.ink, height: 1.4)),
+            Text(m.text, style: TextStyle(color: mine ? Colors.white : AppColors.ink, height: 1.45)),
           Align(
             alignment: AlignmentDirectional.centerEnd,
-            child: Text(_fmtWhen(context, m.at),
-                style: TextStyle(
-                    fontSize: AppText.xs, color: mine ? const Color(0xB3FFFFFF) : AppColors.muted)),
+            child: Text(
+              _fmtWhen(context, m.at),
+              style: TextStyle(
+                fontSize: AppText.xs,
+                color: mine ? const Color(0xD9FFFFFF) : AppColors.muted,
+              ),
+            ),
           ),
         ]),
       ),
@@ -940,31 +988,58 @@ class InviteKit extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.navy,
+        color: AppColors.softBlue,
         borderRadius: BorderRadius.circular(AppRadius.card),
+        border: Border.all(color: AppColors.line),
+        boxShadow: appShadow,
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Icon(Icons.workspace_premium, color: AppColors.gold),
-          const SizedBox(width: 8),
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: AppColors.card,
+              borderRadius: BorderRadius.circular(AppRadius.button),
+            ),
+            child: const Icon(Icons.workspace_premium_outlined, color: AppColors.primary),
+          ),
+          const SizedBox(width: 9),
           Expanded(
-            child: Text(t.foundingPartner,
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: AppText.l)),
+            child: Text(
+              t.foundingPartner,
+              style: const TextStyle(
+                color: AppColors.ink,
+                fontWeight: FontWeight.w800,
+                fontSize: AppText.l,
+              ),
+            ),
           ),
         ]),
         if (free != null) ...[
-          const SizedBox(height: 4),
-          Text(t.freeUntil(fmtDate(context, numericDate, free)),
-              style: const TextStyle(color: AppColors.gold, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 7),
+          Text(
+            t.freeUntil(fmtDate(context, numericDate, free)),
+            style: const TextStyle(color: AppColors.primaryStrong, fontWeight: FontWeight.w700),
+          ),
         ],
         const SizedBox(height: 12),
-        Text(t.yourCode, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: AppText.s)),
-        SelectableText(me.code,
-            key: const Key('partner-code'),
-            style: const TextStyle(
-                color: Colors.white, fontSize: AppText.xxl, fontWeight: FontWeight.w800, letterSpacing: 2)),
+        Text(t.yourCode, style: const TextStyle(color: AppColors.muted, fontSize: AppText.s)),
+        SelectableText(
+          me.code,
+          key: const Key('partner-code'),
+          style: const TextStyle(
+            color: AppColors.primaryStrong,
+            fontSize: AppText.xxl,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 2,
+          ),
+        ),
         const SizedBox(height: 6),
-        Text(t.inviteWhy, style: const TextStyle(color: Color(0xCCFFFFFF), height: 1.5, fontSize: AppText.s)),
+        Text(
+          t.inviteWhy,
+          style: const TextStyle(color: AppColors.ink, height: 1.5, fontSize: AppText.s),
+        ),
         const SizedBox(height: 12),
         Wrap(spacing: 8, runSpacing: 8, children: [
           FilledButton.icon(
@@ -978,18 +1053,20 @@ class InviteKit extends StatelessWidget {
           OutlinedButton.icon(
             key: const Key('invite-share'),
             style: OutlinedButton.styleFrom(
-                foregroundColor: Colors.white,
-                backgroundColor: Colors.transparent,
-                side: const BorderSide(color: Colors.white54)),
+              foregroundColor: AppColors.primaryStrong,
+              backgroundColor: AppColors.card,
+              side: const BorderSide(color: AppColors.line),
+            ),
             onPressed: () => shareText(text),
             icon: const Icon(Icons.share),
             label: Text(t.inviteShare),
           ),
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
-                foregroundColor: Colors.white,
-                backgroundColor: Colors.transparent,
-                side: const BorderSide(color: Colors.white54)),
+              foregroundColor: AppColors.primaryStrong,
+              backgroundColor: AppColors.card,
+              side: const BorderSide(color: AppColors.line),
+            ),
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: text));
               if (context.mounted) {
@@ -1001,8 +1078,10 @@ class InviteKit extends StatelessWidget {
           ),
         ]),
         const SizedBox(height: 10),
-        Text(t.fromCodeCount(fromCode),
-            style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: AppText.s)),
+        Text(
+          t.fromCodeCount(fromCode),
+          style: const TextStyle(color: AppColors.muted, fontSize: AppText.s),
+        ),
       ]),
     );
   }
