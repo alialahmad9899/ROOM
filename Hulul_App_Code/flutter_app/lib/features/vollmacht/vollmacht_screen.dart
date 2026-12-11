@@ -627,7 +627,7 @@ class _SignaturePadState extends State<_SignaturePad> {
 
 void _paint(Canvas canvas, List<List<Offset>> strokes) {
   final p = Paint()
-    ..color = AppColors.navy
+    ..color = AppColors.primary
     ..strokeWidth = 2.6
     ..strokeCap = StrokeCap.round
     ..strokeJoin = StrokeJoin.round
