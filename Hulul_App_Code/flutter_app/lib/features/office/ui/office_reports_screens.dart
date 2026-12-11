@@ -167,18 +167,47 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
         Text(t.moneyList, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.l)),
         const SizedBox(height: 8),
         if (rows.isEmpty) Text(t.moneyNone, style: const TextStyle(color: AppColors.muted)),
-        for (final r in rows.reversed)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(r.kind == PaymentKind.consult ? Icons.support_agent : Icons.description_outlined,
-                color: AppColors.navy),
-            title: Text(r.client.isEmpty ? r.what : '${r.client} · ${r.what}',
-                maxLines: 1, overflow: TextOverflow.ellipsis),
-            subtitle: Text(
-                '${formatDate(context, r.at)} · ${r.online ? t.moneyOnline : t.moneyAtOffice}'),
-            trailing: Text(westernDigits(euroText(r.cents)),
-                style: const TextStyle(fontWeight: FontWeight.w800)),
+        for (final r in rows.reversed) ...[
+          AppCard(
+            padding: EdgeInsets.zero,
+            child: ListTile(
+              contentPadding: const EdgeInsetsDirectional.fromSTEB(12, 6, 12, 6),
+              leading: Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: AppColors.softBlue,
+                  borderRadius: BorderRadius.circular(AppRadius.button),
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  r.kind == PaymentKind.consult
+                      ? Icons.support_agent
+                      : Icons.description_outlined,
+                  color: AppColors.primary,
+                  size: 20,
+                ),
+              ),
+              title: Text(
+                r.client.isEmpty ? r.what : '${r.client} · ${r.what}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
+              ),
+              subtitle: Text(
+                '${formatDate(context, r.at)} · ${r.online ? t.moneyOnline : t.moneyAtOffice}',
+              ),
+              trailing: Text(
+                westernDigits(euroText(r.cents)),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.primaryStrong,
+                ),
+              ),
+            ),
           ),
+          const SizedBox(height: 8),
+        ],
       ]),
     );
   }
