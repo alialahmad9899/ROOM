@@ -117,38 +117,55 @@ class AttachmentsPicker extends StatelessWidget {
           ),
         ),
       if (!full) ...[
-        FilledButton.icon(
-          key: const Key('att-scan'),
-          style: FilledButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-          ),
-          icon: const Icon(Icons.document_scanner_outlined),
-          label: Text(t.scanBtn),
-          onPressed: () async {
-            final pdf = await openScanner(context);
-            if (pdf != null) onChanged([...files, pdf]);
-          },
-        ),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          key: const Key('att-add'),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: AppColors.navy,
-            side: BorderSide(color: error ? AppColors.error : AppColors.gold, width: 1.4),
-            padding: const EdgeInsets.symmetric(vertical: 14),
-          ),
-          icon: const Icon(Icons.attach_file),
-          label: Text(buttonLabel ?? t.attAdd),
-          onPressed: () async {
-            final picked = await pickAttachments(context,
-                alreadyPicked: files.length, single: single);
-            if (picked.isNotEmpty) onChanged([...files, ...picked]);
-          },
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            FilledButton.icon(
+              key: const Key('att-scan'),
+              style: FilledButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              ),
+              icon: const Icon(Icons.document_scanner_outlined, size: 19),
+              label: Text(t.scanBtn, maxLines: 1, overflow: TextOverflow.ellipsis),
+              onPressed: () async {
+                final pdf = await openScanner(context);
+                if (pdf != null) onChanged([...files, pdf]);
+              },
+            ),
+            OutlinedButton.icon(
+              key: const Key('att-add'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.primary,
+                side: BorderSide(
+                  color: error ? AppColors.error : AppColors.line,
+                  width: error ? 1.4 : 1,
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              ),
+              icon: const Icon(Icons.attach_file, size: 19),
+              label: Text(buttonLabel ?? t.attAdd, maxLines: 1, overflow: TextOverflow.ellipsis),
+              onPressed: () async {
+                final picked = await pickAttachments(
+                  context,
+                  alreadyPicked: files.length,
+                  single: single,
+                );
+                if (picked.isNotEmpty) onChanged([...files, ...picked]);
+              },
+            ),
+          ],
         ),
       ],
-      const SizedBox(height: 4),
-      Text(t.attHint(maxAttachments),
-          style: TextStyle(fontSize: AppText.s, color: error ? AppColors.error : AppColors.muted)),
+      const SizedBox(height: 8),
+      Text(
+        t.attHint(maxAttachments),
+        style: TextStyle(
+          fontSize: AppText.xs,
+          height: 1.35,
+          color: error ? AppColors.error : AppColors.muted,
+        ),
+      ),
     ]);
   }
 }
