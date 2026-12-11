@@ -2,9 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
 
-/// Selectable pill with fixed, readable colours (navy + white when selected,
-/// white + navy otherwise). Used instead of ChoiceChip, whose label colour
-/// came out unreadable with our theme on web.
+/// Shared selectable pill for the Ice design system. Selected items use a
+/// light blue surface and clear blue border, with dark readable text.
 class ChoicePill extends StatelessWidget {
   const ChoicePill({
     super.key,
@@ -27,33 +26,42 @@ class ChoicePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = selected ? Colors.white : AppColors.navy;
+    final fg = selected ? AppColors.primaryStrong : AppColors.ink;
     return Material(
-      color: selected ? AppColors.navy : Colors.white,
+      color: selected ? AppColors.softBlue : AppColors.card,
       shape: StadiumBorder(
-          side: BorderSide(color: selected ? AppColors.navy : AppColors.line)),
+        side: BorderSide(
+          color: selected ? AppColors.primary : AppColors.line,
+          width: selected ? 1.4 : 1,
+        ),
+      ),
       child: InkWell(
         customBorder: const StadiumBorder(),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
           child: Row(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-            if (icon != null) ...[
-              Icon(icon, size: 18, color: selected ? AppColors.gold : AppColors.navy),
-              const SizedBox(width: 6),
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (icon != null) ...[
+                Icon(
+                  icon,
+                  size: 18,
+                  color: selected ? AppColors.primary : AppColors.muted,
+                ),
+                const SizedBox(width: 6),
+              ],
+              if (expand)
+                Flexible(child: _text(fg, center: true))
+              else
+                _text(fg),
+              if (selected && icon == null) ...[
+                const SizedBox(width: 6),
+                const Icon(Icons.check, size: 16, color: AppColors.primary),
+              ],
             ],
-            if (expand)
-              Flexible(child: _text(fg, center: true))
-            else
-              _text(fg),
-            if (selected && icon == null) ...[
-              const SizedBox(width: 6),
-              const Icon(Icons.check, size: 16, color: AppColors.gold),
-            ],
-          ]),
+          ),
         ),
       ),
     );
