@@ -104,7 +104,7 @@ class _ScanScreenState extends State<ScanScreen> {
         ListView(padding: const EdgeInsets.all(AppSpace.m), children: [
           AppCard(
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Icon(Icons.document_scanner_outlined, color: AppColors.gold),
+              const Icon(Icons.document_scanner_outlined, color: AppColors.primary),
               const SizedBox(width: 10),
               Expanded(child: Text(t.scanTip, style: const TextStyle(height: 1.5))),
             ]),
