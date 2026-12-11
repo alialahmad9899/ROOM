@@ -145,7 +145,9 @@ class SettingsScreen extends ConsumerWidget {
                       dense: true,
                       leading: Icon(legalIcon(d), color: AppColors.muted, size: 20),
                       title: Text(legalTitle(t, d)),
-                      trailing: const Icon(Icons.chevron_right),
+                      trailing: Icon(
+                        Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right,
+                      ),
                       onTap: () => context.push('/legal/${d.name}'),
                     ),
                 ],
@@ -220,7 +222,9 @@ class _Row extends StatelessWidget {
         leading: _IconDisc(icon: icon, gold: gold),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: sub == null ? null : Text(sub!, maxLines: 2, overflow: TextOverflow.ellipsis),
-        trailing: const Icon(Icons.chevron_right),
+        trailing: Icon(
+                        Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right,
+                      ),
         onTap: onTap,
       );
 }
