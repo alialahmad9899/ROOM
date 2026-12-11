@@ -10053,6 +10053,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'السيرفر ما سمح بفتح الملف. ممكن العميل سكّر المشاركة أو الملف انحذف. جرّب تحدّث الصفحة.'**
   String get pshareNoAccess;
+  String get categoryRequests;
+  String get categoryRequestsSub;
+  String get categoryAdvice;
+  String get categoryAdviceSub;
+  String get categoryDirectory;
+  String get categoryDirectorySub;
 }
 
 class _AppLocalizationsDelegate
