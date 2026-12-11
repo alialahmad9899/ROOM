@@ -794,14 +794,13 @@ class ChatBubble extends ConsumerWidget {
     return Align(
       alignment: me ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
       child: Container(
-        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .64), // owner 2026-12-01 + round 14: smaller bubbles
-        margin: const EdgeInsets.only(bottom: 6),
-        padding: const EdgeInsets.fromLTRB(7, 5, 7, 4),
+        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .72),
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.fromLTRB(10, 8, 10, 7),
         decoration: BoxDecoration(
-          color: me ? AppColors.navy : Colors.white,
-          boxShadow: const [
-            BoxShadow(color: Color(0x14000000), blurRadius: 1.5, offset: Offset(0, 1)),
-          ],
+          color: me ? AppColors.primaryStrong : AppColors.card,
+          border: me ? null : Border.all(color: AppColors.line),
+          boxShadow: appShadow,
           borderRadius: BorderRadiusDirectional.only(
             topStart: r,
             topEnd: r,
