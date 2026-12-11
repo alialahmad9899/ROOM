@@ -224,9 +224,13 @@ class _AgencyFolders extends StatelessWidget {
               width: 128,
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(AppRadius.card),
-                border: Border.all(color: unread ? AppColors.gold : AppColors.line, width: 1.3),
+                color: unread ? AppColors.softBlue : AppColors.card,
+                borderRadius: BorderRadius.circular(AppRadius.tile),
+                border: Border.all(
+                  color: unread ? AppColors.primary : AppColors.line,
+                  width: unread ? 1.4 : 1,
+                ),
+                boxShadow: appShadow,
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
