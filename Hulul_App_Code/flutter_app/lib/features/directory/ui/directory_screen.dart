@@ -337,10 +337,21 @@ class _PlaceCard extends StatelessWidget {
                   runSpacing: 7,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Pill(
-                      text: categoryLabel(t, place.category),
-                      bg: AppColors.card,
-                      fg: AppColors.primaryStrong,
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: AppColors.card,
+                        borderRadius: BorderRadius.circular(AppRadius.button),
+                        border: Border.all(color: AppColors.line),
+                      ),
+                      child: Text(
+                        categoryLabel(t, place.category),
+                        style: const TextStyle(
+                          color: AppColors.primaryStrong,
+                          fontSize: AppText.xs,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
                     if (place.arabic) const ArabicBadge(),
                     if (place.official.isNotEmpty) const OfficialBadge(),
