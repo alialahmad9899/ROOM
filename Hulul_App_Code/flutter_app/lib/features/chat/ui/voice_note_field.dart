@@ -146,7 +146,7 @@ class _VoiceRecordButtonState extends ConsumerState<VoiceRecordButton> {
           const SizedBox(width: 6),
         ],
         Material(
-          color: _recording ? AppColors.error : AppColors.goldSoft,
+          color: _recording ? AppColors.error : AppColors.softBlue,
           shape: const CircleBorder(),
           child: InkWell(
             key: const Key('voice-note-button'),
@@ -155,7 +155,7 @@ class _VoiceRecordButtonState extends ConsumerState<VoiceRecordButton> {
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Icon(_recording ? Icons.stop_rounded : Icons.mic,
-                  color: _recording ? Colors.white : AppColors.navy, size: 22),
+                  color: _recording ? Colors.white : AppColors.primary, size: 22),
             ),
           ),
         ),
@@ -175,7 +175,7 @@ class _VoiceRecordButtonState extends ConsumerState<VoiceRecordButton> {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(children: [
             Icon(_recording ? Icons.stop_circle : Icons.mic,
-                color: _recording ? AppColors.error : AppColors.navy),
+                color: _recording ? AppColors.error : AppColors.primary),
             const SizedBox(width: 10),
             Expanded(
               child: Text(_recording ? t.voiceTapToStop(clock) : t.voiceTapToRecord,
