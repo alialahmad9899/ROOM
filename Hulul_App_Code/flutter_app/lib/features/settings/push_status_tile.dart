@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/push.dart';
+import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../auth/auth_repository.dart';
 
@@ -43,7 +44,7 @@ class PushStatusTile extends ConsumerWidget {
                   key: const Key('push-status'),
                   style: TextStyle(
                       fontSize: 12.5,
-                      color: failed ? const Color(0xFFB3261E) : const Color(0xFF5B6B7B))),
+                      color: failed ? AppColors.error : AppColors.muted)),
             ),
             if (on && s.phase != PushPhase.starting)
               TextButton(
