@@ -289,7 +289,7 @@ class _CallScreenState extends ConsumerState<CallScreen> {
     final rate = over && _c.talkingSince != null && !_iAmOffice;
 
     return Scaffold(
-      backgroundColor: AppColors.navy,
+      backgroundColor: AppColors.ink,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
@@ -326,18 +326,18 @@ class _CallScreenState extends ConsumerState<CallScreen> {
                 style: TextStyle(
                   fontSize: AppText.l,
                   fontWeight: FontWeight.w600,
-                  color: (over && _c.reason != CallEndReason.hungUp) || _warned ? AppColors.gold : const Color(0xDDFFFFFF),
+                  color: (over && _c.reason != CallEndReason.hungUp) || _warned ? AppColors.warningSoft : const Color(0xDDFFFFFF),
                 ),
               ),
               if (_warned && !over) ...[
                 const SizedBox(height: 8),
                 Text(t.callTwoMinutes,
                     key: const Key('call-two-min'),
-                    style: const TextStyle(fontSize: AppText.s, color: AppColors.gold)),
+                    style: const TextStyle(fontSize: AppText.s, color: AppColors.warningSoft)),
               ],
               if (_c.dataSaver && !over) ...[
                 const SizedBox(height: 8),
-                Text(t.callDataSaverOn, style: const TextStyle(fontSize: AppText.s, color: AppColors.gold)),
+                Text(t.callDataSaverOn, style: const TextStyle(fontSize: AppText.s, color: AppColors.warningSoft)),
               ],
               const Spacer(flex: 3),
               if (rate) ...[
@@ -404,7 +404,7 @@ class _CallScreenState extends ConsumerState<CallScreen> {
                     child: FilledButton.icon(
                       key: const Key('call-papers'),
                       style: FilledButton.styleFrom(
-                          backgroundColor: Colors.white, foregroundColor: AppColors.navy),
+                          backgroundColor: Colors.white, foregroundColor: AppColors.primaryStrong),
                       onPressed: () => _toPapers(booking.id),
                       icon: const Icon(Icons.description_outlined),
                       label: Text(t.callPapers),
@@ -442,7 +442,7 @@ class _CallScreenState extends ConsumerState<CallScreen> {
                       key: const Key('call-saver'),
                       icon: Icons.data_saver_on,
                       label: t.callDataSaver,
-                      color: _c.dataSaver ? AppColors.gold : Colors.white24,
+                      color: _c.dataSaver ? AppColors.primary : Colors.white24,
                       onTap: _c.toggleDataSaver,
                     ),
                   ],
@@ -455,7 +455,7 @@ class _CallScreenState extends ConsumerState<CallScreen> {
                       key: const Key('call-mute'),
                       icon: _c.muted ? Icons.mic_off : Icons.mic_none,
                       label: t.callMute,
-                      color: _c.muted ? AppColors.gold : Colors.white24,
+                      color: _c.muted ? AppColors.primary : Colors.white24,
                       onTap: _c.toggleMute,
                     ),
                     _RoundButton(
@@ -470,7 +470,7 @@ class _CallScreenState extends ConsumerState<CallScreen> {
                       key: const Key('call-speaker'),
                       icon: _c.speaker ? Icons.volume_up : Icons.volume_down_outlined,
                       label: t.callSpeaker,
-                      color: _c.speaker ? AppColors.gold : Colors.white24,
+                      color: _c.speaker ? AppColors.primary : Colors.white24,
                       onTap: _c.toggleSpeaker,
                     ),
                   ],
@@ -584,7 +584,7 @@ class _AvatarState extends State<_Avatar> with SingleTickerProviderStateMixin {
                   height: 120 + 50 * _a.value,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppColors.gold.withValues(alpha: 0.28 * (1 - _a.value)),
+                    color: AppColors.primary.withValues(alpha: 0.28 * (1 - _a.value)),
                   ),
                 ),
               child!,
@@ -592,8 +592,8 @@ class _AvatarState extends State<_Avatar> with SingleTickerProviderStateMixin {
           ),
           child: CircleAvatar(
             radius: 60,
-            backgroundColor: AppColors.gold,
-            child: Icon(widget.office ? Icons.support_agent : Icons.person, size: 60, color: AppColors.navy),
+            backgroundColor: AppColors.primary,
+            child: Icon(widget.office ? Icons.support_agent : Icons.person, size: 60, color: Colors.white),
           ),
         ),
       );
