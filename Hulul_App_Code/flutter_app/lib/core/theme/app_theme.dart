@@ -8,7 +8,7 @@ abstract final class AppColors {
   // Brand and surfaces.
   static const primary = Color(0xFF4169D8);
   static const primaryStrong = Color(0xFF3159C7);
-  static const accent = Color(0xFF6D8DE0);
+  static const accent = Color(0xFF365CC5);
   static const ice = Color(0xFFB9CCF5);
   static const background = Color(0xFFF7F9FD);
   static const card = Colors.white;
@@ -400,7 +400,7 @@ class BrandTitle extends StatelessWidget {
               style: TextStyle(
                 fontSize: size,
                 fontWeight: FontWeight.w800,
-                color: AppColors.ice,
+                color: color == Colors.white ? AppColors.ice : AppColors.primaryStrong,
               ),
             ),
           ],
