@@ -319,7 +319,7 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen> with Widget
           if (_deadline != null)
             AppCard(
               child: Row(children: [
-                const Icon(Icons.event, color: AppColors.navy),
+                const Icon(Icons.event_outlined, color: AppColors.primary),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(t.deadlineLabel(formatDate(context, _deadline!)),
@@ -455,6 +455,23 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen> with Widget
       ].join(String.fromCharCode(10));
 
   Widget _lawSection(AppLocalizations t, TextStyle? label) {
+    Widget heading(String value) => Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Row(
+            children: [
+              Container(
+                width: 4,
+                height: 18,
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+              const SizedBox(width: 9),
+              Expanded(child: Text(value, style: label)),
+            ],
+          ),
+        );
     Widget pills(List<(String, String)> items, String? value, ValueChanged<String> on) => Wrap(
           spacing: 6,
           runSpacing: 6,
@@ -474,13 +491,29 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen> with Widget
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Container(
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: AppColors.goldSoft, borderRadius: BorderRadius.circular(12)),
-        child: Text(t.lawNote, style: const TextStyle(height: 1.45)),
+        decoration: BoxDecoration(
+          color: AppColors.softBlue,
+          borderRadius: BorderRadius.circular(AppRadius.tile),
+          border: Border.all(color: AppColors.line),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Icons.gavel_outlined, color: AppColors.primary, size: 20),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Text(
+                t.lawNote,
+                style: const TextStyle(height: 1.45, color: AppColors.ink, fontSize: AppText.s),
+              ),
+            ),
+          ],
+        ),
       ),
       const SizedBox(height: AppSpace.m),
       // Owner 2026-12-01: clear from the start: own lawyer or Hulul searches,
       // a case already running or not.
-      Text(t.lawHaveTitle, style: label),
+      heading(t.lawHaveTitle),
       const SizedBox(height: AppSpace.s),
       pills([('search', t.lawHaveSearch), ('have', t.lawHaveYes)], _lawHave, (k) => _lawHave = k),
       if (_lawHave == 'have') ...[
@@ -501,7 +534,7 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen> with Widget
         ),
       ],
       const SizedBox(height: AppSpace.m),
-      Text(t.lawCaseTitle, style: label),
+      heading(t.lawCaseTitle),
       const SizedBox(height: AppSpace.s),
       pills([('no', t.lawCaseNo), ('yes', t.lawCaseYes)], _caseOpen, (k) => _caseOpen = k),
       if (_caseOpen == 'yes')
@@ -512,12 +545,12 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen> with Widget
           decoration: InputDecoration(labelText: t.lawCaseRef),
         ),
       const SizedBox(height: AppSpace.m),
-      Text(t.lawSpecTitle, style: label),
+      heading(t.lawSpecTitle),
       const SizedBox(height: AppSpace.s),
       pills([for (final k in lawyerSpecs.keys) (k, specLabel(t, k)), ('other', t.lawSpecOffice)], _lawSpec,
           (k) => _lawSpec = k),
       const SizedBox(height: AppSpace.m),
-      Text(t.lawBhsTitle, style: label),
+      heading(t.lawBhsTitle),
       const SizedBox(height: AppSpace.s),
       pills([('yes', t.lawBhsYes), ('no', t.lawBhsNo), ('unknown', t.lawBhsUnknown)], _bhs, (k) => _bhs = k),
       CheckboxListTile(
@@ -525,7 +558,9 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen> with Widget
         contentPadding: EdgeInsets.zero,
         // Round 18: a missing tick shows red like a missing field.
         isError: _lawMissing && !_lawConsent,
-        tileColor: _lawMissing && !_lawConsent ? AppColors.errorSoft : null,
+        tileColor: _lawMissing && !_lawConsent
+            ? AppColors.errorSoft
+            : (_lawConsent ? AppColors.softBlue : null),
         value: _lawConsent,
         onChanged: (v) => setState(() {
           _lawConsent = v ?? false;
@@ -543,7 +578,28 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen> with Widget
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    final label = Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700);
+    final label = Theme.of(context).textTheme.titleSmall?.copyWith(
+      fontWeight: FontWeight.w800,
+      fontSize: AppText.m,
+      color: AppColors.ink,
+    );
+    Widget sectionTitle(String value, {Key? key}) => Padding(
+      padding: const EdgeInsets.only(top: 2, bottom: 1),
+      child: Row(
+        children: [
+          Container(
+            width: 4,
+            height: 20,
+            decoration: BoxDecoration(
+              color: AppColors.primary,
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+          const SizedBox(width: 9),
+          Expanded(child: Text(value, key: key, style: label)),
+        ],
+      ),
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -559,7 +615,7 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen> with Widget
             // forms are one entry; the lawyer case has its own home button.
             if (_kind == RequestKind.lawyerCase) _lawSection(t, label),
             if (_kind != RequestKind.lawyerCase) ...[
-            Text(t.reqAgency, style: label),
+            sectionTitle(t.reqAgency),
             const SizedBox(height: AppSpace.s),
             // One short dropdown instead of 11 pills (owner review 2026-11-24).
             Container(
@@ -591,7 +647,7 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen> with Widget
               ),
             ],
             const SizedBox(height: AppSpace.m),
-            Text(t.reqDetails, key: _storyKey, style: label),
+            sectionTitle(t.reqDetails, key: _storyKey),
             const SizedBox(height: 4),
             Text(t.reqStoryHow, style: const TextStyle(fontSize: AppText.s, color: AppColors.muted)),
             const SizedBox(height: AppSpace.s),
@@ -638,11 +694,11 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen> with Widget
                     style: const TextStyle(color: AppColors.error, fontSize: AppText.s)),
               ),
             const SizedBox(height: AppSpace.s),
-            Text(t.attTitle, style: label),
+            sectionTitle(t.attTitle),
             const SizedBox(height: AppSpace.s),
             AttachmentsPicker(files: _files, onChanged: (f) => setState(() => _files = f)),
             const SizedBox(height: AppSpace.m),
-            Text(t.reqDeadline, style: label),
+            sectionTitle(t.reqDeadline),
             const SizedBox(height: AppSpace.s),
             _deadlineSection(t),
             const SizedBox(height: 10),
@@ -684,7 +740,7 @@ class _KindOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: selected ? AppColors.navy : Colors.white,
+        color: selected ? AppColors.softBlue : AppColors.card,
         borderRadius: BorderRadius.circular(AppRadius.button),
         child: InkWell(
           borderRadius: BorderRadius.circular(AppRadius.button),
@@ -693,18 +749,31 @@ class _KindOption extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(AppRadius.button),
-              border: Border.all(color: selected ? AppColors.navy : AppColors.line),
+              border: Border.all(
+                color: selected ? AppColors.primary : AppColors.line,
+                width: selected ? 1.4 : 1,
+              ),
             ),
             child: Row(children: [
-              Icon(icon, color: selected ? AppColors.gold : AppColors.navy),
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: AppColors.card,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, color: AppColors.primary, size: 18),
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(label,
-                    style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        color: selected ? Colors.white : AppColors.ink)),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
+                    )),
               ),
-              if (selected) const Icon(Icons.check_circle, color: AppColors.gold),
+              if (selected)
+                const Icon(Icons.check_circle, color: AppColors.primary, size: 20),
             ]),
           ),
         ),
