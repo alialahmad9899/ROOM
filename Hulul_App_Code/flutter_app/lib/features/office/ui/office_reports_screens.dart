@@ -469,12 +469,17 @@ class _Row extends StatelessWidget {
                 style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w600),
               ),
             ),
-            Text(
-              value,
-              style: TextStyle(
-                color: color ?? AppColors.ink,
-                fontWeight: FontWeight.w800,
-                fontSize: big ? AppText.xl : AppText.m,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerEnd,
+              child: Text(
+                value,
+                maxLines: 1,
+                style: TextStyle(
+                  color: color ?? AppColors.ink,
+                  fontWeight: FontWeight.w800,
+                  fontSize: big ? AppText.xl : AppText.m,
+                ),
               ),
             ),
           ],
