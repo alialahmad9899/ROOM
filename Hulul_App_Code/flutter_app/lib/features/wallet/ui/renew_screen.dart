@@ -56,34 +56,104 @@ class _RenewScreenState extends State<RenewScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(t.renewListTitle)),
       body: ListView(padding: const EdgeInsets.all(AppSpace.m), children: [
-        Text(t.renewIntro, style: const TextStyle(height: 1.55)),
-        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(13),
+          decoration: BoxDecoration(
+            color: AppColors.softBlue,
+            borderRadius: BorderRadius.circular(AppRadius.tile),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.fact_check_outlined, color: AppColors.primary, size: 21),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  t.renewIntro,
+                  style: const TextStyle(
+                    height: 1.55,
+                    color: AppColors.ink,
+                    fontSize: AppText.s,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
         AppCard(
           padding: EdgeInsets.zero,
           child: Column(children: [
-            for (final i in RenewItem.values)
+            for (var index = 0; index < RenewItem.values.length; index++) ...[
               CheckboxListTile(
-                key: ValueKey('renew-${i.name}'),
+                key: ValueKey('renew-${RenewItem.values[index].name}'),
                 controlAffinity: ListTileControlAffinity.leading,
-                value: _have.contains(i),
-                onChanged: (v) => setState(() => v == true ? _have.add(i) : _have.remove(i)),
+                value: _have.contains(RenewItem.values[index]),
+                onChanged: (v) => setState(
+                  () => v == true
+                      ? _have.add(RenewItem.values[index])
+                      : _have.remove(RenewItem.values[index]),
+                ),
                 // Owner 2026-12-06: only the chosen language on screen.
-                title: Text(renewLabel(t, i), style: const TextStyle(fontWeight: FontWeight.w600)),
+                title: Text(
+                  renewLabel(t, RenewItem.values[index]),
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
               ),
+              if (index != RenewItem.values.length - 1)
+                const Divider(indent: 16, endIndent: 16, height: 1),
+            ],
           ]),
         ),
-        const SizedBox(height: 10),
-        Text(
-            t.renewCount(
-                westernDigits('${_have.length}'), westernDigits('${RenewItem.values.length}')),
-            style: const TextStyle(fontWeight: FontWeight.w700)),
-        const SizedBox(height: 6),
+        const SizedBox(height: 12),
         Container(
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
           decoration: BoxDecoration(
-              color: AppColors.goldSoft, borderRadius: BorderRadius.circular(AppRadius.button)),
-          child: Text(t.renewNote,
-              style: const TextStyle(fontSize: AppText.s, color: AppColors.goldInk, height: 1.5)),
+            color: AppColors.softBlue,
+            borderRadius: BorderRadius.circular(AppRadius.tile),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.checklist_rounded, color: AppColors.primary, size: 20),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  t.renewCount(
+                    westernDigits('${_have.length}'),
+                    westernDigits('${RenewItem.values.length}'),
+                  ),
+                  style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppColors.warningSoft,
+            borderRadius: BorderRadius.circular(AppRadius.button),
+            border: Border.all(color: AppColors.warning.withOpacity(.18)),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.info_outline, color: AppColors.warning, size: 19),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  t.renewNote,
+                  style: const TextStyle(
+                    fontSize: AppText.s,
+                    color: AppColors.warning,
+                    height: 1.5,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: AppSpace.l),
         FilledButton.icon(
