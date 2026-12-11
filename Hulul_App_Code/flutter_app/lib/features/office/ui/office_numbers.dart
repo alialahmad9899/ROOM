@@ -159,12 +159,17 @@ class OfficeNumbersPanel extends ConsumerWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                value,
-                                style: const TextStyle(
-                                  fontSize: AppText.xl,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColors.ink,
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: AlignmentDirectional.centerStart,
+                                child: Text(
+                                  value,
+                                  maxLines: 1,
+                                  style: const TextStyle(
+                                    fontSize: AppText.xl,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.ink,
+                                  ),
                                 ),
                               ),
                               Text(
