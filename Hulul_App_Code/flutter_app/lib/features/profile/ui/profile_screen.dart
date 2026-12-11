@@ -187,70 +187,107 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
             const LocalNote(),
             const SizedBox(height: 12),
           ],
-          Text(widget.signup ? t.signupIntro : t.profileIntro,
-              style: const TextStyle(height: 1.5)),
-          const SizedBox(height: 16),
-          field(
-            t.profileName,
-            TextFormField(
-              key: const Key('pf-name'),
-              controller: _name,
-              textCapitalization: TextCapitalization.words,
-              decoration: InputDecoration(hintText: t.profileNameHint),
-              validator: (_) => check(ProfileProblem.name, t.profileNameBad),
+          Container(
+            padding: const EdgeInsets.all(13),
+            decoration: BoxDecoration(
+              color: AppColors.softBlue,
+              borderRadius: BorderRadius.circular(AppRadius.tile),
+              border: Border.all(color: AppColors.line),
             ),
-          ),
-          field(
-            widget.signup ? '${t.profileBirth} (${t.optional})' : t.profileBirth,
-            Material(
-              color: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.button),
-                side: BorderSide(color: _birthError ? AppColors.error : AppColors.line),
-              ),
-              child: ListTile(
-                key: const Key('pf-birth'),
-                leading: const Icon(Icons.cake_outlined, color: AppColors.navy),
-                title: Text(
-                  _birth == null ? t.pickDate : fmtDate(context, numericDate, _birth!),
-                  style: TextStyle(
-                      color: _birth == null ? AppColors.muted : AppColors.ink,
-                      fontWeight: _birth == null ? FontWeight.w400 : FontWeight.w700),
-                ),
-                trailing: const Icon(Icons.edit_calendar_outlined, color: AppColors.navy),
-                onTap: _pickBirth,
-              ),
-            ),
-          ),
-          if (_birthError)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Text(t.required, style: const TextStyle(color: AppColors.error, fontSize: AppText.xs)),
-            ),
-          field(
-            t.profilePhone,
-            // Code picker + number, left to right like on paper (owner
-            // 2026-11-24: choose the country code by searching).
-            Directionality(
-              textDirection: TextDirection.ltr,
-              child: TextFormField(
-                key: const Key('pf-phone'),
-                controller: _phone,
-                keyboardType: TextInputType.phone,
-                decoration: InputDecoration(
-                  hintText: '151 2345678',
-                  prefixIcon: DialButton(
-                    dial: _dial,
-                    onChanged: (d) => setState(() => _dial = d),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.person_pin_outlined, color: AppColors.primary, size: 21),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Text(
+                    widget.signup ? t.signupIntro : t.profileIntro,
+                    style: const TextStyle(
+                      height: 1.5,
+                      fontSize: AppText.s,
+                      color: AppColors.ink,
+                    ),
                   ),
                 ),
-                validator: (_) => check(ProfileProblem.phone, t.profilePhoneBad),
-              ),
+              ],
             ),
           ),
-          field(
-            t.profileCity,
-            TextFormField(key: const Key('pf-city'), controller: _city, maxLength: 80, buildCounter: _noCounter),
+          const SizedBox(height: 14),
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                field(
+                  t.profileName,
+                  TextFormField(
+                    key: const Key('pf-name'),
+                    controller: _name,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: InputDecoration(hintText: t.profileNameHint),
+                    validator: (_) => check(ProfileProblem.name, t.profileNameBad),
+                  ),
+                ),
+                field(
+                  widget.signup ? '${t.profileBirth} (${t.optional})' : t.profileBirth,
+                  Material(
+                    color: AppColors.surface,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.button),
+                      side: BorderSide(color: _birthError ? AppColors.error : AppColors.line),
+                    ),
+                    child: ListTile(
+                      key: const Key('pf-birth'),
+                      leading: const Icon(Icons.cake_outlined, color: AppColors.primary),
+                      title: Text(
+                        _birth == null ? t.pickDate : fmtDate(context, numericDate, _birth!),
+                        style: TextStyle(
+                          color: _birth == null ? AppColors.muted : AppColors.ink,
+                          fontWeight: _birth == null ? FontWeight.w400 : FontWeight.w700,
+                        ),
+                      ),
+                      trailing: const Icon(Icons.edit_calendar_outlined, color: AppColors.primary),
+                      onTap: _pickBirth,
+                    ),
+                  ),
+                ),
+                if (_birthError)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Text(
+                      t.required,
+                      style: const TextStyle(color: AppColors.error, fontSize: AppText.xs),
+                    ),
+                  ),
+                field(
+                  t.profilePhone,
+                  Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: TextFormField(
+                      key: const Key('pf-phone'),
+                      controller: _phone,
+                      keyboardType: TextInputType.phone,
+                      decoration: InputDecoration(
+                        hintText: '151 2345678',
+                        prefixIcon: DialButton(
+                          dial: _dial,
+                          onChanged: (d) => setState(() => _dial = d),
+                        ),
+                      ),
+                      validator: (_) => check(ProfileProblem.phone, t.profilePhoneBad),
+                    ),
+                  ),
+                ),
+                field(
+                  t.profileCity,
+                  TextFormField(
+                    key: const Key('pf-city'),
+                    controller: _city,
+                    maxLength: 80,
+                    buildCounter: _noCounter,
+                  ),
+                ),
+              ],
+            ),
           ),
           // Owner 2026-11-25: insurer + insurance number left "معلوماتي";
           // they live with the other numbers in أوراقي > أرقامي المهمة
@@ -260,18 +297,38 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
               key: const Key('pf-numbers-hint'),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppColors.goldSoft,
-                borderRadius: BorderRadius.circular(AppRadius.button),
+                color: AppColors.softBlue,
+                borderRadius: BorderRadius.circular(AppRadius.tile),
+                border: Border.all(color: AppColors.line),
               ),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(t.profileNumbersHint, style: const TextStyle(fontSize: AppText.s, height: 1.5)),
-                TextButton.icon(
-                  key: const Key('pf-numbers-go'),
-                  onPressed: () => context.go('/wallet?tab=numbers'),
-                  icon: const Icon(Icons.pin_outlined, size: 20),
-                  label: Text(t.profileNumbersGo),
-                ),
-              ]),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.pin_outlined, color: AppColors.primary, size: 20),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          t.profileNumbersHint,
+                          style: const TextStyle(
+                            fontSize: AppText.s,
+                            height: 1.5,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                        TextButton.icon(
+                          key: const Key('pf-numbers-go'),
+                          onPressed: () => context.go('/wallet?tab=numbers'),
+                          icon: const Icon(Icons.arrow_forward, size: 18),
+                          label: Text(t.profileNumbersGo),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 12),
           ],
