@@ -335,7 +335,7 @@ class _ChoiceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: selected ? AppColors.navy : Colors.white,
+        color: selected ? AppColors.softBlue : AppColors.card,
         borderRadius: BorderRadius.circular(AppRadius.tile),
         child: InkWell(
           borderRadius: BorderRadius.circular(AppRadius.tile),
@@ -344,20 +344,27 @@ class _ChoiceCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(AppRadius.tile),
-              border: Border.all(color: selected ? AppColors.navy : AppColors.line),
+              border: Border.all(
+                color: selected ? AppColors.primary : AppColors.line,
+                width: selected ? 1.5 : 1,
+              ),
             ),
             child: Column(children: [
-              Icon(icon, color: selected ? AppColors.gold : AppColors.navy),
+              Icon(icon, color: AppColors.primary),
               const SizedBox(height: 6),
-              Text(title,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: selected ? Colors.white : AppColors.ink)),
-              Text(sub,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                      fontSize: AppText.xs, color: selected ? const Color(0xCCFFFFFF) : AppColors.muted)),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.ink,
+                ),
+              ),
+              Text(
+                sub,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: AppText.xs, color: AppColors.muted),
+              ),
             ]),
           ),
         ),
@@ -376,7 +383,7 @@ class _DayTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? AppColors.navy : Colors.white,
+      color: selected ? AppColors.softBlue : AppColors.card,
       borderRadius: BorderRadius.circular(AppRadius.button),
       child: InkWell(
         borderRadius: BorderRadius.circular(AppRadius.button),
@@ -385,20 +392,27 @@ class _DayTile extends StatelessWidget {
           width: 72,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadius.button),
-            border: Border.all(color: selected ? AppColors.navy : AppColors.line),
+            border: Border.all(
+              color: selected ? AppColors.primary : AppColors.line,
+              width: selected ? 1.5 : 1,
+            ),
           ),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Text(fmtDate(context, DateFormat.E, day),
-                style: TextStyle(
-                    fontSize: AppText.s, color: selected ? AppColors.gold : AppColors.muted)),
+            Text(
+              fmtDate(context, DateFormat.E, day),
+              style: const TextStyle(fontSize: AppText.s, color: AppColors.muted),
+            ),
             const SizedBox(height: 2),
-            Text(fmtDate(context, numericDayMonth, day),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: AppText.m,
-                    fontWeight: FontWeight.w700,
-                    color: selected ? Colors.white : AppColors.ink)),
+            Text(
+              fmtDate(context, numericDayMonth, day),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: AppText.m,
+                fontWeight: FontWeight.w800,
+                color: selected ? AppColors.primaryStrong : AppColors.ink,
+              ),
+            ),
           ]),
         ),
       ),
@@ -419,7 +433,7 @@ class _OtherDayTile extends StatelessWidget {
     final t = AppLocalizations.of(context);
     final selected = picked != null;
     return Material(
-      color: selected ? AppColors.navy : Colors.white,
+      color: selected ? AppColors.softBlue : AppColors.card,
       borderRadius: BorderRadius.circular(AppRadius.button),
       child: InkWell(
         borderRadius: BorderRadius.circular(AppRadius.button),
@@ -429,20 +443,26 @@ class _OtherDayTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 4),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadius.button),
-            border: Border.all(color: selected ? AppColors.navy : AppColors.gold, width: 1.4),
+            border: Border.all(
+              color: selected ? AppColors.primary : AppColors.line,
+              width: selected ? 1.5 : 1,
+            ),
           ),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(Icons.calendar_month, size: 20, color: AppColors.gold),
+            const Icon(Icons.calendar_month, size: 20, color: AppColors.primary),
             const SizedBox(height: 2),
-            Text(selected ? fmtDate(context, numericDayMonth, picked!) : t.consultOtherDay,
-                maxLines: 2,
-                textAlign: TextAlign.center,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: AppText.s,
-                    height: 1.15,
-                    fontWeight: FontWeight.w700,
-                    color: selected ? Colors.white : AppColors.navy)),
+            Text(
+              selected ? fmtDate(context, numericDayMonth, picked!) : t.consultOtherDay,
+              maxLines: 2,
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: AppText.s,
+                height: 1.15,
+                fontWeight: FontWeight.w700,
+                color: AppColors.primaryStrong,
+              ),
+            ),
           ]),
         ),
       ),
