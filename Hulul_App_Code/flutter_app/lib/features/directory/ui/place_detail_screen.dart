@@ -58,42 +58,81 @@ class PlaceDetailScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(info.kind)),
       body: ListView(padding: const EdgeInsets.all(AppSpace.m), children: [
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(AppRadius.card),
-            border: Border.all(color: AppColors.line),
-          ),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Directionality(
-              textDirection: TextDirection.ltr,
-              child: Text(info.name,
-                  key: const Key('place-name'),
-                  style: const TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w800, height: 1.3)),
-            ),
-            const SizedBox(height: 8),
-            Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-              Pill(text: info.kind, bg: AppColors.goldSoft, fg: AppColors.navy),
-              if (info.arabic) const ArabicBadge(),
-            ]),
-            if (info.address.isNotEmpty) ...[
-              const SizedBox(height: 14),
-              InkWell(
-                onTap: () => _open(context, info.mapsUri),
-                child: Row(children: [
-                  const Icon(Icons.place_outlined, color: AppColors.navy),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(info.address,
-                        textDirection: TextDirection.ltr,
-                        textAlign: TextAlign.start,
-                        style: const TextStyle(fontSize: AppText.m, height: 1.5)),
+        AppCard(
+          padding: EdgeInsets.zero,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(AppSpace.m),
+                decoration: const BoxDecoration(
+                  color: AppColors.softBlue,
+                  borderRadius: BorderRadius.vertical(
+                    top: Radius.circular(AppRadius.card),
                   ),
-                ]),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Text(
+                        info.name,
+                        key: const Key('place-name'),
+                        style: const TextStyle(
+                          fontSize: AppText.xl,
+                          fontWeight: FontWeight.w800,
+                          height: 1.3,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Pill(
+                          text: info.kind,
+                          bg: AppColors.card,
+                          fg: AppColors.primaryStrong,
+                        ),
+                        if (info.arabic) const ArabicBadge(),
+                      ],
+                    ),
+                  ],
+                ),
               ),
+              if (info.address.isNotEmpty)
+                InkWell(
+                  onTap: () => _open(context, info.mapsUri),
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpace.m),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.place_outlined, color: AppColors.primary),
+                        const SizedBox(width: 9),
+                        Expanded(
+                          child: Text(
+                            info.address,
+                            textDirection: TextDirection.ltr,
+                            textAlign: TextAlign.start,
+                            style: const TextStyle(
+                              fontSize: AppText.m,
+                              height: 1.5,
+                              color: AppColors.ink,
+                            ),
+                          ),
+                        ),
+                        const Icon(Icons.open_in_new, size: 16, color: AppColors.muted),
+                      ],
+                    ),
+                  ),
+                ),
             ],
-          ]),
+          ),
         ),
         const SizedBox(height: 14),
         // Directory 2026-11-26: most places now come with their phone.
