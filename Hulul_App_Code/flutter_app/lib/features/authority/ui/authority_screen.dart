@@ -54,7 +54,27 @@ class _AuthorityScreenState extends State<AuthorityScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(t.authTile)),
       body: ListView(padding: const EdgeInsets.all(AppSpace.m), children: [
-        Text(t.authIntro, style: const TextStyle(height: 1.5, color: AppColors.muted)),
+        Container(
+          padding: const EdgeInsets.all(13),
+          decoration: BoxDecoration(
+            color: AppColors.softBlue,
+            borderRadius: BorderRadius.circular(AppRadius.tile),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.account_balance_outlined, color: AppColors.primary, size: 21),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  t.authIntro,
+                  style: const TextStyle(height: 1.5, color: AppColors.ink, fontSize: AppText.s),
+                ),
+              ),
+            ],
+          ),
+        ),
         const SizedBox(height: 12),
         TextField(
           key: const Key('auth-search'),
@@ -72,7 +92,7 @@ class _AuthorityScreenState extends State<AuthorityScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 14, 4, 6),
               child: Row(children: [
-                Icon(_groupIcon(g), color: AppColors.navy, size: 20),
+                Icon(_groupIcon(g), color: AppColors.primary, size: 20),
                 const SizedBox(width: 8),
                 Text(authorityGroupLabel(t, g),
                     style: const TextStyle(fontSize: AppText.l, fontWeight: FontWeight.w800)),
@@ -185,7 +205,7 @@ class _AuthorityServiceScreenState extends ConsumerState<AuthorityServiceScreen>
         Text(s.about(lang), style: const TextStyle(height: 1.55, fontSize: AppText.m)),
         const SizedBox(height: 8),
         Row(children: [
-          const Icon(Icons.account_balance_outlined, size: 18, color: AppColors.navy),
+          const Icon(Icons.account_balance_outlined, size: 18, color: AppColors.primary),
           const SizedBox(width: 6),
           Expanded(
             child: Text(t.authOffice(s.office(lang)),
@@ -201,7 +221,7 @@ class _AuthorityServiceScreenState extends ConsumerState<AuthorityServiceScreen>
           if (open && typed > 0)
             Text(t.authCount(westernDigits('$have'), westernDigits('$typed')),
                 key: const Key('auth-count'),
-                style: const TextStyle(color: AppColors.navy, fontWeight: FontWeight.w700)),
+                style: const TextStyle(color: AppColors.primaryStrong, fontWeight: FontWeight.w700)),
         ]),
         const SizedBox(height: 8),
         if (!open)
@@ -210,7 +230,9 @@ class _AuthorityServiceScreenState extends ConsumerState<AuthorityServiceScreen>
             margin: const EdgeInsets.only(bottom: 10),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-                color: AppColors.navySoft, borderRadius: BorderRadius.circular(AppRadius.button)),
+                color: AppColors.softBlue,
+                borderRadius: BorderRadius.circular(AppRadius.button),
+                border: Border.all(color: AppColors.line)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(t.authLocked, style: const TextStyle(height: 1.5)),
               const SizedBox(height: 8),
@@ -232,9 +254,13 @@ class _AuthorityServiceScreenState extends ConsumerState<AuthorityServiceScreen>
         Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-              color: AppColors.goldSoft, borderRadius: BorderRadius.circular(AppRadius.button)),
-          child: Text(t.authNote.replaceAll(RegExp(r'[()]'), ''),
-              style: const TextStyle(fontSize: AppText.s, color: AppColors.goldInk, height: 1.5)),
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(AppRadius.button),
+              border: Border.all(color: AppColors.line)),
+          child: Text(
+            t.authNote.replaceAll(RegExp(r'[()]'), ''),
+            style: const TextStyle(fontSize: AppText.s, color: AppColors.muted, height: 1.5),
+          ),
         ),
         const SizedBox(height: AppSpace.l),
         if (_sentId == null)
@@ -275,7 +301,7 @@ class _PaperRow extends ConsumerWidget {
             PaperState.have => (t.authHave, AppColors.okInk, AppColors.okSoft, Icons.check_circle),
             PaperState.missing => (t.authMissing, AppColors.error, AppColors.errorSoft, Icons.error_outline),
             PaperState.expired => (t.authExpired, AppColors.error, AppColors.errorSoft, Icons.event_busy),
-            PaperState.check => (t.authCheck, AppColors.goldInk, AppColors.goldSoft, Icons.help_outline),
+            PaperState.check => (t.authCheck, AppColors.warning, AppColors.warningSoft, Icons.help_outline),
           };
     final canAdd = open && type != null && (x.state == PaperState.missing || x.state == PaperState.expired);
     return Padding(
