@@ -79,55 +79,109 @@ class _OfficeProfileScreenState extends State<OfficeProfileScreen> {
             padding: const EdgeInsets.all(AppSpace.m),
             children: [
               if (p.updatedAt != null)
-                Text(
-                  t.pshareOfficeUpdated(DateFormat('dd.MM.yyyy HH:mm').format(p.updatedAt!)),
-                  style: const TextStyle(color: AppColors.muted),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: AppColors.softBlue,
+                    borderRadius: BorderRadius.circular(AppRadius.button),
+                    border: Border.all(color: AppColors.line),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.sync_outlined, color: AppColors.primary, size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          t.pshareOfficeUpdated(DateFormat('dd.MM.yyyy HH:mm').format(p.updatedAt!)),
+                          style: const TextStyle(color: AppColors.ink, fontSize: AppText.s),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
+              const SizedBox(height: 6),
               Text(
                 t.pshareOfficeLogged,
                 style: const TextStyle(color: AppColors.muted, fontSize: AppText.xs),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               for (final person in p.people) ...[
-                Text(
-                  person.person,
-                  style: const TextStyle(fontSize: AppText.l, fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 6),
-                Card(
-                  margin: EdgeInsets.zero,
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        SelectableText(person.text, style: const TextStyle(height: 1.45)),
-                        Align(
-                          alignment: AlignmentDirectional.centerEnd,
-                          child: IconButton(
-                            tooltip: t.copy,
-                            icon: const Icon(Icons.copy, size: 20),
-                            onPressed: () => Clipboard.setData(ClipboardData(text: person.text)),
+                AppCard(
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Container(
+                        padding: const EdgeInsetsDirectional.fromSTEB(14, 11, 14, 11),
+                        decoration: const BoxDecoration(
+                          color: AppColors.softBlue,
+                          borderRadius: BorderRadius.vertical(
+                            top: Radius.circular(AppRadius.card),
                           ),
                         ),
-                      ],
-                    ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.person_outline, color: AppColors.primary, size: 19),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                person.person,
+                                style: const TextStyle(
+                                  fontSize: AppText.m,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.ink,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 8, 4),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            SelectableText(person.text, style: const TextStyle(height: 1.5)),
+                            Align(
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: IconButton(
+                                tooltip: t.copy,
+                                icon: const Icon(Icons.copy, size: 20, color: AppColors.primary),
+                                onPressed: () => Clipboard.setData(ClipboardData(text: person.text)),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      for (final f in p.files.where((f) => f.person == person.person))
+                        ListTile(
+                          key: ValueKey('office-profile-file-${f.path}'),
+                          contentPadding: const EdgeInsetsDirectional.fromSTEB(14, 0, 10, 4),
+                          leading: Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: AppColors.softBlue,
+                              borderRadius: BorderRadius.circular(AppRadius.button),
+                            ),
+                            alignment: Alignment.center,
+                            child: Icon(
+                              f.name.toLowerCase().endsWith('.pdf')
+                                  ? Icons.picture_as_pdf_outlined
+                                  : Icons.image_outlined,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                          title: Text(f.doc, style: const TextStyle(fontWeight: FontWeight.w700)),
+                          subtitle: Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          trailing: const Icon(Icons.open_in_new, color: AppColors.muted),
+                          onTap: () => _open(f),
+                        ),
+                      const SizedBox(height: 10),
+                    ],
                   ),
                 ),
-                for (final f in p.files.where((f) => f.person == person.person))
-                  ListTile(
-                    key: ValueKey('office-profile-file-${f.path}'),
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(
-                      f.name.toLowerCase().endsWith('.pdf') ? Icons.picture_as_pdf_outlined : Icons.image_outlined,
-                      color: AppColors.navy,
-                    ),
-                    title: Text(f.doc),
-                    subtitle: Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    trailing: const Icon(Icons.open_in_new),
-                    onTap: () => _open(f),
-                  ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
               ],
             ],
           );
