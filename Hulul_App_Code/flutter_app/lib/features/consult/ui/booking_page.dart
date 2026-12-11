@@ -308,97 +308,182 @@ class _HeadState extends ConsumerState<_Head> {
         : null;
     final name = client?.name ?? b.clientName;
     return AppCard(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (office && name.isNotEmpty)
-          Text(name, style: const TextStyle(fontSize: AppText.l, fontWeight: FontWeight.w800)),
-        Row(children: [
-          Icon(modeIcon(b.mode), color: AppColors.navy),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text('${dayLabel(context, b.start)} · ${hm(context, b.start)}–${hm(context, b.end)}',
-                style: const TextStyle(fontSize: AppText.l, fontWeight: FontWeight.w700)),
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(AppSpace.m),
+            decoration: const BoxDecoration(
+              color: AppColors.softBlue,
+              borderRadius: BorderRadius.vertical(
+                top: Radius.circular(AppRadius.card),
+              ),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: AppColors.card,
+                    borderRadius: BorderRadius.circular(AppRadius.tile),
+                  ),
+                  child: Icon(modeIcon(b.mode), color: AppColors.primary, size: 25),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (office && name.isNotEmpty) ...[
+                        Text(
+                          name,
+                          style: const TextStyle(
+                            fontSize: AppText.l,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                      ],
+                      Text(
+                        '${dayLabel(context, b.start)} · ${hm(context, b.start)}–${hm(context, b.end)}',
+                        style: const TextStyle(
+                          fontSize: AppText.l,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
-        ]),
-        const SizedBox(height: 4),
-        Text(
-          '${modeLabel(t, b.mode)} · ${t.minutes(b.minutes)} · ${topicLabel(t, b.topic)} · '
-          '${euro(context, b.priceEuro)} · ${payMethodLabel(t, b.payMethod)}',
-          style: const TextStyle(color: AppColors.muted, fontSize: AppText.s, height: 1.5),
-        ),
-        const SizedBox(height: 8),
-        if (!cancelled)
-          Text(westernDigits(bookingCountdown(t, b, now)),
-              key: const Key('booking-countdown'),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                  fontSize: AppText.xl,
-                  fontWeight: FontWeight.w800,
-                  color: callWindowOpen(b.start, b.end, now) ? AppColors.ok : AppColors.navy)),
-        const SizedBox(height: 6),
-        Center(
-          child: Pill(
-            key: const Key('booking-status'),
-            text: bookingStatusText(t, b),
-            bg: cancelled ? AppColors.surface : (waiting ? AppColors.goldSoft : AppColors.okSoft),
-            fg: cancelled ? AppColors.muted : (waiting ? AppColors.goldText : AppColors.ok),
+          Padding(
+            padding: const EdgeInsets.all(AppSpace.m),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  '${modeLabel(t, b.mode)} · ${t.minutes(b.minutes)} · ${topicLabel(t, b.topic)} · '
+                  '${euro(context, b.priceEuro)} · ${payMethodLabel(t, b.payMethod)}',
+                  style: const TextStyle(
+                    color: AppColors.muted,
+                    fontSize: AppText.s,
+                    height: 1.55,
+                  ),
+                ),
+                if (!cancelled) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(AppRadius.tile),
+                    ),
+                    child: Text(
+                      westernDigits(bookingCountdown(t, b, now)),
+                      key: const Key('booking-countdown'),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: AppText.xl,
+                        fontWeight: FontWeight.w800,
+                        color: callWindowOpen(b.start, b.end, now)
+                            ? AppColors.ok
+                            : AppColors.primaryStrong,
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 10),
+                Center(
+                  child: Pill(
+                    key: const Key('booking-status'),
+                    text: bookingStatusText(t, b),
+                    bg: cancelled
+                        ? AppColors.surface
+                        : (waiting ? AppColors.goldSoft : AppColors.okSoft),
+                    fg: cancelled
+                        ? AppColors.muted
+                        : (waiting ? AppColors.goldText : AppColors.ok),
+                  ),
+                ),
+                if (!cancelled && call && !callNow && now.isBefore(b.end)) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    confirmed ? t.callOpensHint : t.callWaitConfirm,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: AppColors.muted,
+                      fontSize: AppText.s,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+                if (!office &&
+                    !cancelled &&
+                    serverConfigured &&
+                    paymentsLive &&
+                    !b.paid &&
+                    b.payMethod == PayMethod.online) ...[
+                  const SizedBox(height: 10),
+                  FilledButton.icon(
+                    key: const Key('booking-pay'),
+                    onPressed: () => payNow(context, b.id),
+                    icon: const Icon(Icons.lock_outline),
+                    label: Text(t.payNow),
+                  ),
+                ],
+                if (office && b.status == BookingStatus.awaitingPayment && b.userId != null) ...[
+                  const SizedBox(height: 10),
+                  FilledButton.icon(
+                    key: const Key('booking-confirm'),
+                    onPressed: () => ref
+                        .read(bookingsProvider.notifier)
+                        .setStatus(b.id, BookingStatus.confirmed),
+                    icon: const Icon(Icons.check),
+                    label: Text(t.officeBookingConfirm),
+                  ),
+                ],
+                if (office && !cancelled && !b.paid && b.userId != null) ...[
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    key: const Key('booking-mark-paid'),
+                    onPressed: () => ref.read(bookingsProvider.notifier).markPaid(b.id),
+                    icon: const Icon(Icons.payments_outlined),
+                    label: Text(t.officeMarkPaid),
+                  ),
+                ],
+                if (callNow) ...[
+                  const SizedBox(height: 10),
+                  FilledButton.icon(
+                    key: Key(office ? 'booking-call-client' : 'booking-call'),
+                    style: FilledButton.styleFrom(backgroundColor: AppColors.ok),
+                    onPressed: () => office
+                        ? context.push('/call-out/${b.userId}?booking=${b.id}', extra: name)
+                        : context.push('/call-office'),
+                    icon: const Icon(Icons.call),
+                    label: Text(office ? t.callButton : t.callOfficeNow),
+                  ),
+                ],
+                if (office && b.userId != null) ...[
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    key: const Key('booking-client-file'),
+                    onPressed: () => context.push('/client/${b.userId}'),
+                    icon: const Icon(Icons.folder_shared_outlined),
+                    label: Text(t.officeClientFile),
+                  ),
+                ],
+              ],
+            ),
           ),
-        ),
-        if (!cancelled && call && !callNow && now.isBefore(b.end)) ...[
-          const SizedBox(height: 8),
-          Text(confirmed ? t.callOpensHint : t.callWaitConfirm,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.muted, fontSize: AppText.s, height: 1.4)),
         ],
-        if (!office && !cancelled && serverConfigured && paymentsLive && !b.paid && b.payMethod == PayMethod.online) ...[
-          const SizedBox(height: 10),
-          FilledButton.icon(
-            key: const Key('booking-pay'),
-            onPressed: () => payNow(context, b.id),
-            icon: const Icon(Icons.lock_outline),
-            label: Text(t.payNow),
-          ),
-        ],
-        if (office && b.status == BookingStatus.awaitingPayment && b.userId != null) ...[
-          const SizedBox(height: 10),
-          FilledButton.icon(
-            key: const Key('booking-confirm'),
-            onPressed: () => ref.read(bookingsProvider.notifier).setStatus(b.id, BookingStatus.confirmed),
-            icon: const Icon(Icons.check),
-            label: Text(t.officeBookingConfirm),
-          ),
-        ],
-        // Round 14: paid at the office or by transfer -> the office marks it.
-        if (office && !cancelled && !b.paid && b.userId != null) ...[
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            key: const Key('booking-mark-paid'),
-            onPressed: () => ref.read(bookingsProvider.notifier).markPaid(b.id),
-            icon: const Icon(Icons.payments_outlined),
-            label: Text(t.officeMarkPaid),
-          ),
-        ],
-        if (callNow) ...[
-          const SizedBox(height: 10),
-          FilledButton.icon(
-            key: Key(office ? 'booking-call-client' : 'booking-call'),
-            style: FilledButton.styleFrom(backgroundColor: AppColors.ok),
-            onPressed: () => office
-                ? context.push('/call-out/${b.userId}?booking=${b.id}', extra: name)
-                : context.push('/call-office'),
-            icon: const Icon(Icons.call),
-            label: Text(office ? t.callButton : t.callOfficeNow),
-          ),
-        ],
-        if (office && b.userId != null) ...[
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            key: const Key('booking-client-file'),
-            onPressed: () => context.push('/client/${b.userId}'),
-            icon: const Icon(Icons.folder_shared_outlined),
-            label: Text(t.officeClientFile),
-          ),
-        ],
-      ]),
+      ),
     );
   }
 }
