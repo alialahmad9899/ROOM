@@ -931,7 +931,7 @@ class _RemindersCard extends ConsumerWidget {
       padding: EdgeInsets.zero,
       child: SwitchListTile(
         key: const Key('reminders-switch'),
-        secondary: const Icon(Icons.notifications_active_outlined, color: AppColors.navy),
+        secondary: const Icon(Icons.notifications_active_outlined, color: AppColors.primary),
         value: scheduler.supported && on,
         onChanged: !scheduler.supported
             ? null
@@ -993,7 +993,7 @@ class _BiometricCardState extends ConsumerState<_BiometricCard> {
         padding: EdgeInsets.zero,
         child: SwitchListTile(
           key: const Key('bio-switch'),
-          secondary: const Icon(Icons.fingerprint, color: AppColors.navy),
+          secondary: const Icon(Icons.fingerprint, color: AppColors.primary),
           value: _on,
           onChanged: (v) async {
             final bio = ref.read(biometricUnlockProvider);
