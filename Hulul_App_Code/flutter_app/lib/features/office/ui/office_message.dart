@@ -53,6 +53,7 @@ class _MessageDialogState extends State<_MessageDialog> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     return AlertDialog(
+      scrollable: true,
       title: Text(t.officeMsgTitle),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
         Container(
