@@ -5505,4 +5505,21 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get pshareNoAccess =>
       'Der Server hat das Öffnen der Datei nicht erlaubt. Vielleicht hat der Kunde die Freigabe beendet oder die Datei ist gelöscht.';
+  @override
+  String get categoryRequests => 'Anträge und Anliegen';
+
+  @override
+  String get categoryRequestsSub => 'Behördenpost, Anliegen und die Begleitung von Fällen an einem Ort.';
+
+  @override
+  String get categoryAdvice => 'Beratung und Hilfe';
+
+  @override
+  String get categoryAdviceSub => 'Buche eine Beratung oder öffne bei Bedarf den Hilfebereich.';
+
+  @override
+  String get categoryDirectory => 'Verzeichnis von Diensten und Fachleuten';
+
+  @override
+  String get categoryDirectorySub => 'Finde Ärzte, Anwälte und Dolmetscher.';
 }
