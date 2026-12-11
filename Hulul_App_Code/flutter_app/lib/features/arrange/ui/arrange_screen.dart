@@ -123,7 +123,11 @@ class _ArrangeScreenState extends ConsumerState<ArrangeScreen> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    final label = Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700);
+    final label = Theme.of(context).textTheme.titleSmall?.copyWith(
+      fontWeight: FontWeight.w800,
+      fontSize: AppText.m,
+      color: AppColors.ink,
+    );
     const note = TextStyle(fontSize: AppText.s, color: AppColors.muted);
     final c = _d.category;
     final specs = specialtiesFor(c);
@@ -132,8 +136,21 @@ class _ArrangeScreenState extends ConsumerState<ArrangeScreen> {
     final profile = ref.watch(profileProvider).value;
 
     Widget head(String s) => Padding(
-          padding: const EdgeInsets.only(top: 18, bottom: 8),
-          child: Text(s, style: label),
+          padding: const EdgeInsets.only(top: 18, bottom: 9),
+          child: Row(
+            children: [
+              Container(
+                width: 4,
+                height: 20,
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+              const SizedBox(width: 9),
+              Expanded(child: Text(s, style: label)),
+            ],
+          ),
         );
     Widget pills(List<Widget> children) => Wrap(spacing: 8, runSpacing: 8, children: children);
 
@@ -152,7 +169,31 @@ class _ArrangeScreenState extends ConsumerState<ArrangeScreen> {
             const SizedBox(height: 8),
             const _VollmachtHint(),
             const SizedBox(height: 12),
-            Text(t.arrIntro, style: const TextStyle(color: AppColors.ink, height: 1.5)),
+            Container(
+              padding: const EdgeInsets.all(13),
+              decoration: BoxDecoration(
+                color: AppColors.softBlue,
+                borderRadius: BorderRadius.circular(AppRadius.tile),
+                border: Border.all(color: AppColors.line),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.event_available_outlined, color: AppColors.primary, size: 21),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Text(
+                      t.arrIntro,
+                      style: const TextStyle(
+                        color: AppColors.ink,
+                        height: 1.5,
+                        fontSize: AppText.s,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
             if (_d.wishedPlace.isNotEmpty) ...[
               const SizedBox(height: 12),
               _WishedPlaceCard(
@@ -317,28 +358,39 @@ class _ArrangeScreenState extends ConsumerState<ArrangeScreen> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: AppColors.goldSoft,
+                color: AppColors.softBlue,
                 borderRadius: BorderRadius.circular(AppRadius.card),
+                border: Border.all(color: AppColors.line),
               ),
               child: Row(children: [
-                const Icon(Icons.payments_outlined, color: AppColors.goldText),
+                const Icon(Icons.payments_outlined, color: AppColors.primary),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(t.arrFeeTitle, style: const TextStyle(fontWeight: FontWeight.w700)),
-                    Text(fee == 0 ? t.inPlan : t.arrFeeNote,
-                        style: const TextStyle(fontSize: AppText.s, color: AppColors.goldInk)),
+                    Text(
+                      fee == 0 ? t.inPlan : t.arrFeeNote,
+                      style: const TextStyle(
+                        fontSize: AppText.s,
+                        color: AppColors.muted,
+                        height: 1.4,
+                      ),
+                    ),
                   ]),
                 ),
                 Text(euro(context, fee),
                     key: const Key('arr-fee'),
-                    style: const TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w800, color: AppColors.navy)),
+                    style: const TextStyle(
+                      fontSize: AppText.xl,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.primaryStrong,
+                    )),
               ]),
             ),
             if (tip != ArrangeTip.none) ...[
               const SizedBox(height: 10),
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Icon(Icons.lightbulb_outline, size: 18, color: AppColors.gold),
+                const Icon(Icons.lightbulb_outline, size: 18, color: AppColors.primary),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(tip == ArrangeTip.service116117 ? t.tip116117 : t.tipBeratungshilfe,
@@ -392,7 +444,7 @@ class _Consent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: Colors.white,
+        color: AppColors.card,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.button),
           side: BorderSide(color: error ? AppColors.error : AppColors.line, width: error ? 1.5 : 1),
@@ -401,7 +453,7 @@ class _Consent extends StatelessWidget {
           value: value,
           onChanged: (v) => onChanged(v ?? false),
           controlAffinity: ListTileControlAffinity.leading,
-          activeColor: AppColors.navy,
+          activeColor: AppColors.primary,
           contentPadding: const EdgeInsetsDirectional.only(start: 4, end: 12),
           title: Text(text, style: const TextStyle(fontSize: AppText.s, height: 1.45)),
         ),
@@ -422,9 +474,11 @@ class _ProfileBox extends StatelessWidget {
     final ready = readyForBooking(p, now: DateTime.now());
     final avatar = CircleAvatar(
       radius: 22,
-      backgroundColor: ready ? AppColors.navy : (error ? AppColors.error : AppColors.goldSoft),
-      child: Icon(ready ? Icons.badge_outlined : Icons.person_add_alt,
-          color: ready ? AppColors.gold : (error ? Colors.white : AppColors.navy)),
+      backgroundColor: error ? AppColors.errorSoft : AppColors.softBlue,
+      child: Icon(
+        ready ? Icons.badge_outlined : Icons.person_add_alt,
+        color: error ? AppColors.error : AppColors.primary,
+      ),
     );
     final info = ready
         ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -485,12 +539,12 @@ class _WishedPlaceCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 4, 10),
       decoration: BoxDecoration(
-        color: AppColors.goldSoft,
+        color: AppColors.softBlue,
         borderRadius: BorderRadius.circular(AppRadius.button),
-        border: Border.all(color: AppColors.gold),
+        border: Border.all(color: AppColors.line),
       ),
       child: Row(children: [
-        const Icon(Icons.place, color: AppColors.navy),
+        const Icon(Icons.place_outlined, color: AppColors.primary),
         const SizedBox(width: 10),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -521,11 +575,12 @@ class _VollmachtHint extends StatelessWidget {
     return Container(
       padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 6, 10),
       decoration: BoxDecoration(
-        color: AppColors.navySoft,
+        color: AppColors.softBlue,
         borderRadius: BorderRadius.circular(AppRadius.button),
+        border: Border.all(color: AppColors.line),
       ),
       child: Row(children: [
-        const Icon(Icons.verified_user_outlined, color: AppColors.navy),
+        const Icon(Icons.verified_user_outlined, color: AppColors.primary),
         const SizedBox(width: 10),
         Expanded(child: Text(t.arrVollmachtHint, style: const TextStyle(fontSize: AppText.s, height: 1.5))),
         TextButton(
