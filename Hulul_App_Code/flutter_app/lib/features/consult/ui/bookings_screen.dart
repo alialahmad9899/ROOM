@@ -8,6 +8,7 @@ import '../../../core/router/app_router.dart' show SettingsIconButton;
 import '../../../core/server_config.dart' show paymentsLive;
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../../core/widgets/choice_pill.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../arrange/data/appointment_request.dart';
 import '../../arrange/data/arrange_repository.dart';
@@ -108,30 +109,50 @@ class _BookingsScreenState extends ConsumerState<BookingsScreen> {
                   _StartRow(t: t),
                   const SizedBox(height: 18),
                 ] else ...[
-                  Wrap(spacing: 6, runSpacing: 6, children: [
-                    for (final f in const [BookingFilter.today, BookingFilter.upcoming, BookingFilter.past])
-                      ChoiceChip(
-                        key: ValueKey('bf-${f.name}'),
-                        label: Text(switch (f) {
-                          BookingFilter.today => t.bfToday,
-                          BookingFilter.upcoming => t.bfUpcoming,
-                          _ => t.bfPast,
-                        }),
-                        selected: _f == f,
-                        onSelected: (_) => setState(() => _f = f),
-                      ),
-                  ]),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final f in const [
+                        BookingFilter.today,
+                        BookingFilter.upcoming,
+                        BookingFilter.past,
+                      ])
+                        ChoicePill(
+                          key: ValueKey('bf-${f.name}'),
+                          label: switch (f) {
+                            BookingFilter.today => t.bfToday,
+                            BookingFilter.upcoming => t.bfUpcoming,
+                            _ => t.bfPast,
+                          },
+                          selected: _f == f,
+                          onTap: () => setState(() => _f = f),
+                        ),
+                    ],
+                  ),
                   if (sorted.any(bookingWaitsPayment)) ...[
                     const SizedBox(height: 10),
                     Material(
-                      color: _f == BookingFilter.unpaid ? AppColors.gold : AppColors.goldSoft,
-                      borderRadius: BorderRadius.circular(AppRadius.button),
+                      color: _f == BookingFilter.unpaid ? AppColors.softBlue : AppColors.warningSoft,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.tile),
+                        side: BorderSide(
+                          color: _f == BookingFilter.unpaid ? AppColors.primary : AppColors.warning.withOpacity(.22),
+                        ),
+                      ),
+                      clipBehavior: Clip.antiAlias,
                       child: ListTile(
                         key: const Key('bf-unpaid'),
                         dense: true,
-                        leading: const Icon(Icons.payments_outlined, color: AppColors.navy),
-                        title: Text(t.unpaidBanner(sorted.where(bookingWaitsPayment).length),
-                            style: const TextStyle(fontWeight: FontWeight.w700)),
+                        leading: Icon(
+                          Icons.payments_outlined,
+                          color: _f == BookingFilter.unpaid ? AppColors.primary : AppColors.warning,
+                        ),
+                        title: Text(
+                          t.unpaidBanner(sorted.where(bookingWaitsPayment).length),
+                          style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
+                        ),
+                        trailing: const Icon(Icons.chevron_right, color: AppColors.muted),
                         onTap: () => setState(() => _f =
                             _f == BookingFilter.unpaid ? BookingFilter.upcoming : BookingFilter.unpaid),
                       ),
