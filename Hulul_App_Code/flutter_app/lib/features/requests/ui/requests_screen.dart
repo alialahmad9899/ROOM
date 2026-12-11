@@ -233,10 +233,10 @@ class _AgencyFolders extends StatelessWidget {
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  Icon(agencyIcon(a), color: AppColors.navy, size: 22),
+                  Icon(agencyIcon(a), color: AppColors.primary, size: 22),
                   const Spacer(),
                   Text('${counts[a]}',
-                      style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.navy)),
+                      style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.primaryStrong)),
                 ]),
                 const Spacer(),
                 Text(agencyLabel(t, a),
@@ -552,14 +552,14 @@ class TurnPill extends StatelessWidget {
     return switch (turn) {
       Turn.fresh => Pill(
           text: office ? t.turnNewOffice : t.turnNewClient,
-          bg: office ? AppColors.errorSoft : AppColors.navySoft,
-          fg: office ? AppColors.error : AppColors.navy),
+          bg: office ? AppColors.errorSoft : AppColors.softBlue,
+          fg: office ? AppColors.error : AppColors.primaryStrong),
       Turn.working => Pill(
           text: office ? t.turnWorkOffice : t.turnWorkClient,
           bg: AppColors.softBlue,
           fg: AppColors.primaryStrong),
       Turn.client => office
-          ? Pill(text: t.turnClientOffice, bg: AppColors.navySoft, fg: AppColors.navy)
+          ? Pill(text: t.turnClientOffice, bg: AppColors.softBlue, fg: AppColors.primaryStrong)
           : Pill(text: t.needsYouTag, bg: AppColors.errorSoft, fg: AppColors.error, icon: Icons.priority_high),
       Turn.done => Pill(
           text: office ? t.turnDoneOffice : t.turnDoneClient, bg: AppColors.okSoft, fg: AppColors.ok),
@@ -582,8 +582,8 @@ class _StartView extends StatelessWidget {
           child: Container(
             width: 72,
             height: 72,
-            decoration: const BoxDecoration(color: AppColors.goldSoft, shape: BoxShape.circle),
-            child: const Icon(Icons.inbox_outlined, size: 34, color: AppColors.goldText),
+            decoration: const BoxDecoration(color: AppColors.softBlue, shape: BoxShape.circle),
+            child: const Icon(Icons.inbox_outlined, size: 34, color: AppColors.primary),
           ),
         ),
         const SizedBox(height: 14),
@@ -648,10 +648,10 @@ class _StartCard extends StatelessWidget {
                   width: 50,
                   height: 50,
                   decoration: BoxDecoration(
-                    color: AppColors.navySoft,
+                    color: AppColors.softBlue,
                     borderRadius: BorderRadius.circular(AppRadius.tile),
                   ),
-                  child: Icon(icon, color: AppColors.navy, size: 26),
+                  child: Icon(icon, color: AppColors.primary, size: 26),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
