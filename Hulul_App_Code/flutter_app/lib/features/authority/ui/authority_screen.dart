@@ -202,8 +202,23 @@ class _AuthorityServiceScreenState extends ConsumerState<AuthorityServiceScreen>
     return Scaffold(
       appBar: AppBar(title: Text(s.name(lang))),
       body: ListView(padding: const EdgeInsets.all(AppSpace.m), children: [
-        Text(s.about(lang), style: const TextStyle(height: 1.55, fontSize: AppText.m)),
-        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.all(13),
+          decoration: BoxDecoration(
+            color: AppColors.softBlue,
+            borderRadius: BorderRadius.circular(AppRadius.tile),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: Text(
+            s.about(lang),
+            style: const TextStyle(
+              height: 1.55,
+              fontSize: AppText.s,
+              color: AppColors.ink,
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
         Row(children: [
           const Icon(Icons.account_balance_outlined, size: 18, color: AppColors.primary),
           const SizedBox(width: 6),
@@ -381,8 +396,32 @@ class _ConsentSheetState extends State<_ConsentSheet> {
       ),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Text(widget.docs.isEmpty ? t.authConsentNone : t.authConsentNote,
-            style: const TextStyle(color: AppColors.muted, height: 1.5)),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppColors.softBlue,
+            borderRadius: BorderRadius.circular(AppRadius.tile),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.shield_outlined, color: AppColors.primary, size: 19),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  widget.docs.isEmpty ? t.authConsentNone : t.authConsentNote,
+                  style: const TextStyle(
+                    color: AppColors.ink,
+                    height: 1.5,
+                    fontSize: AppText.s,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
       Flexible(
         child: ListView(shrinkWrap: true, children: [
@@ -390,7 +429,7 @@ class _ConsentSheetState extends State<_ConsentSheet> {
             CheckboxListTile(
               key: ValueKey('auth-share-${d.id}'),
               value: _docs.contains(d.id),
-              secondary: Icon(docTypeIcon(d.type), color: AppColors.navy),
+              secondary: Icon(docTypeIcon(d.type), color: AppColors.primary),
               title: Text(docLabel(t, d)),
               subtitle: d.number.isEmpty ? null : Text(d.number, textDirection: TextDirection.ltr),
               onChanged: (v) => setState(() => v! ? _docs.add(d.id) : _docs.remove(d.id)),
@@ -399,7 +438,7 @@ class _ConsentSheetState extends State<_ConsentSheet> {
             SwitchListTile(
               key: const Key('auth-share-photos'),
               value: _photos,
-              secondary: const Icon(Icons.photo_library_outlined, color: AppColors.navy),
+              secondary: const Icon(Icons.photo_library_outlined, color: AppColors.primary),
               title: Text(t.sharePhotos),
               onChanged: (v) => setState(() => _photos = v),
             ),
@@ -412,8 +451,12 @@ class _ConsentSheetState extends State<_ConsentSheet> {
           ),
         ]),
       ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+      Container(
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+        decoration: const BoxDecoration(
+          color: AppColors.card,
+          border: Border(top: BorderSide(color: AppColors.line)),
+        ),
         child: SizedBox(
           width: double.infinity,
           child: FilledButton.icon(
