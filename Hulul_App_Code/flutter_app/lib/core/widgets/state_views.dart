@@ -63,9 +63,9 @@ class _Centered extends StatelessWidget {
               height: 96,
               decoration: const BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: RadialGradient(colors: [AppColors.goldSoft, Color(0x00FBF3DF)]),
+                gradient: RadialGradient(colors: [AppColors.softBlue, Color(0x00E8F0FC)]),
               ),
-              child: Icon(icon, size: 44, color: AppColors.navy.withValues(alpha: 0.7)),
+              child: Icon(icon, size: 44, color: AppColors.primary.withValues(alpha: 0.7)),
             )
                 .animate()
                 .fadeIn(duration: 300.ms)
