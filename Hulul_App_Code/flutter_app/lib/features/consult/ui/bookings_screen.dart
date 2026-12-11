@@ -219,17 +219,26 @@ class BookingCard extends ConsumerWidget {
           padding: const EdgeInsets.all(12),
           child: Row(children: [
             Container(
-              width: 60,
-              padding: const EdgeInsets.symmetric(vertical: 8),
+              width: 68,
+              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 5),
               decoration: BoxDecoration(
-                color: cancelled ? AppColors.muted : AppColors.navy,
-                borderRadius: BorderRadius.circular(AppRadius.button),
+                color: cancelled ? AppColors.surface : AppColors.softBlue,
+                borderRadius: BorderRadius.circular(AppRadius.tile),
+                border: Border.all(color: AppColors.line),
               ),
               child: Column(children: [
-                Text(hm(context, b.start),
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-                Text(t.minutes(b.minutes),
-                    style: const TextStyle(color: AppColors.gold, fontSize: AppText.xs)),
+                Text(
+                  hm(context, b.start),
+                  style: TextStyle(
+                    color: cancelled ? AppColors.muted : AppColors.primaryStrong,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  t.minutes(b.minutes),
+                  style: const TextStyle(color: AppColors.muted, fontSize: AppText.xs),
+                ),
               ]),
             ),
             const SizedBox(width: 12),
