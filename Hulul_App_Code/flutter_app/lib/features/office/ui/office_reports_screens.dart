@@ -159,7 +159,7 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
           _Row(Icons.family_restroom, t.subsPeople, westernDigits('${subs.people}')),
           _Row(Icons.trending_up, t.subsIncome, westernDigits('${subs.monthlyIncomeEuro} €')),
           _Row(Icons.logout, t.subsEnding, westernDigits('${subs.ending}'),
-              color: subs.ending > 0 ? AppColors.goldText : null),
+              color: subs.ending > 0 ? AppColors.warning : null),
           _Row(Icons.money_off, t.subsUnpaid, westernDigits('${subs.unpaid}'),
               color: subs.unpaid > 0 ? AppColors.error : null),
         ]),
