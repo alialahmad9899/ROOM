@@ -66,13 +66,19 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: AppColors.goldSoft,
+            color: AppColors.softBlue,
             borderRadius: BorderRadius.circular(AppRadius.card),
+            border: Border.all(color: AppColors.line),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(t.planHero,
-                style: const TextStyle(
-                    color: AppColors.goldInk, fontSize: AppText.xl, fontWeight: FontWeight.w700)),
+            Text(
+              t.planHero,
+              style: const TextStyle(
+                color: AppColors.primaryStrong,
+                fontSize: AppText.xl,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
             const SizedBox(height: 4),
             Text(t.planHeroSub, style: const TextStyle(color: AppColors.ink)),
             const SizedBox(height: 14),
@@ -85,7 +91,7 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Icon(Icons.check_circle, color: AppColors.goldText, size: 20),
+                  const Icon(Icons.check_circle, color: AppColors.primary, size: 20),
                   const SizedBox(width: 8),
                   Expanded(
                       child: Text(line,
@@ -236,7 +242,7 @@ class _RoundButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: onTap == null ? AppColors.line : AppColors.navy,
+        color: onTap == null ? AppColors.line : AppColors.primary,
         shape: const CircleBorder(),
         child: InkWell(
           customBorder: const CircleBorder(),
@@ -269,7 +275,7 @@ class _BillingTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: selected ? AppColors.navy : Colors.white,
+        color: selected ? AppColors.softBlue : AppColors.card,
         borderRadius: BorderRadius.circular(AppRadius.tile),
         child: InkWell(
           borderRadius: BorderRadius.circular(AppRadius.tile),
@@ -278,22 +284,32 @@ class _BillingTile extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(AppRadius.tile),
-              border: Border.all(color: selected ? AppColors.navy : AppColors.line),
+              border: Border.all(
+                color: selected ? AppColors.primary : AppColors.line,
+                width: selected ? 1.5 : 1,
+              ),
             ),
             child: Column(children: [
-              Text(title,
-                  style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: selected ? AppColors.gold : AppColors.navy)),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primaryStrong,
+                ),
+              ),
               const SizedBox(height: 4),
-              Text(price,
-                  style: TextStyle(
-                      fontSize: AppText.xl,
-                      fontWeight: FontWeight.w700,
-                      color: selected ? Colors.white : AppColors.ink)),
-              Text(sub,
-                  style: TextStyle(
-                      fontSize: AppText.xs, color: selected ? const Color(0xCCFFFFFF) : AppColors.muted)),
+              Text(
+                price,
+                style: const TextStyle(
+                  fontSize: AppText.xl,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.ink,
+                ),
+              ),
+              Text(
+                sub,
+                style: const TextStyle(fontSize: AppText.xs, color: AppColors.muted),
+              ),
               if (badge != null) ...[
                 const SizedBox(height: 6),
                 Container(
@@ -321,7 +337,7 @@ class SubscriberTestSwitch extends ConsumerWidget {
     final t = AppLocalizations.of(context);
     final on = ref.watch(isSubscriberProvider);
     return Material(
-      color: AppColors.goldSoft,
+      color: AppColors.softBlue,
       borderRadius: BorderRadius.circular(AppRadius.card),
       clipBehavior: Clip.antiAlias,
       child: SwitchListTile(
