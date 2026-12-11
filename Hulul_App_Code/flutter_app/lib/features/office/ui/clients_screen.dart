@@ -622,39 +622,85 @@ class _SubscriptionCard extends ConsumerWidget {
     final until = sub?.paidUntil;
     return AppCard(
       key: const Key('client-sub'),
-      child: Row(children: [
-        Icon(Icons.workspace_premium_outlined, color: active ? AppColors.ok : AppColors.muted),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(t.officeSubTitle, style: const TextStyle(fontWeight: FontWeight.w800)),
-            Text(
-              active
-                  ? t.officeSubActive(until == null
-                      ? '–'
-                      : westernDigits('${until.day}/${until.month}/${until.year}'))
-                  : t.officeSubNone,
-              style: const TextStyle(fontSize: AppText.s, color: AppColors.muted),
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: active ? AppColors.okSoft : AppColors.softBlue,
+              borderRadius: BorderRadius.circular(AppRadius.button),
             ),
-            // §312k cancel button (0041): the client pressed "Jetzt kündigen".
-            if (sub?.cancelled ?? false)
-              Text(
-                t.officeSubCancelled(westernDigits(
-                    '${(sub!.cancelEffective ?? sub.cancelRequestedAt!).day}/'
-                    '${(sub.cancelEffective ?? sub.cancelRequestedAt!).month}/'
-                    '${(sub.cancelEffective ?? sub.cancelRequestedAt!).year}')),
-                key: const Key('client-sub-cancelled'),
-                style: const TextStyle(
-                    fontSize: AppText.s, color: AppColors.error, fontWeight: FontWeight.w700),
-              ),
-          ]),
-        ),
-        TextButton(
-          key: const Key('client-sub-toggle'),
-          onPressed: () => active ? _off(context, ref) : _on(context, ref),
-          child: Text(active ? t.officeSubOff : t.officeSubOn),
-        ),
-      ]),
+            alignment: Alignment.center,
+            child: Icon(
+              Icons.workspace_premium_outlined,
+              color: active ? AppColors.ok : AppColors.primary,
+              size: 22,
+            ),
+          ),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  t.officeSubTitle,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.ink,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: active ? AppColors.okSoft : AppColors.surface,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
+                  child: Text(
+                    active
+                        ? t.officeSubActive(
+                            until == null
+                                ? '–'
+                                : westernDigits('${until.day}/${until.month}/${until.year}'),
+                          )
+                        : t.officeSubNone,
+                    style: TextStyle(
+                      fontSize: AppText.xs,
+                      color: active ? AppColors.okInk : AppColors.muted,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                // §312k cancel button (0041): the client pressed "Jetzt kündigen".
+                if (sub?.cancelled ?? false) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    t.officeSubCancelled(westernDigits(
+                        '${(sub!.cancelEffective ?? sub.cancelRequestedAt!).day}/'
+                        '${(sub.cancelEffective ?? sub.cancelRequestedAt!).month}/'
+                        '${(sub.cancelEffective ?? sub.cancelRequestedAt!).year}')),
+                    key: const Key('client-sub-cancelled'),
+                    style: const TextStyle(
+                      fontSize: AppText.s,
+                      color: AppColors.error,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 4),
+          TextButton(
+            key: const Key('client-sub-toggle'),
+            onPressed: () => active ? _off(context, ref) : _on(context, ref),
+            child: Text(active ? t.officeSubOff : t.officeSubOn),
+          ),
+        ],
+      ),
     );
   }
 
