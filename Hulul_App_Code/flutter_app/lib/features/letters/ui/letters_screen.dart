@@ -141,14 +141,58 @@ class LettersScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(t.lettersTitle)),
       body: ListView(padding: const EdgeInsets.all(AppSpace.m), children: [
-        Text(t.lettersIntro, style: const TextStyle(color: AppColors.muted, height: 1.5)),
+        Container(
+          padding: const EdgeInsets.all(13),
+          decoration: BoxDecoration(
+            color: AppColors.softBlue,
+            borderRadius: BorderRadius.circular(AppRadius.tile),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.edit_note_outlined, color: AppColors.primary, size: 21),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  t.lettersIntro,
+                  style: const TextStyle(
+                    color: AppColors.ink,
+                    height: 1.5,
+                    fontSize: AppText.s,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
         for (final g in LetterGroup.values) ...[
           const SizedBox(height: 16),
-          Row(children: [
-            Icon(groupIcon(g), color: AppColors.gold, size: 20),
-            const SizedBox(width: 6),
-            Text(groupTitle(t, g), style: const TextStyle(fontSize: AppText.l, fontWeight: FontWeight.w700)),
-          ]),
+          Row(
+            children: [
+              Container(
+                width: 4,
+                height: 20,
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+              const SizedBox(width: 9),
+              Icon(groupIcon(g), color: AppColors.primary, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  groupTitle(t, g),
+                  style: const TextStyle(
+                    fontSize: AppText.m,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.ink,
+                  ),
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 8),
           for (final tpl in letterTemplates)
             if (tpl.group == g)
@@ -338,16 +382,56 @@ class _LetterFormScreenState extends ConsumerState<LetterFormScreen> {
     final ready = missing.isEmpty && _name.text.trim().isNotEmpty;
     final letter = buildLetter(tpl.id, _v, name: _name.text.trim(), phone: profile?.phone ?? '');
     final hasSalute = tpl.fields.any((f) => f.key == 'anrede');
+    Widget sectionTitle(String value) => Padding(
+          padding: const EdgeInsets.only(top: 2, bottom: 1),
+          child: Row(
+            children: [
+              Container(
+                width: 4,
+                height: 18,
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  value,
+                  style: const TextStyle(
+                    fontSize: AppText.m,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.ink,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
 
     return Scaffold(
       appBar: AppBar(title: Text(letterTitle(t, tpl.id))),
       body: ListView(padding: const EdgeInsets.all(AppSpace.m), children: [
-        AppCard(
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Icon(Icons.info_outline, color: AppColors.navy),
-            const SizedBox(width: 8),
-            Expanded(child: Text(letterMeaning(t, tpl.id), style: const TextStyle(height: 1.5))),
-          ]),
+        Container(
+          padding: const EdgeInsets.all(13),
+          decoration: BoxDecoration(
+            color: AppColors.softBlue,
+            borderRadius: BorderRadius.circular(AppRadius.tile),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.info_outline, color: AppColors.primary, size: 20),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  letterMeaning(t, tpl.id),
+                  style: const TextStyle(height: 1.5, color: AppColors.ink, fontSize: AppText.s),
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 14),
         TextField(
@@ -375,7 +459,7 @@ class _LetterFormScreenState extends ConsumerState<LetterFormScreen> {
           ),
         ],
         const SizedBox(height: 16),
-        Text(t.lettersPreview, style: const TextStyle(fontWeight: FontWeight.w700)),
+        sectionTitle(t.lettersPreview),
         const SizedBox(height: 8),
         Container(
           key: const Key('letter-preview'),
@@ -383,7 +467,7 @@ class _LetterFormScreenState extends ConsumerState<LetterFormScreen> {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(AppRadius.card),
-            border: Border.all(color: ready ? AppColors.gold : AppColors.line),
+            border: Border.all(color: ready ? AppColors.primary : AppColors.line),
           ),
           child: Directionality(
             textDirection: TextDirection.ltr,
