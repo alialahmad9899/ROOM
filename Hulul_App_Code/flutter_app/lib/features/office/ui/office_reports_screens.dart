@@ -310,29 +310,74 @@ class _AnnounceScreenState extends ConsumerState<AnnounceScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(t.annTitle)),
       body: ListView(padding: const EdgeInsets.all(AppSpace.m), children: [
-        Text(t.annHint, style: const TextStyle(color: AppColors.muted, height: 1.45)),
+        Container(
+          padding: const EdgeInsets.all(13),
+          decoration: BoxDecoration(
+            color: AppColors.softBlue,
+            borderRadius: BorderRadius.circular(AppRadius.tile),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.campaign_outlined, color: AppColors.primary, size: 20),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  t.annHint,
+                  style: const TextStyle(color: AppColors.ink, height: 1.45, fontSize: AppText.s),
+                ),
+              ),
+            ],
+          ),
+        ),
         const SizedBox(height: 12),
-        TextField(
-          key: const Key('ann-title'),
-          controller: _title,
-          maxLength: 80,
-          decoration: InputDecoration(labelText: t.annTitleField, hintText: t.annTitleEx, errorText: need(_title)),
-        ),
-        TextField(
-          key: const Key('ann-body'),
-          controller: _body,
-          maxLength: 1000,
-          minLines: 3,
-          maxLines: 8,
-          decoration: InputDecoration(labelText: t.annBodyField, errorText: need(_body)),
-        ),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.event_outlined, color: AppColors.navy),
-          title: Text(_until == null
-              ? t.annUntilDefault(Announcement.defaultDays)
-              : t.annUntil(formatDate(context, _until!))),
-          trailing: TextButton(onPressed: _pickUntil, child: Text(t.annUntilPick)),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                key: const Key('ann-title'),
+                controller: _title,
+                maxLength: 80,
+                decoration: InputDecoration(
+                  labelText: t.annTitleField,
+                  hintText: t.annTitleEx,
+                  errorText: need(_title),
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                key: const Key('ann-body'),
+                controller: _body,
+                maxLength: 1000,
+                minLines: 3,
+                maxLines: 8,
+                decoration: InputDecoration(labelText: t.annBodyField, errorText: need(_body)),
+              ),
+              const SizedBox(height: 8),
+              Container(
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppRadius.button),
+                ),
+                child: ListTile(
+                  contentPadding: const EdgeInsetsDirectional.fromSTEB(10, 0, 6, 0),
+                  leading: const Icon(Icons.event_outlined, color: AppColors.primary),
+                  title: Text(
+                    _until == null
+                        ? t.annUntilDefault(Announcement.defaultDays)
+                        : t.annUntil(formatDate(context, _until!)),
+                    style: const TextStyle(fontSize: AppText.s, color: AppColors.ink),
+                  ),
+                  trailing: TextButton(
+                    onPressed: _pickUntil,
+                    child: Text(t.annUntilPick),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 8),
         FilledButton.icon(
@@ -346,13 +391,18 @@ class _AnnounceScreenState extends ConsumerState<AnnounceScreen> {
         const SizedBox(height: 6),
         if (past.isEmpty) Text(t.annNone, style: const TextStyle(color: AppColors.muted)),
         for (final a in past)
-          Card(
+          AppCard(
+            padding: EdgeInsets.zero,
             child: ListTile(
-              title: Text(a.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+              title: Text(
+                a.title,
+                style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
+              ),
               subtitle: Text(
-                  '${a.body}\n${formatDate(context, a.createdAt)} · ${a.activeOn(now) ? t.annLive : t.annOver}',
-                  maxLines: 4,
-                  overflow: TextOverflow.ellipsis),
+                '${a.body}\n${formatDate(context, a.createdAt)} · ${a.activeOn(now) ? t.annLive : t.annOver}',
+                maxLines: 4,
+                overflow: TextOverflow.ellipsis,
+              ),
               isThreeLine: true,
               trailing: IconButton(
                 key: ValueKey('ann-del-${a.id}'),
