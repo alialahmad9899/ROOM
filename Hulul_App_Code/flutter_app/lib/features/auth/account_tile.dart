@@ -32,7 +32,7 @@ class AccountTile extends ConsumerWidget {
         child: email == null
             ? ListTile(
                 key: const Key('account-signin'),
-                leading: const Icon(Icons.login, color: AppColors.gold),
+                leading: const Icon(Icons.login, color: AppColors.primary),
                 title: Text(t.authSignIn, style: const TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text(t.authSignInSub),
                 trailing: const Icon(Icons.chevron_right),
@@ -44,7 +44,7 @@ class AccountTile extends ConsumerWidget {
                     when !signupComplete(p, now: DateTime.now()))
                   ListTile(
                     key: const Key('account-complete'),
-                    leading: const Icon(Icons.badge_outlined, color: AppColors.gold),
+                    leading: const Icon(Icons.badge_outlined, color: AppColors.primary),
                     title: Text(t.accountComplete,
                         style: const TextStyle(fontWeight: FontWeight.w700)),
                     subtitle: Text(t.accountCompleteSub),
