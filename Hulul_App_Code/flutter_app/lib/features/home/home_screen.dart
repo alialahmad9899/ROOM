@@ -79,8 +79,7 @@ class HomeScreen extends ConsumerWidget {
         ref.watch(profileProvider).value?.name.trim().split(' ').first ?? '';
 
     return Scaffold(
-      // Light home (owner 2026-12-02: "simpler, lighter colours, not so
-      // dark"): white top, three big actions, the rest under "كل الخدمات".
+      // Ice / Modern Tech home: clear hierarchy and service categories.
       backgroundColor: _pageBg,
       appBar: AppBar(
         // Round 20: the logo next to the name.
@@ -434,9 +433,8 @@ class _ServiceAction extends StatelessWidget {
   }
 }
 
-/// Round 19 (owner 2026-12-09): the subscription invitation as a real card:
-/// navy with a gold seal, what is in it at a glance, the price and one
-/// clear button. Tap anywhere = plans.
+/// Subscription invitation: a focused brand-gradient card with the key
+/// benefits, price and one clear action. Tap anywhere = plans.
 class _PlanCard extends StatelessWidget {
   const _PlanCard();
 
