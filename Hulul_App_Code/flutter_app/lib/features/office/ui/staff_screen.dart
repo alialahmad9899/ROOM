@@ -107,49 +107,110 @@ class _StaffScreenState extends ConsumerState<StaffScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(t.staffTitle)),
       body: ListView(padding: const EdgeInsets.all(AppSpace.m), children: [
-        Text(t.staffSub, style: const TextStyle(color: AppColors.muted, height: 1.45)),
+        Container(
+          padding: const EdgeInsets.all(13),
+          decoration: BoxDecoration(
+            color: AppColors.softBlue,
+            borderRadius: BorderRadius.circular(AppRadius.tile),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.info_outline, color: AppColors.primary, size: 20),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  t.staffSub,
+                  style: const TextStyle(color: AppColors.ink, height: 1.45, fontSize: AppText.s),
+                ),
+              ),
+            ],
+          ),
+        ),
         const SizedBox(height: 12),
-        Row(children: [
-          Expanded(
-            child: TextField(
-              key: const Key('staff-email'),
-              controller: _email,
-              keyboardType: TextInputType.emailAddress,
-              textDirection: TextDirection.ltr,
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(hintText: t.staffEmail),
-            ),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                t.staffEmail,
+                style: const TextStyle(
+                  color: AppColors.ink,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 7),
+              TextField(
+                key: const Key('staff-email'),
+                controller: _email,
+                keyboardType: TextInputType.emailAddress,
+                textDirection: TextDirection.ltr,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(hintText: t.staffEmail),
+              ),
+              const SizedBox(height: 10),
+              FilledButton.icon(
+                key: const Key('staff-add'),
+                onPressed: _busy || !emailLooksRight(_email.text)
+                    ? null
+                    : () => _set(_email.text, true),
+                icon: const Icon(Icons.person_add_alt_1),
+                label: Text(t.staffAdd),
+              ),
+            ],
           ),
-          const SizedBox(width: 8),
-          FilledButton(
-            key: const Key('staff-add'),
-            onPressed: _busy || !emailLooksRight(_email.text) ? null : () => _set(_email.text, true),
-            child: Text(t.staffAdd),
-          ),
-        ]),
+        ),
         const SizedBox(height: 18),
         switch (list) {
           AsyncData(:final value) when value.isEmpty => Text(t.staffNone),
           AsyncData(:final value) => AppCard(
               padding: EdgeInsets.zero,
-              child: Column(children: [
-                for (final m in value)
-                  ListTile(
-                    key: ValueKey('staff-${m.id}'),
-                    leading: Icon(m.role == 'admin' ? Icons.shield_outlined : Icons.badge_outlined,
-                        color: AppColors.navy),
-                    title: Text(m.name.isEmpty ? m.email : m.name),
-                    subtitle: Text(m.role == 'admin' ? '${m.email} · ${t.staffAdmin}' : m.email,
-                        textDirection: TextDirection.ltr),
-                    trailing: m.role == 'admin'
-                        ? null
-                        : TextButton(
-                            key: ValueKey('staff-remove-${m.id}'),
-                            onPressed: _busy ? null : () => _remove(m),
-                            child: Text(t.staffRemove, style: const TextStyle(color: AppColors.error)),
-                          ),
-                  ),
-              ]),
+              child: Column(
+                children: [
+                  for (var i = 0; i < value.length; i++) ...[
+                    if (i > 0) const Divider(height: 1, indent: 64),
+                    ListTile(
+                      key: ValueKey('staff-${value[i].id}'),
+                      contentPadding: const EdgeInsetsDirectional.fromSTEB(12, 6, 8, 6),
+                      leading: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: AppColors.softBlue,
+                          borderRadius: BorderRadius.circular(AppRadius.button),
+                        ),
+                        alignment: Alignment.center,
+                        child: Icon(
+                          value[i].role == 'admin' ? Icons.shield_outlined : Icons.badge_outlined,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                      title: Text(
+                        value[i].name.isEmpty ? value[i].email : value[i].name,
+                        style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
+                      ),
+                      subtitle: Text(
+                        value[i].role == 'admin'
+                            ? '${value[i].email} · ${t.staffAdmin}'
+                            : value[i].email,
+                        textDirection: TextDirection.ltr,
+                        style: const TextStyle(fontSize: AppText.s, color: AppColors.muted),
+                      ),
+                      trailing: value[i].role == 'admin'
+                          ? null
+                          : TextButton(
+                              key: ValueKey('staff-remove-${value[i].id}'),
+                              onPressed: _busy ? null : () => _remove(value[i]),
+                              child: Text(
+                                t.staffRemove,
+                                style: const TextStyle(color: AppColors.error),
+                              ),
+                            ),
+                    ),
+                  ],
+                ],
+              ),
             ),
           AsyncError() => Text(t.staffNeedsServer, style: const TextStyle(color: AppColors.muted)),
           _ => const LoadingView(),
