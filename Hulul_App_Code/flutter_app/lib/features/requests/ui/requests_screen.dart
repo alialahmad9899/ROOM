@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../../core/widgets/choice_pill.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../arrange/data/appointment_request.dart';
 import '../../arrange/data/arrange_repository.dart';
@@ -153,24 +154,22 @@ class _RequestsScreenState extends ConsumerState<RequestsScreen> {
             onChanged: (v) => setState(() => _q = v),
           ),
           const SizedBox(height: 10),
-          SegmentedButton<RequestFilter>(
-            showSelectedIcon: false,
-            segments: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
               for (final f in RequestFilter.values)
-                ButtonSegment(
-                  value: f,
-                  label: Text(
-                    switch (f) {
-                      RequestFilter.received => t.rfNew,
-                      RequestFilter.working => t.rfWorking,
-                      RequestFilter.done => t.rfDone,
-                    },
-                    key: ValueKey('rf-${f.name}'),
-                  ),
+                ChoicePill(
+                  key: ValueKey('rf-${f.name}'),
+                  label: switch (f) {
+                    RequestFilter.received => t.rfNew,
+                    RequestFilter.working => t.rfWorking,
+                    RequestFilter.done => t.rfDone,
+                  },
+                  selected: f0 == f,
+                  onTap: () => setState(() => _chosen = f),
                 ),
             ],
-            selected: {f0},
-            onSelectionChanged: (v) => setState(() => _chosen = v.first),
           ),
           const SizedBox(height: 12),
           if (shown.isEmpty)
@@ -555,8 +554,8 @@ class TurnPill extends StatelessWidget {
           fg: office ? AppColors.error : AppColors.navy),
       Turn.working => Pill(
           text: office ? t.turnWorkOffice : t.turnWorkClient,
-          bg: AppColors.goldSoft,
-          fg: AppColors.goldText),
+          bg: AppColors.softBlue,
+          fg: AppColors.primaryStrong),
       Turn.client => office
           ? Pill(text: t.turnClientOffice, bg: AppColors.navySoft, fg: AppColors.navy)
           : Pill(text: t.needsYouTag, bg: AppColors.errorSoft, fg: AppColors.error, icon: Icons.priority_high),
