@@ -472,7 +472,11 @@ class ClientFileScreen extends ConsumerWidget {
               key: const Key('client-next'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: AppText.xs, color: AppColors.muted),
+              style: TextStyle(
+                fontSize: AppText.xs,
+                color: c.needsOffice ? AppColors.error : AppColors.muted,
+                fontWeight: c.needsOffice ? FontWeight.w700 : FontWeight.w400,
+              ),
             ),
           ]),
           actions: [
