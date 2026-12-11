@@ -238,12 +238,12 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                 final it = items[i];
                 final isNew = _seenBefore == null || it.at.isAfter(_seenBefore);
                 final (icon, color, text) = switch (it.kind) {
-                  InboxKind.answer => (Icons.forum, AppColors.navy, t.inboxAnswer),
-                  InboxKind.offer => (Icons.sell_outlined, AppColors.goldText, t.nmOffer),
-                  InboxKind.papers => (Icons.post_add, AppColors.navy, t.nmPapers),
-                  InboxKind.vollmacht => (Icons.draw_outlined, AppColors.navy, t.nmVollmacht),
+                  InboxKind.answer => (Icons.forum_outlined, AppColors.primary, t.inboxAnswer),
+                  InboxKind.offer => (Icons.sell_outlined, AppColors.warning, t.nmOffer),
+                  InboxKind.papers => (Icons.post_add, AppColors.primary, t.nmPapers),
+                  InboxKind.vollmacht => (Icons.draw_outlined, AppColors.primary, t.nmVollmacht),
                   InboxKind.rejected => (Icons.block, AppColors.error, t.inboxRejected),
-                  InboxKind.announcement => (Icons.campaign, AppColors.navy, t.annFromOffice),
+                  InboxKind.announcement => (Icons.campaign_outlined, AppColors.primary, t.annFromOffice),
                   InboxKind.status => (
                       Icons.flag,
                       AppColors.ok,
@@ -268,9 +268,16 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                   padding: EdgeInsets.zero,
                   child: ListTile(
                     onTap: () => context.push(it.route),
-                    leading: CircleAvatar(
-                      backgroundColor: color.withValues(alpha: .12),
-                      child: Icon(icon, color: color),
+                    leading: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: color.withValues(alpha: .10),
+                        borderRadius: BorderRadius.circular(AppRadius.button),
+                        border: Border.all(color: color.withValues(alpha: .12)),
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(icon, color: color, size: 21),
                     ),
                     title: Text(text,
                         style: TextStyle(
@@ -278,7 +285,15 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                     subtitle: Text('${it.title} · ${formatDate(context, it.at, time: true)}',
                         maxLines: 2, overflow: TextOverflow.ellipsis),
                     trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                      if (isNew) const CircleAvatar(radius: 5, backgroundColor: AppColors.gold),
+                      if (isNew)
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: const BoxDecoration(
+                            color: AppColors.primary,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
                       IconButton(
                         key: ValueKey('inbox-del-${it.id}'),
                         tooltip: t.delete,
