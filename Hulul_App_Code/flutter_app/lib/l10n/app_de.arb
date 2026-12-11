@@ -1728,5 +1728,11 @@
   "nmBannerOffice": "Büro Hulul",
   "nmBannerClient": "Kunde",
   "nmBannerOpen": "Öffnen",
-  "pshareNoAccess": "Der Server hat das Öffnen der Datei nicht erlaubt. Vielleicht hat der Kunde die Freigabe beendet oder die Datei ist gelöscht."
+  "pshareNoAccess": "Der Server hat das Öffnen der Datei nicht erlaubt. Vielleicht hat der Kunde die Freigabe beendet oder die Datei ist gelöscht.",
+  "categoryRequests": "Anträge und Anliegen",
+  "categoryRequestsSub": "Behördenpost, Anliegen und die Begleitung von Fällen an einem Ort.",
+  "categoryAdvice": "Beratung und Hilfe",
+  "categoryAdviceSub": "Buche eine Beratung oder öffne bei Bedarf den Hilfebereich.",
+  "categoryDirectory": "Verzeichnis von Diensten und Fachleuten",
+  "categoryDirectorySub": "Finde Ärzte, Anwälte und Dolmetscher."
 }
