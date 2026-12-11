@@ -113,35 +113,67 @@ class BackupCard extends ConsumerWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: AppCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            const Icon(Icons.cloud_upload_outlined, color: AppColors.navy),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(t.bkTitle, style: const TextStyle(fontWeight: FontWeight.w700)),
-            ),
-          ]),
-          const SizedBox(height: 6),
-          Text(t.bkNote, style: const TextStyle(fontSize: AppText.s, color: AppColors.muted, height: 1.5)),
+          Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: AppColors.softBlue,
+                  borderRadius: BorderRadius.circular(AppRadius.tile),
+                  border: Border.all(color: AppColors.line),
+                ),
+                child: const Icon(Icons.shield_outlined, color: AppColors.primary, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  t.bkTitle,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: AppText.m,
+                    color: AppColors.ink,
+                  ),
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 10),
-          Row(children: [
-            Expanded(
-              child: FilledButton.icon(
-                key: const Key('backup-save'),
-                onPressed: () => _save(context, ref),
-                icon: const Icon(Icons.save_alt, size: 20),
-                label: Text(t.bkSave),
+          Container(
+            padding: const EdgeInsets.all(11),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(AppRadius.button),
+            ),
+            child: Text(
+              t.bkNote,
+              style: const TextStyle(
+                fontSize: AppText.s,
+                color: AppColors.muted,
+                height: 1.5,
               ),
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: OutlinedButton.icon(
-                key: const Key('backup-restore'),
-                onPressed: () => _restore(context, ref),
-                icon: const Icon(Icons.restore, size: 20),
-                label: Text(t.bkRestore),
-              ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              key: const Key('backup-save'),
+              onPressed: () => _save(context, ref),
+              icon: const Icon(Icons.save_alt, size: 20),
+              label: Text(t.bkSave),
             ),
-          ]),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              key: const Key('backup-restore'),
+              onPressed: () => _restore(context, ref),
+              icon: const Icon(Icons.restore, size: 20),
+              label: Text(t.bkRestore),
+            ),
+          ),
         ]),
       ),
     );
@@ -179,7 +211,22 @@ class _PasswordDialogState extends State<_PasswordDialog> {
         key: _form,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           if (widget.twice) ...[
-            Text(t.bkPwWarn, style: const TextStyle(height: 1.5, color: AppColors.error)),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppColors.errorSoft,
+                borderRadius: BorderRadius.circular(AppRadius.button),
+              ),
+              child: Text(
+                t.bkPwWarn,
+                style: const TextStyle(
+                  height: 1.5,
+                  color: AppColors.error,
+                  fontSize: AppText.s,
+                ),
+              ),
+            ),
             const SizedBox(height: 10),
           ],
           TextFormField(
