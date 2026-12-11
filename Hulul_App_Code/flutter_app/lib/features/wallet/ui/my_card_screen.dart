@@ -344,7 +344,7 @@ class _MyCardScreenState extends ConsumerState<MyCardScreen> {
           for (final g in empty)
             ActionChip(
               key: ValueKey('card-add-${g.name}'),
-              avatar: Icon(cardGroupIcon(g), size: 18, color: AppColors.navy),
+              avatar: Icon(cardGroupIcon(g), size: 18, color: AppColors.primary),
               label: Text(cardGroupLabel(t, g)),
               onPressed: () => _startEdit(card, p),
             ),
