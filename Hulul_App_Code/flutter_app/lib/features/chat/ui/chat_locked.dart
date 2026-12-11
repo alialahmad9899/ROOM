@@ -35,7 +35,7 @@ class ChatLockedPanel extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.forum_outlined, color: AppColors.navy, size: 20),
+                    const Icon(Icons.forum_outlined, color: AppColors.primary, size: 20),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -110,7 +110,7 @@ Future<void> fileMessageIntoRequest(BuildContext context, WidgetRef ref, ChatMes
         for (final r in open)
           ListTile(
             key: ValueKey('file-req-${r.id}'),
-            leading: const Icon(Icons.folder_outlined, color: AppColors.navy),
+            leading: const Icon(Icons.folder_outlined, color: AppColors.primary),
             title: Text(r.title, maxLines: 1, overflow: TextOverflow.ellipsis),
             subtitle: Text(agencyLabel(t, r.agency)),
             onTap: () => Navigator.pop(c, r),
