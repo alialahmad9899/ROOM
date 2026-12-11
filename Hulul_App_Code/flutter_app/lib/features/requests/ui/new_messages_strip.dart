@@ -40,23 +40,23 @@ class NewMessagesStrip extends ConsumerWidget {
       padding: const EdgeInsets.only(bottom: 14),
       child: Material(
         key: const Key('new-msg-strip'),
-        color: AppColors.goldSoft,
+        color: AppColors.softBlue,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.tile),
-          side: const BorderSide(color: AppColors.gold, width: 1.2),
+          side: const BorderSide(color: AppColors.primary, width: 1.2),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
             child: Row(children: [
-              const Icon(Icons.mark_chat_unread, color: AppColors.goldText, size: 22),
+              const Icon(Icons.mark_chat_unread, color: AppColors.primaryStrong, size: 22),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   news.length == 1 ? t.nmTitleOne : t.nmTitleMany(news.length),
                   style: const TextStyle(
-                      color: AppColors.goldInk, fontWeight: FontWeight.w800, fontSize: AppText.m),
+                      color: AppColors.ink, fontWeight: FontWeight.w800, fontSize: AppText.m),
                 ),
               ),
             ]),
@@ -66,7 +66,7 @@ class NewMessagesStrip extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 2, 14, 10),
               child: Text(t.nmMore(news.length - _max),
-                  style: const TextStyle(color: AppColors.goldText, fontSize: AppText.s)),
+                  style: const TextStyle(color: AppColors.primaryStrong, fontSize: AppText.s)),
             ),
           const SizedBox(height: 4),
         ]),
@@ -104,7 +104,7 @@ class _Line extends StatelessWidget {
           Container(
             width: 8,
             height: 8,
-            decoration: const BoxDecoration(color: AppColors.navy, shape: BoxShape.circle),
+            decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -112,7 +112,7 @@ class _Line extends StatelessWidget {
               Text(which,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: AppColors.navy, fontWeight: FontWeight.w800)),
+                  style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w800)),
               if (snippet.isNotEmpty)
                 Text(snippet,
                     maxLines: 1,
@@ -125,7 +125,10 @@ class _Line extends StatelessWidget {
             Text(formatDate(context, last.at, time: true),
                 style: const TextStyle(color: AppColors.muted, fontSize: AppText.xs)),
           ],
-          const Icon(Icons.chevron_left, color: AppColors.navy),
+          Icon(
+            Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right,
+            color: AppColors.primary,
+          ),
         ]),
       ),
     );
