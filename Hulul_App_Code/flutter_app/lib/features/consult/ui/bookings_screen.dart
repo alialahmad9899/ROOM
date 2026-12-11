@@ -266,7 +266,7 @@ class BookingCard extends ConsumerWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 if (name != null && name.isNotEmpty)
-                  Text(name, style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.navy)),
+                  Text(name, style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.primary)),
                 Text(topicLabel(t, b.topic), style: const TextStyle(fontWeight: FontWeight.w700)),
                 Text('${dayLabel(context, b.start)} · ${modeLabel(t, b.mode)}',
                     style: const TextStyle(color: AppColors.muted, fontSize: AppText.s)),
