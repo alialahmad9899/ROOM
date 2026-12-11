@@ -324,8 +324,8 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                   key: const Key('chat-mic'),
                   icon: Icons.mic,
                   tooltip: t.voiceTapToRecord,
-                  color: AppColors.gold,
-                  iconColor: AppColors.navy,
+                  color: AppColors.primary,
+                  iconColor: Colors.white,
                   onTap: _tapStart,
                 ),
             ],
@@ -342,8 +342,8 @@ class _RoundButton extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     this.onTap,
-    this.color = AppColors.gold,
-    this.iconColor = AppColors.navy,
+    this.color = AppColors.primary,
+    this.iconColor = Colors.white,
   });
 
   final IconData icon;
@@ -430,7 +430,7 @@ class _LockedStrip extends StatelessWidget {
             key: const Key('voice-pause'),
             tooltip: pauseTip,
             onPressed: onPause,
-            icon: Icon(paused ? Icons.mic : Icons.pause_circle_outline, color: AppColors.navy),
+            icon: Icon(paused ? Icons.mic : Icons.pause_circle_outline, color: AppColors.primary),
           ),
         ],
       ),
@@ -688,7 +688,7 @@ class _VoicePlayerState extends ConsumerState<VoicePlayer> {
   @override
   Widget build(BuildContext context) {
     final mine = widget.mine;
-    final fg = mine ? Colors.white : AppColors.navy;
+    final fg = mine ? Colors.white : AppColors.ink;
     final played = mine || ref.watch(voicePlayedProvider).contains(widget.messageId);
     final started = _playing || _pos > Duration.zero;
     final shown = started ? _pos.inSeconds : widget.seconds;
@@ -710,7 +710,7 @@ class _VoicePlayerState extends ConsumerState<VoicePlayer> {
             radius: 20,
             child: Icon(
               _playing ? Icons.pause_circle_filled : Icons.play_circle_fill,
-              color: mine ? AppColors.gold : AppColors.navy,
+              color: mine ? AppColors.ice : AppColors.primary,
               size: 32,
             ),
           ),
@@ -737,7 +737,7 @@ class _VoicePlayerState extends ConsumerState<VoicePlayer> {
                           painter: _WavePainter(
                             bars,
                             progress,
-                            mine ? AppColors.gold : AppColors.navy,
+                            mine ? AppColors.ice : AppColors.primary,
                             fg.withValues(alpha: mine ? .45 : .3),
                           ),
                         ),
@@ -758,7 +758,7 @@ class _VoicePlayerState extends ConsumerState<VoicePlayer> {
                         width: 8,
                         height: 8,
                         decoration: const BoxDecoration(
-                          color: AppColors.gold,
+                          color: mine ? AppColors.ice : AppColors.primary,
                           shape: BoxShape.circle,
                         ),
                       ),
