@@ -28,34 +28,95 @@ class ProviderApplications extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: AppCard(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(a.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-              Text('${providerKindLabel(t, a.kind)} · ${a.city} ${a.plz} · ${ltrIsolate(a.phone)}',
-                  style: const TextStyle(color: AppColors.muted)),
-              if (a.about.isNotEmpty) Text(a.about),
-              const SizedBox(height: 8),
-              Row(children: [
-                FilledButton(
-                  key: ValueKey('approve-${a.id}'),
-                  onPressed: () async {
-                    await decideApplication(a.id, ApplicationStatus.approved);
-                    ref
-                      ..invalidate(officeApplicationsProvider)
-                      ..invalidate(publicPartnersProvider);
-                  },
-                  child: Text(t.provApprove),
+            padding: EdgeInsets.zero,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(13),
+                  decoration: const BoxDecoration(
+                    color: AppColors.softBlue,
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(AppRadius.card),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: AppColors.card,
+                          borderRadius: BorderRadius.circular(AppRadius.button),
+                          border: Border.all(color: AppColors.line),
+                        ),
+                        alignment: Alignment.center,
+                        child: const Icon(Icons.person_outline, color: AppColors.primary),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          a.name,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: AppText.m,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(width: 8),
-                OutlinedButton(
-                  key: ValueKey('reject-${a.id}'),
-                  onPressed: () async {
-                    await decideApplication(a.id, ApplicationStatus.rejected);
-                    ref.invalidate(officeApplicationsProvider);
-                  },
-                  child: Text(t.provReject),
+                Padding(
+                  padding: const EdgeInsets.all(13),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${providerKindLabel(t, a.kind)} · ${a.city} ${a.plz}',
+                        style: const TextStyle(
+                          color: AppColors.primaryStrong,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(ltrIsolate(a.phone), style: const TextStyle(color: AppColors.muted)),
+                      if (a.about.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text(a.about, style: const TextStyle(height: 1.45, color: AppColors.ink)),
+                      ],
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          FilledButton.icon(
+                            key: ValueKey('approve-${a.id}'),
+                            onPressed: () async {
+                              await decideApplication(a.id, ApplicationStatus.approved);
+                              ref
+                                ..invalidate(officeApplicationsProvider)
+                                ..invalidate(publicPartnersProvider);
+                            },
+                            icon: const Icon(Icons.check_circle_outline),
+                            label: Text(t.provApprove),
+                          ),
+                          OutlinedButton.icon(
+                            key: ValueKey('reject-${a.id}'),
+                            onPressed: () async {
+                              await decideApplication(a.id, ApplicationStatus.rejected);
+                              ref.invalidate(officeApplicationsProvider);
+                            },
+                            icon: const Icon(Icons.close),
+                            label: Text(t.provReject),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ]),
-            ]),
+              ],
+            ),
           ),
         ),
       const SizedBox(height: AppSpace.m),
