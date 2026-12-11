@@ -321,7 +321,10 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
                         TextButton.icon(
                           key: const Key('pf-numbers-go'),
                           onPressed: () => context.go('/wallet?tab=numbers'),
-                          icon: const Icon(Icons.arrow_forward, size: 18),
+                          icon: Icon(
+                            Directionality.of(context) == TextDirection.rtl ? Icons.arrow_back : Icons.arrow_forward,
+                            size: 18,
+                          ),
                           label: Text(t.profileNumbersGo),
                         ),
                       ],
