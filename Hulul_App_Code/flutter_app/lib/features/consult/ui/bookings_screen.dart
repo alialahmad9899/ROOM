@@ -276,12 +276,12 @@ class BookingCard extends ConsumerWidget {
                   bg: cancelled
                       ? AppColors.surface
                       : waiting
-                          ? AppColors.goldSoft
+                          ? AppColors.warningSoft
                           : AppColors.okSoft,
                   fg: cancelled
                       ? AppColors.muted
                       : waiting
-                          ? AppColors.goldText
+                          ? AppColors.warning
                           : AppColors.ok,
                 ),
               ]),
