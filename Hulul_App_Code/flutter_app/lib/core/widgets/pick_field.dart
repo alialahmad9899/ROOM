@@ -50,7 +50,7 @@ Future<T?> showPickSheet<T>(
           for (final it in items)
             ListTile(
               key: ValueKey('pick-${it.value}'),
-              leading: it.icon == null ? null : Icon(it.icon, color: AppColors.navy),
+              leading: it.icon == null ? null : Icon(it.icon, color: AppColors.primary),
               title: Text(it.label, style: const TextStyle(fontWeight: FontWeight.w600)),
               subtitle: it.sub == null ? null : Text(it.sub!),
               trailing: it.value == selected
@@ -100,7 +100,7 @@ class PickField<T> extends StatelessWidget {
         isEmpty: cur == null,
         child: Row(children: [
           if (cur?.icon != null) ...[
-            Icon(cur!.icon, size: 20, color: AppColors.navy),
+            Icon(cur!.icon, size: 20, color: AppColors.primary),
             const SizedBox(width: 10),
           ],
           Expanded(
