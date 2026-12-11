@@ -109,11 +109,24 @@ class _DirectoryScreenState extends ConsumerState<DirectoryScreen> {
               onChanged: (v) => setState(() => _query = v),
             ),
           ),
+          // Primary navigation for the directory: categories first.
           SizedBox(
-            height: 56,
+            height: 54,
             child: ListView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: AppSpace.m, vertical: AppSpace.s),
+              children: [
+                _chip(t.catAll, null, category),
+                for (final c in PlaceCategory.values) _chip(categoryLabel(t, c), c, category),
+              ],
+            ),
+          ),
+          // Secondary filters are separated from the category selector.
+          SizedBox(
+            height: 48,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.m, vertical: AppSpace.xs),
               children: [
                 Padding(
                   padding: const EdgeInsetsDirectional.only(end: AppSpace.s),
@@ -138,8 +151,6 @@ class _DirectoryScreenState extends ConsumerState<DirectoryScreen> {
                     ),
                   ),
                 ),
-                _chip(t.catAll, null, category),
-                for (final c in PlaceCategory.values) _chip(categoryLabel(t, c), c, category),
               ],
             ),
           ),
