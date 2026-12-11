@@ -53,7 +53,7 @@ class DeadlineChip extends StatelessWidget {
     if (level == DeadlineLevel.none) return const SizedBox.shrink();
     final (bg, fg) = switch (level) {
       DeadlineLevel.over || DeadlineLevel.critical => (AppColors.errorSoft, AppColors.error),
-      DeadlineLevel.soon => (AppColors.goldSoft, AppColors.goldText),
+      DeadlineLevel.soon => (AppColors.warningSoft, AppColors.warning),
       _ => (AppColors.okSoft, AppColors.ok),
     };
     final text = level == DeadlineLevel.over
@@ -98,8 +98,8 @@ class StatusTracker extends StatelessWidget {
       child: Pill(
         text: done ? t.reqDoneShort : t.reqOpen,
         icon: done ? Icons.check_circle : Icons.hourglass_top_rounded,
-        bg: done ? AppColors.okSoft : AppColors.goldSoft,
-        fg: done ? AppColors.ok : AppColors.goldText,
+        bg: done ? AppColors.okSoft : AppColors.warningSoft,
+        fg: done ? AppColors.ok : AppColors.warning,
       ),
     );
   }
@@ -118,15 +118,15 @@ class LocalNote extends StatelessWidget {
       : Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: AppColors.goldSoft,
+          color: AppColors.softBlue,
           borderRadius: BorderRadius.circular(AppRadius.button),
         ),
         child: Row(children: [
-          const Icon(Icons.science_outlined, color: AppColors.goldText, size: 20),
+          const Icon(Icons.science_outlined, color: AppColors.primary, size: 20),
           const SizedBox(width: 8),
           Expanded(
             child: Text(AppLocalizations.of(context).reqLocalNote,
-                style: const TextStyle(fontSize: AppText.s, color: AppColors.goldInk)),
+                style: const TextStyle(fontSize: AppText.s, color: AppColors.ink)),
           ),
         ]),
       );
