@@ -457,41 +457,57 @@ class _DocListState extends ConsumerState<_DocList> {
       ),
       const SizedBox(height: 12),
       // Round 13: scan -> PDF -> name it -> it is a file. Again for the next.
-      FilledButton(
-        key: const Key('wallet-scan'),
-        // Phase 6 (2026-11-26): the main add button in the normal navy.
-        style: FilledButton.styleFrom(
-          backgroundColor: AppColors.navy,
-          foregroundColor: Colors.white,
-          minimumSize: const Size.fromHeight(54),
+      AppCard(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            FilledButton(
+              key: const Key('wallet-scan'),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                minimumSize: const Size.fromHeight(56),
+              ),
+              onPressed: () => addPaper(context, ref, memberId: memberId, camera: true),
+              child: Row(children: [
+                const Icon(Icons.document_scanner_outlined),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    docs.isEmpty ? t.walletScan : t.walletAddNew,
+                    style: const TextStyle(fontSize: AppText.l, fontWeight: FontWeight.w800),
+                  ),
+                ),
+                const Icon(Icons.arrow_forward_rounded, size: 19),
+              ]),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              t.walletScanSub,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: AppText.s, color: AppColors.muted, height: 1.4),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              key: const Key('wallet-file'),
+              onPressed: () => addPaper(context, ref, memberId: memberId, camera: false),
+              icon: const Icon(Icons.folder_open_outlined),
+              label: Text(t.walletFromPhone),
+            ),
+            Align(
+              alignment: AlignmentDirectional.center,
+              child: TextButton.icon(
+                key: const Key('wallet-pick'),
+                onPressed: () => _pick(memberId, docs),
+                icon: const Icon(Icons.edit_note),
+                label: Text(t.walletPick),
+              ),
+            ),
+          ],
         ),
-        onPressed: () => addPaper(context, ref, memberId: memberId, camera: true),
-        child: Row(children: [
-          const Icon(Icons.photo_camera_outlined),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(docs.isEmpty ? t.walletScan : t.walletAddNew,
-                style: const TextStyle(fontSize: AppText.l, fontWeight: FontWeight.w800)),
-          ),
-        ]),
       ),
-      const SizedBox(height: 6),
-      Text(t.walletScanSub, style: const TextStyle(fontSize: AppText.s, color: AppColors.muted)),
-      const SizedBox(height: 6),
-      OutlinedButton.icon(
-        key: const Key('wallet-file'),
-        onPressed: () => addPaper(context, ref, memberId: memberId, camera: false),
-        icon: const Icon(Icons.attach_file),
-        label: Text(t.walletFromPhone),
-      ),
-      // The detailed form (number, Vollmacht ...) stays for who wants it.
-      TextButton.icon(
-        key: const Key('wallet-pick'),
-        onPressed: () => _pick(memberId, docs),
-        icon: const Icon(Icons.edit_note),
-        label: Text(t.walletPick),
-      ),
-      const SizedBox(height: 10),
+      const SizedBox(height: 14),
       // The status board only helps once a paper has an end date.
       if (docs.any((d) => d.expiry != null)) ...[
         _StatusBoard(
@@ -587,8 +603,11 @@ class _DocCard extends ConsumerWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                    color: AppColors.goldSoft, borderRadius: BorderRadius.circular(AppRadius.button)),
-                child: Icon(docTypeIcon(doc.type), color: AppColors.navy),
+                  color: AppColors.softBlue,
+                  borderRadius: BorderRadius.circular(AppRadius.tile),
+                  border: Border.all(color: AppColors.line),
+                ),
+                child: Icon(docTypeIcon(doc.type), color: AppColors.primary, size: 22),
               ),
               const PositionedDirectional(
                 end: -4,
@@ -699,7 +718,7 @@ class _StatusBoard extends StatelessWidget {
     final t = AppLocalizations.of(context);
     final tiles = [
       (ExpiryState.expired, t.stExpired, AppColors.error, AppColors.errorSoft),
-      (ExpiryState.soon, t.stSoon, AppColors.goldText, AppColors.goldSoft),
+      (ExpiryState.soon, t.stSoon, AppColors.warning, AppColors.warningSoft),
       (ExpiryState.ok, t.stOk, AppColors.ok, AppColors.okSoft),
       (ExpiryState.none, t.stNone, AppColors.muted, AppColors.surface),
     ];
@@ -762,8 +781,8 @@ class _ExpiryPill extends StatelessWidget {
     final (bg, fg, text) = switch (state) {
       ExpiryState.expired => (AppColors.errorSoft, AppColors.error, t.expExpired(date)),
       ExpiryState.soon => (
-          AppColors.goldSoft,
-          AppColors.goldText,
+          AppColors.warningSoft,
+          AppColors.warning,
           t.expSoon(daysLeft(expiry, now))
         ),
       _ => (AppColors.okSoft, AppColors.ok, t.expUntil(date)),
