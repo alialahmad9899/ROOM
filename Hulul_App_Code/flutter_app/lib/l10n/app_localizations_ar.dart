@@ -5471,4 +5471,21 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get pshareNoAccess =>
       'السيرفر ما سمح بفتح الملف. ممكن العميل سكّر المشاركة أو الملف انحذف. جرّب تحدّث الصفحة.';
+  @override
+  String get categoryRequests => 'المعاملات والطلبات';
+
+  @override
+  String get categoryRequestsSub => 'كل معاملاتك ورسائلك ومتابعة القضايا بمكان واحد.';
+
+  @override
+  String get categoryAdvice => 'الاستشارات والمساعدة';
+
+  @override
+  String get categoryAdviceSub => 'احجز استشارة أو افتح قسم المساعدة عند الحاجة.';
+
+  @override
+  String get categoryDirectory => 'دليل الخدمات والمختصين';
+
+  @override
+  String get categoryDirectorySub => 'دوّر على دكتور أو محامي أو مترجم.';
 }
