@@ -263,93 +263,172 @@ class RequestCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final office = isAdminApp || ref.watch(officeTestModeProvider);
     final t = AppLocalizations.of(context);
-    final now = DateTime.now();
     final r = request;
-    final unread = unreadCount(r, office: office, onPhone: ref.watch(requestSeenProvider)[r.id]);
-    final onFile = vollmachtOnFile(ref.watch(requestsProvider).value ?? const <ServiceRequest>[], r);
+    final seen = ref.watch(requestSeenProvider)[r.id];
+    final unread = unreadCount(r, office: office, onPhone: seen);
+    final newMessage = hasNewMessage(r, office: office, onPhone: seen);
+    final allRequests = ref.watch(requestsProvider).value ?? const <ServiceRequest>[];
+    final onFile = vollmachtOnFile(allRequests, r);
+
     return AppCard(
       padding: EdgeInsets.zero,
       child: InkWell(
         onTap: () => context.push('/request/${r.id}'),
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(children: [
-                Icon(kindIcon(r.kind), color: AppColors.navy),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(r.title,
-                      style: const TextStyle(fontSize: AppText.l, fontWeight: FontWeight.w700)),
-                ),
-                if (r.urgent)
-                  Pill(text: t.urgentTag, bg: AppColors.errorSoft, fg: AppColors.error),
-                // Round 20: unread count bubble, like a WhatsApp chat.
-                if (unread > 0) ...[
-                  const SizedBox(width: 8),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Container(
-                    key: ValueKey('unread-bubble-${r.id}'),
-                    constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
-                    padding: const EdgeInsets.symmetric(horizontal: 7),
-                    alignment: Alignment.center,
-                    decoration: const BoxDecoration(color: AppColors.gold, shape: BoxShape.rectangle,
-                        borderRadius: BorderRadius.all(Radius.circular(12))),
-                    child: Text('$unread',
-                        style: const TextStyle(
-                            color: AppColors.navy, fontWeight: FontWeight.w800, fontSize: AppText.s)),
-                  ),
-                ],
-              ]),
-              // Office board on the server only: the client's name.
-              if (r.clientName.isNotEmpty) ...[
-                const SizedBox(height: 4),
-                // Round 16: name (and city) on top; a tap opens the client's file.
-                InkWell(
-                  key: const Key('request-client-link'),
-                  onTap: office && r.clientId != null ? () => context.push('/client/${r.clientId}') : null,
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.person_outline, size: 18, color: AppColors.navy),
-                    const SizedBox(width: 4),
-                    Flexible(
-                      child: Text(r.clientCity.isEmpty ? r.clientName : '${r.clientName} · ${r.clientCity}',
-                          style: TextStyle(
-                              color: AppColors.navy,
-                              fontWeight: FontWeight.w700,
-                              decoration: office && r.clientId != null ? TextDecoration.underline : null)),
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      color: AppColors.softBlue,
+                      borderRadius: BorderRadius.circular(AppRadius.tile),
                     ),
-                  ]),
-                ),
-              ],
-              const SizedBox(height: 6),
-              Wrap(spacing: 8, runSpacing: 6, children: [
-                Pill(text: agencyLabel(t, r.agency), bg: AppColors.navySoft, fg: AppColors.navy),
-                TurnPill(turn: turnOf(r, onFile: onFile), office: office),
-                // Round 18 (owner): "رسالة جديدة" on THIS request, both apps.
-                if (hasNewMessage(r, office: office, onPhone: ref.watch(requestSeenProvider)[r.id]))
+                    child: Icon(kindIcon(r.kind), color: AppColors.primary, size: 23),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          r.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: AppText.l,
+                            height: 1.3,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                        if (r.clientName.isNotEmpty) ...[
+                          const SizedBox(height: 5),
+                          InkWell(
+                            key: const Key('request-client-link'),
+                            onTap: office && r.clientId != null
+                                ? () => context.push('/client/${r.clientId}')
+                                : null,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.person_outline, size: 16, color: AppColors.muted),
+                                const SizedBox(width: 5),
+                                Flexible(
+                                  child: Text(
+                                    r.clientCity.isEmpty
+                                        ? r.clientName
+                                        : '${r.clientName} · ${r.clientCity}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: AppColors.primaryStrong,
+                                      fontSize: AppText.s,
+                                      fontWeight: FontWeight.w600,
+                                      decoration: office && r.clientId != null
+                                          ? TextDecoration.underline
+                                          : null,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  if (unread > 0) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      key: ValueKey('unread-bubble-${r.id}'),
+                      constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+                      padding: const EdgeInsets.symmetric(horizontal: 7),
+                      alignment: Alignment.center,
+                      decoration: const BoxDecoration(
+                        color: AppColors.primary,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Text(
+                        '$unread',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: AppText.xs,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 7,
+                runSpacing: 7,
+                children: [
                   Pill(
+                    text: agencyLabel(t, r.agency),
+                    bg: AppColors.softBlue,
+                    fg: AppColors.primaryStrong,
+                  ),
+                  Pill(
+                    text: kindLabel(t, r.kind),
+                    bg: AppColors.surface,
+                    fg: AppColors.muted,
+                  ),
+                  TurnPill(turn: turnOf(r, onFile: onFile), office: office),
+                  if (r.urgent)
+                    Pill(text: t.urgentTag, bg: AppColors.errorSoft, fg: AppColors.error),
+                  if (newMessage)
+                    Pill(
                       key: ValueKey('new-msg-${r.id}'),
                       text: t.newMessage,
-                      bg: AppColors.gold,
-                      fg: AppColors.navy,
-                      icon: Icons.mark_chat_unread_outlined),
-                if (office && r.deleted)
-                  Pill(
+                      bg: AppColors.softBlue,
+                      fg: AppColors.primaryStrong,
+                      icon: Icons.mark_chat_unread_outlined,
+                    ),
+                  if (office && r.deleted)
+                    Pill(
                       key: ValueKey('deleted-${r.id}'),
                       text: t.reqDeletedByClient,
                       bg: AppColors.errorSoft,
                       fg: AppColors.error,
-                      icon: Icons.delete_outline),
-                DeadlineChip(deadline: r.deadline, now: now),
-                if (r.status != RequestStatus.done &&
-                    r.clientEntries.every((e) => e.by != EntryBy.office))
-                  Text(
-                      t.replyBy(formatDate(context,
-                          replyPromise(r.createdAt, urgent: r.urgent), time: true)),
-                      style: const TextStyle(fontSize: AppText.s, color: AppColors.muted)),
-              ]),
-              const SizedBox(height: 12),
-              StatusTracker(status: r.status),
+                      icon: Icons.delete_outline,
+                    ),
+                  DeadlineChip(deadline: r.deadline, now: DateTime.now()),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(child: StatusTracker(status: r.status)),
+                  if (r.status != RequestStatus.done &&
+                      r.clientEntries.every((e) => e.by != EntryBy.office))
+                    Flexible(
+                      child: Text(
+                        t.replyBy(formatDate(
+                          context,
+                          replyPromise(r.createdAt, urgent: r.urgent),
+                          time: true,
+                        )),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.end,
+                        style: const TextStyle(
+                          fontSize: AppText.xs,
+                          color: AppColors.muted,
+                          height: 1.3,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ],
           ),
         ),
