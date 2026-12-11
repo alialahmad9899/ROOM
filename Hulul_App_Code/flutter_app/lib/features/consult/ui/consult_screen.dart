@@ -290,14 +290,14 @@ class _ConsultantCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       // Lighter look 2026-12-02: soft blue card instead of the dark gradient.
       decoration: BoxDecoration(
-        color: AppColors.navySoft,
+        color: AppColors.softBlue,
         borderRadius: BorderRadius.circular(AppRadius.card),
       ),
       child: Row(children: [
         const CircleAvatar(
           radius: 28,
           backgroundColor: Colors.white,
-          child: Icon(Icons.person, color: AppColors.navy, size: 32),
+          child: Icon(Icons.person, color: AppColors.primary, size: 32),
         ),
         const SizedBox(width: 14),
         Expanded(
@@ -306,7 +306,7 @@ class _ConsultantCard extends StatelessWidget {
             children: [
               Text(t.consultantName,
                   style: const TextStyle(color: AppColors.ink, fontSize: AppText.l, fontWeight: FontWeight.w700)),
-              Text(t.consultantRole, style: const TextStyle(color: AppColors.navy, fontSize: AppText.s)),
+              Text(t.consultantRole, style: const TextStyle(color: AppColors.primary, fontSize: AppText.s)),
               Text('${t.consultantStudy} · ${t.consultantYears(experienceYears(DateTime.now()))}',
                   style: const TextStyle(color: AppColors.muted, fontSize: AppText.xs)),
             ],
