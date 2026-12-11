@@ -30,8 +30,8 @@ class WrongAppScreen extends ConsumerWidget {
               Container(
                 width: 72,
                 height: 72,
-                decoration: const BoxDecoration(color: AppColors.navySoft, shape: BoxShape.circle),
-                child: const Icon(Icons.swap_horiz_rounded, size: 36, color: AppColors.navy),
+                decoration: const BoxDecoration(color: AppColors.softBlue, shape: BoxShape.circle),
+                child: const Icon(Icons.swap_horiz_rounded, size: 36, color: AppColors.primary),
               ),
               const SizedBox(height: AppSpace.m),
               Text(title,
