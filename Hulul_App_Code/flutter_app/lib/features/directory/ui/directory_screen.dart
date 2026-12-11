@@ -537,69 +537,184 @@ List<Widget> _translatorHits(BuildContext context, WidgetRef ref, String query) 
 }
 
 Widget _providerCard(BuildContext context, AppLocalizations t, ProviderApplication p) =>
-        AppCard(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              const Icon(Icons.verified, color: AppColors.ok, size: 20),
-              const SizedBox(width: 6),
-              Expanded(
-                child: InkWell(
-                  key: ValueKey('dir-profile-${p.code}'),
-                  onTap: () => context.push('/t/${p.code}'),
-                  child: Text(p.name,
+    AppCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 8, 12),
+            decoration: const BoxDecoration(
+              color: AppColors.softBlue,
+              borderRadius: BorderRadius.vertical(
+                top: Radius.circular(AppRadius.card),
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: AppColors.card,
+                    borderRadius: BorderRadius.circular(AppRadius.button),
+                    border: Border.all(color: AppColors.line),
+                  ),
+                  child: const Icon(Icons.verified_outlined, color: AppColors.primary),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: InkWell(
+                    key: ValueKey('dir-profile-${p.code}'),
+                    onTap: () => context.push('/t/${p.code}'),
+                    child: Text(
+                      p.name,
                       style: const TextStyle(
-                          fontSize: AppText.l,
-                          fontWeight: FontWeight.w700,
-                          decoration: TextDecoration.underline)),
+                        fontSize: AppText.m,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.ink,
+                        decoration: TextDecoration.underline,
+                        decorationColor: AppColors.primary,
+                      ),
+                    ),
+                  ),
                 ),
+                IconButton(
+                  tooltip: t.share,
+                  onPressed: () => shareText(partnerShareText(t, p)),
+                  icon: const Icon(Icons.share_outlined, color: AppColors.primary),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 14, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${providerKindLabel(t, p.kind)} · ${p.city} ${p.plz}',
+                  style: const TextStyle(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                if (p.sworn || (p.freeUntil != null && DateTime.now().isBefore(p.freeUntil!))) ...[
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 7,
+                    runSpacing: 7,
+                    children: [
+                      if (p.sworn)
+                        _ProviderTag(
+                          icon: Icons.verified_user_outlined,
+                          text: t.intCertifiedTag,
+                        ),
+                      if (p.freeUntil != null && DateTime.now().isBefore(p.freeUntil!))
+                        _ProviderTag(
+                          icon: Icons.handshake_outlined,
+                          text: t.foundingPartner,
+                        ),
+                    ],
+                  ),
+                ],
+                if (p.languages.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.translate, size: 18, color: AppColors.muted),
+                      const SizedBox(width: 7),
+                      Expanded(
+                        child: Text(
+                          p.languages.map((l) => languageLabel(t, l)).join('، '),
+                          style: const TextStyle(color: AppColors.muted, height: 1.4),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+                if (p.about.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    p.about,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(height: 1.45, color: AppColors.ink),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    if (showAskTranslator && p.kind == ProviderKind.translator)
+                      FilledButton.icon(
+                        key: const Key('dir-ask-translator'),
+                        onPressed: () => context.push('/interpret', extra: p.name),
+                        icon: const Icon(Icons.translate),
+                        label: Text(t.dirAskTranslator),
+                      ),
+                    if (p.phone.isNotEmpty)
+                      OutlinedButton.icon(
+                        onPressed: () => launchUrl(Uri(scheme: 'tel', path: p.phone)),
+                        icon: const Icon(Icons.call),
+                        label: Text(t.call),
+                      ),
+                    if (whatsappUri(p.phone) != null)
+                      OutlinedButton.icon(
+                        onPressed: () => launchUrl(
+                          whatsappUri(p.phone)!,
+                          mode: LaunchMode.externalApplication,
+                        ),
+                        icon: const Icon(Icons.chat),
+                        label: const Text('WhatsApp'),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 7),
+                Text(
+                  t.dirProvidersNote,
+                  style: const TextStyle(fontSize: AppText.xs, color: AppColors.muted),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
+class _ProviderTag extends StatelessWidget {
+  const _ProviderTag({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.button),
+          border: Border.all(color: AppColors.line),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 15, color: AppColors.primary),
+            const SizedBox(width: 5),
+            Text(
+              text,
+              style: const TextStyle(
+                fontSize: AppText.xs,
+                fontWeight: FontWeight.w700,
+                color: AppColors.primaryStrong,
               ),
-              IconButton(
-                tooltip: t.share,
-                onPressed: () => shareText(partnerShareText(t, p)),
-                icon: const Icon(Icons.share, color: AppColors.navy),
-              ),
-            ]),
-            const SizedBox(height: 4),
-            Text('${providerKindLabel(t, p.kind)} · ${p.city} ${p.plz}'),
-            Wrap(spacing: 6, runSpacing: 4, children: [
-              if (p.sworn)
-                Chip(label: Text(t.intCertifiedTag), visualDensity: VisualDensity.compact),
-              if (p.freeUntil != null && DateTime.now().isBefore(p.freeUntil!))
-                Chip(label: Text(t.foundingPartner), visualDensity: VisualDensity.compact),
-            ]),
-            Text(p.languages.map((l) => languageLabel(t, l)).join('، '),
-                style: const TextStyle(color: AppColors.muted)),
-            if (p.about.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              Text(p.about, maxLines: 3, overflow: TextOverflow.ellipsis),
-            ],
-            const SizedBox(height: 10),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              if (showAskTranslator && p.kind == ProviderKind.translator)
-                FilledButton.icon(
-                  key: const Key('dir-ask-translator'),
-                  onPressed: () => context.push('/interpret', extra: p.name),
-                  icon: const Icon(Icons.translate),
-                  label: Text(t.dirAskTranslator),
-                ),
-              if (p.phone.isNotEmpty)
-                OutlinedButton.icon(
-                  onPressed: () => launchUrl(Uri(scheme: 'tel', path: p.phone)),
-                  icon: const Icon(Icons.call),
-                  label: Text(t.call),
-                ),
-              if (whatsappUri(p.phone) != null)
-                OutlinedButton.icon(
-                  onPressed: () =>
-                      launchUrl(whatsappUri(p.phone)!, mode: LaunchMode.externalApplication),
-                  icon: const Icon(Icons.chat),
-                  label: const Text('WhatsApp'),
-                ),
-            ]),
-            const SizedBox(height: 6),
-            Text(t.dirProvidersNote, style: const TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
-          ]),
-        );
+            ),
+          ],
+        ),
+      );
+}
 
 String specLabel(AppLocalizations t, String k) => switch (k) {
       'gp' => t.specGp,
