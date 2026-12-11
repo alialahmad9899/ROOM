@@ -272,9 +272,11 @@
 - تحسين مجلدات الجهات في قائمة «طلباتي» للعميل، مع تمييز المجلد الذي يحتوي على رسائل جديدة دون تغيير آلية الفرز أو القراءة.
 - إعادة ضبط فقاعات تفاصيل الطلب: عرض أوسع قليلاً، تباعد أوضح، ودرجة أزرق أعمق لرسائل المستخدم لتحسين تباين النص.
 - تحسين حقل كتابة المحادثة بحد خفيف وظل موحد مع بقية أسطح Ice.
+- توحيد شريط الرد في المحادثات المرتبطة بالطلب بسطح أبيض وحد فاصل هادئ، مع إبقاء منطقة إرفاق الملفات ضمن نفس المكوّن.
 
 **الملفات المعدلة في هذه الدفعة:**
 - `flutter_app/lib/features/chat/ui/chat_screen.dart`
+- `flutter_app/lib/features/chat/ui/thread_composer.dart`
 - `flutter_app/lib/features/documents/ui/attachments_widgets.dart`
 - `flutter_app/lib/features/requests/ui/requests_screen.dart`
 - `flutter_app/lib/features/requests/ui/request_detail_screen.dart`
