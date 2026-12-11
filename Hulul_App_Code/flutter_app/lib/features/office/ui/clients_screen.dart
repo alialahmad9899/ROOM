@@ -1,0 +1,679 @@
+import '../../../core/widgets/hulul_mark.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../../core/berlin_time.dart' show berlinNow;
+import '../../../core/format.dart';
+import '../../../core/router/app_router.dart' show SettingsIconButton;
+import '../../../core/server_config.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/state_views.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../arrange/data/appointment_request.dart';
+import '../../arrange/data/arrange_repository.dart';
+import '../../arrange/ui/arrange_labels.dart';
+import '../../call/data/call_providers.dart';
+import '../../chat/data/chat_repository.dart';
+import '../../chat/data/client_thread.dart';
+import '../../chat/data/supabase_chat_repository.dart' show OfficeConversation;
+import 'office_profile.dart';
+import '../../chat/ui/chat_screen.dart' show officeConversationsProvider;
+import 'office_message.dart';
+import 'office_numbers.dart';
+import '../../consult/data/booking.dart';
+import '../../consult/data/bookings_repository.dart';
+import '../../consult/ui/bookings_screen.dart' show BookingCard, bookingUpcoming, bookingWaitsPayment;
+import '../../consult/ui/consult_labels.dart';
+import '../../documents/data/attachment.dart';
+import '../../documents/ui/attachments_widgets.dart';
+import '../../interpret/data/interpret_request.dart';
+import '../../interpret/ui/interpret_screen.dart' show InterpretCard;
+import '../../requests/data/requests_repository.dart';
+import '../../requests/data/service_request.dart';
+import '../../requests/domain/request_rules.dart';
+import '../../requests/ui/request_widgets.dart' show agencyLabel;
+import '../../requests/ui/requests_screen.dart' show ArrangeCard, RequestCard;
+import '../../subscription/data/subscription_state.dart';
+import '../../subscription/domain/plan_rules.dart';
+
+/// Owner 2026-12-01 + round 13: ONE file per client (requests, appointments,
+/// chat, papers), and a "today" page that shows only what needs the office.
+
+/// One client as the office sees them.
+class ClientSummary {
+  ClientSummary(this.id, this.name);
+  final String id;
+  String name;
+  String phone = '';
+  final requests = <ServiceRequest>[];
+  final bookings = <Booking>[];
+  bool waiting = false; // client wrote last
+  DateTime last = DateTime(2000);
+
+  int get open => requests.where((r) => r.status != RequestStatus.done).length;
+
+  /// The office has to do something for this client.
+  bool get needsOffice =>
+      waiting ||
+      bookings.any((b) => b.status == BookingStatus.awaitingPayment && bookingUpcoming(b, berlinNow())) ||
+      requests.any((r) => turnOf(r) == Turn.fresh);
+}
+
+/// One short line: what comes next with this client.
+String clientNextLine(BuildContext context, ClientSummary c) {
+  final t = AppLocalizations.of(context);
+  if (c.waiting) return t.nextWaitReply;
+  final now = berlinNow();
+  final next = [for (final b in c.bookings) if (bookingUpcoming(b, now)) b]
+    ..sort((a, b) => a.start.compareTo(b.start));
+  if (next.isNotEmpty) {
+    return t.nextAppt(westernDigits('${dayLabel(context, next.first.start)} ${hm(context, next.first.start)}'));
+  }
+  if (c.requests.any((r) => turnOf(r) == Turn.fresh)) return t.nextNewRequest;
+  if (c.requests.any((r) => turnOf(r, onFile: vollmachtOnFile(c.requests, r)) == Turn.client)) {
+    return t.nextWaitClient;
+  }
+  return t.nextNothing;
+}
+
+final officeClientsProvider = Provider.autoDispose<List<ClientSummary>>((ref) {
+  final map = <String, ClientSummary>{};
+  ClientSummary of(String id, [String name = '', String phone = '']) {
+    final s = map.putIfAbsent(id, () => ClientSummary(id, name));
+    if (s.name.isEmpty) s.name = name;
+    if (s.phone.isEmpty) s.phone = phone;
+    return s;
+  }
+
+  for (final c in ref.watch(officeConversationsProvider).value ?? const <OfficeConversation>[]) {
+    final s = of(c.clientId, c.name)..waiting = c.fromClient;
+    if (c.at.isAfter(s.last)) s.last = c.at;
+  }
+  for (final r in ref.watch(requestsProvider).value ?? const <ServiceRequest>[]) {
+    final id = r.clientId;
+    if (id == null) continue;
+    final s = of(id, r.clientName, r.clientPhone)..requests.add(r);
+    if (r.createdAt.isAfter(s.last)) s.last = r.createdAt;
+  }
+  for (final b in ref.watch(bookingsProvider).value ?? const <Booking>[]) {
+    final id = b.userId;
+    if (id == null) continue;
+    // A client who only booked a consultation has a file too.
+    final s = of(id, b.clientName, b.clientPhone)..bookings.add(b);
+    if (b.createdAt.isAfter(s.last)) s.last = b.createdAt;
+  }
+  final list = map.values.toList()
+    ..sort((a, b) {
+      if (a.needsOffice != b.needsOffice) return a.needsOffice ? -1 : 1;
+      return b.last.compareTo(a.last);
+    });
+  return list;
+});
+
+/// Admin app "اليوم": only what needs action now, each line opens the item.
+class OfficeDashboard extends ConsumerWidget {
+  const OfficeDashboard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppLocalizations.of(context);
+    final clients = ref.watch(officeClientsProvider);
+    final reqs = ref.watch(requestsProvider).value ?? const <ServiceRequest>[];
+    final books = [...ref.watch(bookingsProvider).value ?? const <Booking>[]]
+      ..sort((a, b) => a.start.compareTo(b.start));
+    final arranged = ref.watch(arrangeProvider).value ?? const <AppointmentRequest>[];
+    final interpret = ref.watch(interpretProvider);
+    final now = berlinNow();
+    bool today(DateTime d) => d.year == now.year && d.month == now.month && d.day == now.day;
+    String who(Booking b) {
+      final n = clients.where((c) => c.id == b.userId).firstOrNull?.name ?? b.clientName;
+      return n.isEmpty ? t.callClient : n;
+    }
+
+    Widget bookingLine(Booking b, IconData icon) => _Line(
+          key: ValueKey('today-booking-${b.id}'),
+          icon: icon,
+          title: who(b),
+          sub: westernDigits('${dayLabel(context, b.start)} ${hm(context, b.start)} · ${modeLabel(t, b.mode)}'),
+          onTap: () => context.push('/booking/${b.id}'),
+        );
+
+    final sections = <(String, List<Widget>)>[
+      (t.todayConfirm, [
+        for (final b in books)
+          // Round 14: bookings confirm themselves; left here = not paid yet.
+          if ((b.status == BookingStatus.awaitingPayment || bookingWaitsPayment(b)) && bookingUpcoming(b, now))
+            bookingLine(b, Icons.event_available_outlined),
+      ]),
+      (t.todayCalls, [
+        for (final b in books)
+          if (b.status == BookingStatus.confirmed && today(b.start) && bookingUpcoming(b, now))
+            bookingLine(b, b.mode == ConsultMode.call ? Icons.call_outlined : Icons.storefront_outlined),
+      ]),
+      (t.todayReply, [
+        for (final c in clients)
+          if (c.waiting)
+            _Line(
+              key: ValueKey('today-chat-${c.id}'),
+              icon: Icons.mark_chat_unread_outlined,
+              title: c.name.isEmpty ? t.callClient : c.name,
+              sub: t.nextWaitReply,
+              onTap: () => context.push('/client/${c.id}?tab=appointments'),
+            ),
+      ]),
+      (t.todayRequests, [
+        for (final r in reqs)
+          if (turnOf(r) == Turn.fresh)
+            _Line(
+              key: ValueKey('today-request-${r.id}'),
+              icon: Icons.assignment_outlined,
+              title: r.clientName.isEmpty ? r.title : r.clientName,
+              sub: '${agencyLabel(t, r.agency)} · ${r.title}',
+              onTap: () => context.push('/request/${r.id}'),
+            ),
+      ]),
+      (t.todayArrange, [
+        for (final a in arranged)
+          if (a.status == ArrangeStatus.searching)
+            _Line(
+              key: ValueKey('today-arrange-${a.id}'),
+              icon: Icons.event_note_outlined,
+              title: categoryLabel(t, a.category),
+              sub: a.reason,
+              onTap: () => context.push('/arranged/${a.id}'),
+            ),
+      ]),
+      (t.todayInterpret, [
+        for (final r in interpret)
+          if (r.status == InterpretStatus.searching) InterpretCard(request: r),
+      ]),
+    ];
+    final any = sections.any((s) => s.$2.isNotEmpty);
+    return Scaffold(
+      appBar: AppBar(
+        // Round 20: the logo in the admin app too.
+        title: Row(mainAxisSize: MainAxisSize.min, children: [
+          const HululMark(key: Key('admin-logo'), height: 26),
+          const SizedBox(width: 8),
+          Flexible(child: Text(t.officeDashTitle)),
+        ]),
+        actions: const [SettingsIconButton()],
+      ),
+      body: RefreshIndicator(
+        onRefresh: () async {
+          ref
+            ..invalidate(requestsProvider)
+            ..invalidate(bookingsProvider)
+            ..invalidate(arrangeProvider)
+            ..invalidate(officeConversationsProvider);
+        },
+        child: ListView(
+          padding: const EdgeInsets.all(AppSpace.m),
+          children: [
+            // Round 18 (owner point 11): the numbers + directory checks.
+            const OfficeNumbersPanel(),
+            if (!any)
+              Padding(
+                padding: const EdgeInsets.only(top: 60),
+                child: Text(t.todayNothing,
+                    key: const Key('today-nothing'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: AppColors.muted, fontSize: AppText.l)),
+              ),
+            for (final (title, rows) in sections)
+              if (rows.isNotEmpty) ...[
+                Text('$title (${westernDigits('${rows.length}')})',
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.l)),
+                const SizedBox(height: 8),
+                for (final w in rows) ...[w, const SizedBox(height: 8)],
+                const SizedBox(height: 10),
+              ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Line extends StatelessWidget {
+  const _Line({super.key, required this.icon, required this.title, required this.sub, required this.onTap});
+  final IconData icon;
+  final String title;
+  final String sub;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => AppCard(
+        padding: EdgeInsets.zero,
+        child: ListTile(
+          leading: Icon(icon, color: AppColors.navy),
+          title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: onTap,
+        ),
+      );
+}
+
+/// All clients: search by name or phone; who waits for the office first.
+class ClientsScreen extends ConsumerStatefulWidget {
+  const ClientsScreen({super.key});
+
+  @override
+  ConsumerState<ClientsScreen> createState() => _ClientsScreenState();
+}
+
+class _ClientsScreenState extends ConsumerState<ClientsScreen> {
+  String _q = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final q = _q.trim().toLowerCase();
+    final list = [
+      for (final c in ref.watch(officeClientsProvider))
+        if (q.isEmpty || c.name.toLowerCase().contains(q) || c.phone.contains(q)) c
+    ];
+    return Scaffold(
+      appBar: AppBar(title: Text(t.officeClients), actions: const [SettingsIconButton()]),
+      body: ListView(
+        padding: const EdgeInsets.all(AppSpace.m),
+        children: [
+          TextField(
+            key: const Key('clients-search'),
+            decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: t.officeClientsSearch),
+            onChanged: (v) => setState(() => _q = v),
+          ),
+          const SizedBox(height: 10),
+          if (list.isEmpty)
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(t.clientFileNone, style: const TextStyle(color: AppColors.muted)),
+              ),
+            ),
+          for (final c in list)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: AppCard(
+                padding: EdgeInsets.zero,
+                child: ListTile(
+                  key: ValueKey('client-${c.id}'),
+                  leading: CircleAvatar(
+                    backgroundColor: AppColors.goldSoft,
+                    child: Text(c.name.isEmpty ? '?' : c.name.characters.first,
+                        style: const TextStyle(color: AppColors.navy, fontWeight: FontWeight.w800)),
+                  ),
+                  title: Text(c.name.isEmpty ? t.callClient : c.name,
+                      style: const TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: Text(clientNextLine(context, c),
+                      style: TextStyle(
+                          color: c.needsOffice ? AppColors.error : AppColors.muted,
+                          fontWeight: c.needsOffice ? FontWeight.w700 : FontWeight.w400)),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/client/${c.id}'),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One client's file: everything about one person in four tabs. Pages opened
+/// from here lie on top, so "back" returns to the file (owner 2026-12-03).
+class ClientFileScreen extends ConsumerWidget {
+  const ClientFileScreen({super.key, required this.clientId, this.tab});
+  final String clientId;
+
+  /// 'requests' (default) | 'appointments' | 'chat' | 'papers'.
+  final String? tab;
+
+  // Owner 2026-12-07: no chat tab (messages live inside each request).
+  static const tabs = ['requests', 'appointments', 'papers'];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppLocalizations.of(context);
+    final found = ref.watch(officeClientsProvider).where((c) => c.id == clientId);
+    if (found.isEmpty) {
+      // Still loading, or nothing of this client is visible: never an
+      // endless white page (owner 2026-12-02).
+      final loading = ref.watch(requestsProvider).isLoading ||
+          ref.watch(bookingsProvider).isLoading ||
+          ref.watch(officeConversationsProvider).isLoading;
+      if (loading) return Scaffold(appBar: AppBar(), body: const LoadingView());
+      return Scaffold(appBar: AppBar(), body: EmptyView(message: t.clientFileNone));
+    }
+    final c = found.firstOrNull ?? ClientSummary(clientId, '');
+    final name = c.name.isEmpty ? t.callClient : c.name;
+    final canCall = serverConfigured && (ref.watch(officeCallNowProvider(c.id)).value ?? false);
+    final start = tabs.indexOf(tab == 'chat' ? 'appointments' : (tab ?? 'requests'));
+    return DefaultTabController(
+      length: tabs.length,
+      initialIndex: start < 0 ? 0 : start,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(name, style: const TextStyle(fontWeight: FontWeight.w800)),
+            Text(
+              [if (c.phone.isNotEmpty) ltrIsolate(c.phone), clientNextLine(context, c)].join(' · '),
+              key: const Key('client-next'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: AppText.xs, color: AppColors.muted),
+            ),
+          ]),
+          actions: [
+            // During the booked call: the call inside the app; else the phone.
+            if (canCall)
+              IconButton(
+                key: const Key('client-call'),
+                tooltip: t.callButton,
+                icon: const Icon(Icons.call, color: AppColors.ok),
+                onPressed: () => context.push('/call-out/${c.id}', extra: c.name),
+              )
+            else if (c.phone.isNotEmpty)
+              IconButton(
+                key: const Key('client-phone'),
+                tooltip: t.call,
+                icon: const Icon(Icons.phone_outlined),
+                onPressed: () => launchUrl(Uri(scheme: 'tel', path: c.phone)),
+              ),
+          ],
+          bottom: TabBar(
+            labelPadding: EdgeInsets.zero,
+            tabs: [
+              Tab(key: const Key('ct-requests'), text: t.clientFileRequests),
+              Tab(key: const Key('ct-appointments'), text: t.clientFileBookings),
+              Tab(key: const Key('client-papers'), text: t.clientFilePapers),
+            ],
+          ),
+        ),
+        body: TabBarView(
+          physics: const NeverScrollableScrollPhysics(),
+          children: [
+            _RequestsTab(client: c),
+            _AppointmentsTab(client: c),
+            _PapersTab(client: c),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+Widget _none(AppLocalizations t) => Padding(
+      padding: const EdgeInsets.all(24),
+      child: Text(t.clientFileNone,
+          textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted)),
+    );
+
+class _RequestsTab extends ConsumerWidget {
+  const _RequestsTab({required this.client});
+  final ClientSummary client;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppLocalizations.of(context);
+    final interpret = [for (final r in ref.watch(interpretProvider)) if (r.userId == client.id) r];
+    return ListView(padding: const EdgeInsets.all(AppSpace.m), children: [
+      if (serverConfigured) ...[_SubscriptionCard(clientId: client.id), const SizedBox(height: 10)],
+      // Owner round 14: one button to everything the client shared.
+      FilledButton.icon(
+        key: const Key('client-all-papers'),
+        onPressed: () => DefaultTabController.of(context).animateTo(ClientFileScreen.tabs.indexOf('papers')),
+        icon: const Icon(Icons.folder_copy_outlined),
+        label: Text(t.clientAllPapers),
+      ),
+      const SizedBox(height: 8),
+      // Owner 2026-12-07: no chat tab; a message opens a request for him.
+      OutlinedButton.icon(
+        key: const Key('client-new-message'),
+        onPressed: () => officeMessageClient(context, ref, client.id),
+        icon: const Icon(Icons.outgoing_mail),
+        label: Text(t.officeMsgTitle),
+      ),
+      const SizedBox(height: 12),
+      if (client.requests.isEmpty && interpret.isEmpty) _none(t),
+      for (final r in sortRequests(client.requests)) ...[RequestCard(request: r), const SizedBox(height: 8)],
+      for (final r in interpret) ...[InterpretCard(request: r), const SizedBox(height: 8)],
+    ]);
+  }
+}
+
+class _AppointmentsTab extends ConsumerWidget {
+  const _AppointmentsTab({required this.client});
+  final ClientSummary client;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppLocalizations.of(context);
+    final arranged = [
+      for (final a in ref.watch(arrangeProvider).value ?? const <AppointmentRequest>[])
+        if (a.userId == client.id) a
+    ];
+    final now = berlinNow();
+    final sorted = [...client.bookings]..sort((a, b) => a.start.compareTo(b.start));
+    final ordered = [
+      for (final b in sorted) if (bookingUpcoming(b, now)) b,
+      for (final b in sorted.reversed) if (!bookingUpcoming(b, now)) b,
+    ];
+    return ListView(padding: const EdgeInsets.all(AppSpace.m), children: [
+      if (ordered.isEmpty && arranged.isEmpty) _none(t),
+      for (final b in ordered) ...[BookingCard(booking: b, office: true), const SizedBox(height: 8)],
+      for (final a in arranged) ...[
+        InkWell(
+          key: ValueKey('arranged-${a.id}'),
+          onTap: () => context.push('/arranged/${a.id}'),
+          child: ArrangeCard(request: a, office: true),
+        ),
+        const SizedBox(height: 8),
+      ],
+    ]);
+  }
+}
+
+/// Everything the client sent, grouped by where it was sent. Wallet papers
+/// stay on the client's phone (PIN) and never show here.
+class _PapersTab extends ConsumerWidget {
+  const _PapersTab({required this.client});
+  final ClientSummary client;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppLocalizations.of(context);
+    final messages = ref.watch(clientThreadProvider(client.id)).value ?? const <ChatMessage>[];
+    final groups = <String, (List<Attachment>, String?)>{};
+    for (final r in sortRequests(client.requests)) {
+      final files = [
+        ...r.attachments,
+        for (final e in r.entries)
+          if (e.by == EntryBy.client) ...e.files,
+      ];
+      if (files.isNotEmpty) {
+        final seen = <String>{};
+        groups[t.papersFromRequest(r.title)] =
+            ([for (final f in files) if (seen.add(f.id)) f], '/request/${r.id}');
+      }
+    }
+    // Paper lines the client shared from أوراقي ("• Aufenthaltstitel – Nr ...").
+    // Since 2026-12-06 shares go into a request (no general chat), so the
+    // client's request lines count too.
+    final lines = <(String, String)>[
+      for (final m in messages)
+        if (m.fromClient && _sharedLine.hasMatch(m.shown)) (m.id, m.shown),
+      for (final r in client.requests)
+        for (final e in r.entries)
+          if (e.by == EntryBy.client && _sharedLine.hasMatch(e.text)) (e.id, e.text),
+    ];
+    for (final m in messages) {
+      if (!m.fromClient || m.files.isEmpty) continue;
+      final b = client.bookings.where((b) => b.id == m.appointmentId).firstOrNull;
+      final title = b == null
+          ? t.papersFromChat
+          : t.papersFromAppt(westernDigits('${b.start.day}/${b.start.month}'));
+      final have = groups[title]?.$1 ?? const <Attachment>[];
+      groups[title] = ([...have, ...m.files], b == null ? null : '/booking/${b.id}');
+    }
+    return ListView(padding: const EdgeInsets.all(AppSpace.m), children: [
+      // Owner 2026-12-06: the whole wallet copy when the client shares it.
+      OfficeProfileButton(clientId: client.id),
+      if (lines.isNotEmpty) ...[
+        Text(t.clientSharedLines, style: const TextStyle(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 6),
+        for (final m in lines.reversed)
+          AppCard(
+            key: ValueKey('shared-lines-${m.$1}'),
+            child: SelectableText(m.$2, style: const TextStyle(height: 1.45)),
+          ),
+        const SizedBox(height: 14),
+      ],
+      if (groups.isEmpty && lines.isEmpty)
+        Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(t.papersEmpty,
+              textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted)),
+        ),
+      // Round 16 (owner): ONE list of everything he sent (requests, chat,
+      // appointments), not papers split per request.
+      if (groups.isNotEmpty) ...[
+        Text(t.clientAllPapers, style: const TextStyle(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 6),
+        AttachmentsList(files: () {
+          final seen = <String>{};
+          return [
+            for (final g in groups.values)
+              for (final f in g.$1)
+                if (seen.add(f.id)) f
+          ];
+        }()),
+        const SizedBox(height: 14),
+      ],
+      Text(t.clientPapersNote, style: const TextStyle(color: AppColors.muted, fontSize: AppText.s)),
+    ]);
+  }
+}
+
+/// Office (owner round 14): the client's plan, and switching it on after he
+/// paid at the office or by transfer (payments are not live yet).
+class _SubscriptionCard extends ConsumerWidget {
+  const _SubscriptionCard({required this.clientId});
+  final String clientId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppLocalizations.of(context);
+    final sub = ref.watch(clientSubscriptionProvider(clientId)).value;
+    final active = sub?.activeOn(DateTime.now()) ?? false;
+    final until = sub?.paidUntil;
+    return AppCard(
+      key: const Key('client-sub'),
+      child: Row(children: [
+        Icon(Icons.workspace_premium_outlined, color: active ? AppColors.ok : AppColors.muted),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(t.officeSubTitle, style: const TextStyle(fontWeight: FontWeight.w800)),
+            Text(
+              active
+                  ? t.officeSubActive(until == null
+                      ? '–'
+                      : westernDigits('${until.day}/${until.month}/${until.year}'))
+                  : t.officeSubNone,
+              style: const TextStyle(fontSize: AppText.s, color: AppColors.muted),
+            ),
+            // §312k cancel button (0041): the client pressed "Jetzt kündigen".
+            if (sub?.cancelled ?? false)
+              Text(
+                t.officeSubCancelled(westernDigits(
+                    '${(sub!.cancelEffective ?? sub.cancelRequestedAt!).day}/'
+                    '${(sub.cancelEffective ?? sub.cancelRequestedAt!).month}/'
+                    '${(sub.cancelEffective ?? sub.cancelRequestedAt!).year}')),
+                key: const Key('client-sub-cancelled'),
+                style: const TextStyle(
+                    fontSize: AppText.s, color: AppColors.error, fontWeight: FontWeight.w700),
+              ),
+          ]),
+        ),
+        TextButton(
+          key: const Key('client-sub-toggle'),
+          onPressed: () => active ? _off(context, ref) : _on(context, ref),
+          child: Text(active ? t.officeSubOff : t.officeSubOn),
+        ),
+      ]),
+    );
+  }
+
+  Future<void> _off(BuildContext context, WidgetRef ref) async {
+    final t = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await officeSetSubscription(clientId: clientId, active: false);
+      ref.invalidate(clientSubscriptionProvider(clientId));
+      messenger.showSnackBar(SnackBar(content: Text(t.officeSubDone)));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(t.bkFailed)));
+    }
+  }
+
+  Future<void> _on(BuildContext context, WidgetRef ref) async {
+    final t = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    var people = 1;
+    var billing = Billing.monthly;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          title: Text(t.officeSubOn),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            Row(children: [
+              Expanded(child: Text(t.planPeopleCount(people, people - 1))),
+              IconButton(
+                  onPressed: people > 1 ? () => setD(() => people--) : null,
+                  icon: const Icon(Icons.remove_circle_outline)),
+              IconButton(
+                  key: const Key('client-sub-plus'),
+                  onPressed: people < maxPeople ? () => setD(() => people++) : null,
+                  icon: const Icon(Icons.add_circle_outline)),
+            ]),
+            SegmentedButton<Billing>(
+              segments: [
+                ButtonSegment(value: Billing.monthly, label: Text(t.planMonthly)),
+                ButtonSegment(value: Billing.yearly, label: Text(t.planYearly)),
+              ],
+              selected: {billing},
+              onSelectionChanged: (v) => setD(() => billing = v.first),
+            ),
+            const SizedBox(height: 10),
+            Text('${t.planFirstPay}: ${euro(ctx, firstPayment(people, billing))}',
+                style: const TextStyle(fontWeight: FontWeight.w700)),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t.cancel)),
+            FilledButton(
+                key: const Key('client-sub-confirm'),
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(t.officeSubOn)),
+          ],
+        ),
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await officeSetSubscription(clientId: clientId, active: true, people: people, billing: billing);
+      ref.invalidate(clientSubscriptionProvider(clientId));
+      messenger.showSnackBar(SnackBar(content: Text(t.officeSubDone)));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(t.bkFailed)));
+    }
+  }
+}
+
+/// A line shared from أوراقي starts with "• " (docShareLine).
+final _sharedLine = RegExp(r'(^|\n)• ');

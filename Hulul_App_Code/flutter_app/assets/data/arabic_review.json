@@ -1,0 +1,41 @@
+{
+ "note": "Round 18: lawyer websites with Arabic letters but no clear \"we speak Arabic\" sentence (tools/lawyer_deep.py). Office checks by phone, then marks in the admin app. The 7th hit (Refugee Law Clinic) left the directory (owner: no free consultations).",
+ "rows": [
+  {
+   "id": "ovt-fffe0a55-02bc-47",
+   "name": "Sadat Legal Solutions",
+   "web": "https://kanzlei-sls.de/",
+   "why": "arabic script on own website, no sentence"
+  },
+  {
+   "id": "ovt-d8f04d53-798c-4d",
+   "name": "Rechtsanwalt Maximilian Lieb",
+   "web": "http://www.rechtsanwalt-lieb.de/",
+   "why": "arabic script on own website, no sentence"
+  },
+  {
+   "id": "ovt-cdace271-7ab4-47",
+   "name": "Gehder Rechtsanwälte",
+   "web": "https://gehder-rechtsanwaelte.de/",
+   "why": "arabic script on own website, no sentence"
+  },
+  {
+   "id": "ovt-1577ad17-1cca-46",
+   "name": "Frh Rechtsanwälte Fachanwälte",
+   "web": "http://www.frh-leipzig.de",
+   "why": "arabic script on own website, no sentence"
+  },
+  {
+   "id": "ovt-255b0d0e-2dc2-42",
+   "name": "FACHANWALT FÜR STRAFRECHT - STEFAN LORENZ",
+   "web": "https://www.anwalt-lorenz.net/",
+   "why": "arabic script on own website, no sentence"
+  },
+  {
+   "id": "ovt-a89a7f03-125f-4b",
+   "name": "MTR Legal Rechtsanwälte",
+   "web": "https://www.mtrlegal.com/offices/leipzig/",
+   "why": "arabic script on own website, no sentence"
+  }
+ ]
+}

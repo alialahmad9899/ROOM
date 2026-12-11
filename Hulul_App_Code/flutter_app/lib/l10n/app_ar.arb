@@ -1,0 +1,2454 @@
+{
+  "@@locale": "ar",
+  "appName": "حلول ألمانيا",
+  "navHome": "الرئيسية",
+  "navSettings": "حسابي",
+  "homeHello": "أهلاً 👋",
+  "homeDirectorySection": "دليل لايبزيغ",
+  "serviceArrange": "احجزلي موعد",
+  "privateOfficeNote": "حلول مكتب خاص، مو دائرة رسمية.",
+  "catDoctor": "دكاترة",
+  "catDentist": "أطباء أسنان",
+  "catPsy": "معالجين نفسيين",
+  "catLawyer": "محامين",
+  "catTax": "مستشارين ضرايب",
+  "catAll": "الكل",
+  "directorySearchHint": "دوّر بالاسم أو الشارع أو الرمز البريدي",
+  "directoryCount": "{count, plural, =0{ما في نتائج} =1{نتيجة وحدة} =2{نتيجتين} few{{count} نتائج} many{{count} نتيجة} other{{count} نتيجة}}",
+  "@directoryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "directoryEmpty": "ما لقينا شي. جرّب كلمة تانية.",
+  "openInMaps": "افتح بالخريطة",
+  "website": "الموقع",
+  "osmAttribution": "بيانات الدليل: © OpenStreetMap contributors (ODbL) · Overture Maps Foundation (CDLA-Permissive-2.0)",
+  "errorTitle": "صار خطأ",
+  "retry": "جرّب مرة تانية",
+  "couldNotOpenLink": "ما قدرنا نفتح الرابط.",
+  "version": "النسخة {v}",
+  "@version": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "brandA": "حلول",
+  "brandB": "ألمانيا",
+  "consultSub": "بالمكتب أو مكالمة بالتطبيق",
+  "socialNote": "حلول مكتب خاص وليس دائرة رسمية، ويقدّم خدمات اجتماعية وإدارية وتنظيمية فقط.",
+  "navRequests": "طلباتي",
+  "newRequest": "طلب جديد",
+  "reqKind": "شو نوع الطلب؟",
+  "kindLetter": "وصلني بوست",
+  "kindApplication": "بدي عبّي طلب أو معاملة",
+  "kindOther": "شي تاني",
+  "reqTitle": "عنوان قصير",
+  "reqTitleHint": "مثلاً: بوست من الجوب سنتر",
+  "reqDetails": "احكيلنا شو القصة",
+  "reqDetailsHint": "شو وصلك، وكيف بنقدر نساعدك؟",
+  "reqDeadline": "في مهلة؟",
+  "reqUrgent": "مستعجل",
+  "reqUrgentSub": "منرد بنفس اليوم إذا بعتّ قبل الساعة 12",
+  "send": "ابعت",
+  "required": "هالخانة لازمة",
+  "reqSent": "وصل طلبك ✓",
+  "reqEmpty": "لسّا ما بعتّ ولا طلب.",
+  "reqLocalNote": "نسخة تجريبية: الطلب محفوظ على جهازك، ولسّا ما بيوصل للمكتب.",
+  "stepReceived": "وصل",
+  "stepReviewing": "عم نراجع",
+  "stepWorking": "عم نشتغل",
+  "stepDone": "جاهز",
+  "replyBy": "منرد عليك لحد {date}",
+  "@replyBy": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "deadlineDays": "{days, plural, =0{المهلة اليوم} =1{باقي يوم واحد} =2{باقي يومين} few{باقي {days} أيام} many{باقي {days} يوم} other{باقي {days} يوم}}",
+  "@deadlineDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "deadlineOver": "المهلة خلصت",
+  "deadlineLabel": "المهلة: {date}",
+  "@deadlineLabel": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "sentOn": "انبعت {date}",
+  "@sentOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "pickDate": "اختار التاريخ",
+  "urgentTag": "مستعجل",
+  "freeHelp": "بدك مساعدة ببلاش؟ في استشارة هجرة مجانية من جهات رسمية (MBE)، مثلاً أونلاين عن طريق mbeon.de",
+  "language": "اللغة",
+  "consultTitle": "احجز استشارة",
+  "consultantRole": "أخصائي تربوي واجتماعي ووصي قانوني",
+  "consultantStudy": "خريج جامعة HTWK لايبزيغ",
+  "consultantYears": "خبرة {years} سنوات بألمانيا",
+  "@consultantYears": {
+    "placeholders": {
+      "years": {
+        "type": "int"
+      }
+    }
+  },
+  "consultHow": "كيف بدك الاستشارة؟",
+  "modeOffice": "بالمكتب",
+  "modeOfficeSub": "Eisenbahnstr. 106، لايبزيغ",
+  "modeCall": "مكالمة بالتطبيق",
+  "modeCallSub": "من البيت، صوت",
+  "consultLength": "قديش المدة؟",
+  "minutes": "{m} دقيقة",
+  "@minutes": {
+    "placeholders": {
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "consultTopic": "شو الموضوع؟",
+  "consultDay": "أي يوم؟",
+  "consultOtherDay": "تاريخ تاني",
+  "consultTime": "أي ساعة؟",
+  "noSlots": "ما في مواعيد فاضية بهاليوم. جرّب يوم تاني.",
+  "summary": "الملخص",
+  "total": "المبلغ",
+  "bookAndPay": "احجز",
+  "payNote": "الدفع الأونلاين لسّا مو شغّال بالنسخة التجريبية، والموعد بينحفظ. إذا ألغيت إنت ما في استرجاع، وإذا ألغى المكتب بيرجعلك المبلغ كامل.",
+  "bookingSaved": "انحفظ الموعد ✓",
+  "myBookings": "مواعيدي",
+  "myRequests": "طلباتي",
+  "statusAwaitingPayment": "بانتظار الدفع",
+  "statusConfirmed": "مؤكَّد",
+  "statusCancelled": "ملغى",
+  "pickAll": "اختار المدة والموضوع والساعة",
+  "topic_sozial": "استشارة اجتماعية عامة",
+  "topic_jc": "الجوب سنتر وبوست الجوب سنتر",
+  "topic_kg": "كيندرغيلد، إلترنغيلد، فونغيلد",
+  "topic_aufenthalt": "الإقامة وتجديدها",
+  "topic_nieder": "الإقامة الدائمة",
+  "topic_einb": "الجنسية الألمانية",
+  "topic_heirat": "الزواج بألمانيا",
+  "topic_scheidung": "الطلاق",
+  "topic_unterhalt": "النفقة",
+  "topic_arbeit": "الشغل ومشاكل الشغل",
+  "topic_vertrag": "العقود (موبايل، نت، تأمين، نادي)",
+  "topic_schule": "الروضة والمدرسة",
+  "topic_miete": "البيت والإيجار",
+  "topic_kk": "التأمين الصحي والتقاعد",
+  "topic_pflege": "الرعاية والإعاقة",
+  "topic_schulden": "ديون وإنكاسو",
+  "topic_other": "موضوع تاني",
+  "deadlineYes": "إيه، في مهلة",
+  "deadlineNo": "لا، أو ما بعرف",
+  "in1w": "بعد أسبوع",
+  "in2w": "بعد أسبوعين",
+  "in1m": "بعد شهر",
+  "deadlineHint": "المهلة مكتوبة عادةً بالبوست جنب «Frist» أو «bis zum».",
+  "arrTitle": "احجزلي موعد",
+  "arrIntro": "ما لازم تعرف الدكتور أو المحامي. احكيلنا شو بدك ووين، ونحنا منتصل ومنحجزلك أول موعد مناسب ضمن الأوقات يلي بتختارها، وبنبلّغك.",
+  "arrCat": "عند مين؟",
+  "arrSpec": "الاختصاص",
+  "arrSpecAny": "ما بعرف / عام",
+  "arrCity": "المدينة",
+  "arrPlz": "الرمز البريدي",
+  "arrPlzHint": "اختياري",
+  "arrPlzBad": "الرمز البريدي 5 أرقام",
+  "arrLang": "لغة الدكتور أو المحامي",
+  "arrLangAr": "يحكي عربي إذا ممكن",
+  "arrLangAny": "ما بتفرق",
+  "arrIns": "التأمين الصحي",
+  "insPublic": "حكومي",
+  "insPrivate": "خاص",
+  "arrRef": "تحويلة من الدكتور (Überweisung)",
+  "refHave": "عندي",
+  "refLater": "رح ابعتها بعدين",
+  "refNo": "ما في داعي",
+  "refNote": "أغلب أطباء الاختصاص بيطلبوا تحويلة من طبيب العائلة، وبعضهن ما بيطلبوها. إذا عندك وحدة صوّرها أو ارفعها. وإذا رح تبعتها بعدين، منبلّش ندوّر لما توصلنا.",
+  "arrWhy": "شو المشكلة باختصار؟",
+  "arrWhyHint": "مثلاً: وجع بالركبة من شهرين / بدي محامي لمخالفة سير",
+  "arrUrg": "قديش مستعجل؟",
+  "urgNormal": "عادي",
+  "urgUrgent": "مستعجل (خلال 7 أيام)",
+  "arrWin": "أوقات بتناسبك",
+  "winMorning": "الصبح",
+  "winAfternoon": "بعد الظهر",
+  "winAny": "أي وقت",
+  "arrAvoid": "أيام أو أوقات ما بتقدر فيها (اختياري)",
+  "arrAvoidHint": "مثلاً: يوم الأربعاء كلّو، أو بعد الساعة 3 لا",
+  "arrAlt": "إذا ما في موعد قريب؟",
+  "altOnlyThis": "بس بمنطقتي",
+  "altSameNearby": "نفس الاختصاص بمكان قريب",
+  "altEarliest": "أقرب موعد بأي مكان مناسب",
+  "arrFeeTitle": "رسوم ترتيب الموعد",
+  "arrFeeNote": "بتدفع بس إذا لقينالك موعد. إذا ما لقينا، ما بتدفع شي.",
+  "tip116117": "نصيحة: للأطباء المختصين في خدمة المواعيد الرسمية 116117، بتعطي موعد خلال 4 أسابيع إذا التحويلة فيها رمز استعجال. منقدر نستعملها إلك.",
+  "tipBeratungshilfe": "نصيحة: إذا دخلك قليل، فيك تطلب ورقة Beratungshilfeschein من المحكمة، وبتغطي أغلب تكلفة المحامي. منساعدك فيها.",
+  "arrConsentBook": "بفوّض مكتب حلول يحجزلي موعد باسمي ضمن الأوقات يلي اخترتها، ويعطي العيادة أو المكتب بس: اسمي، تاريخ ميلادي، تأميني، رقم تلفوني وسبب الموعد.",
+  "arrConsentFee": "بعرف إنو بدفع رسوم الترتيب بس إذا انحجز الموعد. إذا ما قدرت روح، بلغي الموعد بنفسي قبل 24 ساعة على الأقل (بعض العيادات بتطلب رسوم غياب).",
+  "arrConsentsMissing": "لازم توافق على النقطتين تحت",
+  "arrSent": "وصلنا طلبك. رح نبلّغك أول ما ينحجز الموعد.",
+  "arrSentRef": "وصلنا طلبك. ابعتلنا التحويلة لنبلش ندوّر.",
+  "myArranged": "مواعيد طلبت نحجزها",
+  "arrStSearching": "عم ندوّر",
+  "arrStWaitingDocs": "ناطرين التحويلة",
+  "arrStBooked": "انحجز",
+  "arrStNotFound": "ما لقينا",
+  "arrStCancelled": "ملغى",
+  "arrFeeOnSuccess": "{fee} بس إذا انحجز",
+  "spec_general": "دكتور عام",
+  "spec_internal": "داخلية",
+  "spec_ortho": "عظمية",
+  "spec_gyn": "نسائية",
+  "spec_kids": "أطفال",
+  "spec_psychiatry": "نفسية وأعصاب",
+  "spec_eye": "عيون",
+  "spec_ent": "أنف أذن حنجرة",
+  "spec_skin": "جلدية",
+  "spec_uro": "مسالك بولية",
+  "spec_surgery": "جراحة",
+  "spec_radio": "أشعة",
+  "spec_family": "عائلي وطلاق",
+  "spec_criminal": "جنائي",
+  "spec_asylum": "لجوء وإقامة",
+  "spec_labour": "عمل",
+  "spec_rent": "إيجار وسكن",
+  "spec_social": "جوب سنتر وسوسيال",
+  "spec_traffic": "سير",
+  "spec_inherit": "ورثة",
+  "spec_business": "شركات وعقود",
+  "@arrFeeOnSuccess": {
+    "placeholders": {
+      "fee": {
+        "type": "String"
+      }
+    }
+  },
+  "arrFillMissing": "في خانات ناقصة، نقلناك لأول وحدة منهن (باللون الأحمر).",
+  "profileTitle": "معلوماتي",
+  "profileSub": "الاسم، تاريخ الميلاد، التلفون، التأمين",
+  "profileIntro": "منحتاج هالمعلومات لنحجزلك مواعيد باسمك. بتعبّيها مرة وحدة، وفيك تعدّلها أي وقت.",
+  "profileName": "الاسم الكامل (متل الهوية)",
+  "profileNameHint": "مثلاً: Ahmad Al Ali",
+  "profileNameBad": "اكتب الاسم والكنية",
+  "profileBirth": "تاريخ الميلاد",
+  "profilePhone": "رقم التلفون",
+  "profilePhoneBad": "رقم التلفون مو صحيح",
+  "profilePrivacy": "منعطي العيادة أو المكتب بس هالمعلومات وسبب الموعد، وما منعطيها لحدا تاني.",
+  "profileSave": "احفظ",
+  "profileSaved": "انحفظت معلوماتك",
+  "profileEdit": "عدّل",
+  "profileFill": "عبّي معلوماتي",
+  "arrWho": "منحجز باسم",
+  "arrNeedProfile": "لنحجزلك باسمك لازم نعرف اسمك الكامل وتاريخ ميلادك ورقم تلفونك.",
+  "consultantName": "مالك العبدالله",
+  "attTitle": "المرفقات",
+  "attAdd": "ضيف صورة أو ملف",
+  "attHint": "صوّر الورقة كاملة وواضحة. لحد {n} ملفات، كل ملف لحد 3 ميغا.",
+  "attTooMany": "بتقدر تبعت {n} ملفات بس.",
+  "attTooBig": "الملف أكبر من 3 ميغا. صوّرو أصغر أو ابعتو PDF أصغر.",
+  "attWrongType": "بس صور أو ملفات PDF.",
+  "attStorageFull": "ما في محل كافي على الجهاز. جرّب ملف أصغر.",
+  "attRemove": "شيل",
+  "sizeKb": "{n} كيلو",
+  "sizeMb": "{n} ميغا",
+  "refUpload": "صوّر التحويلة أو ارفعها",
+  "refFileMissing": "صوّر التحويلة (Überweisung) أو ارفعها.",
+  "refUploaded": "وصلت الإحالة. هلّق منبلّش ندوّر على موعد.",
+  "@attHint": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@attTooMany": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@sizeKb": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "@sizeMb": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "scanBtn": "صوّر بالسكانر",
+  "scanTitle": "سكانر الأوراق",
+  "scanTip": "صوّر كل صفحة لحال، على طاولة غامقة وبضو منيح. منقصّ الورقة ومنوضّحها ومنعملها ملف PDF واحد.",
+  "scanCamera": "صوّر صفحة",
+  "scanGallery": "من الصور",
+  "scanPage": "صفحة {n}",
+  "@scanPage": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "scanDone": "خلصت، اعمل PDF",
+  "scanWorking": "لحظة، عم نجهّز الصفحات…",
+  "scanEmpty": "لسّا ما صوّرت ولا صفحة.",
+  "scanFail": "ما قدرنا نفتح الصورة. جرّب مرة تانية.",
+  "scanMax": "لحد {n} صفحات بس.",
+  "@scanMax": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "navChat": "الرسائل",
+  "chatTitle": "مكتب حلول",
+  "chatSub": "للأسئلة العامة · منرد بأوقات الدوام",
+  "chatLocalNote": "نسخة تجريبية: الرسائل محفوظة على جهازك، ولسّا ما بتوصل للمكتب.",
+  "chatEmpty": "اكتبلنا سؤالك، أو صوّر البوست وابعتو.\nمنرد عليك بأوقات الدوام.",
+  "chatHint": "اكتب رسالتك…",
+  "arabicSpeaks": "بيحكي عربي",
+  "directoryArabicEmpty": "لسّا ما سجّلنا مين بيحكي عربي. المكتب عم يتأكد ويضيفهم.",
+  "bookViaHulul": "احجزلي عن طريق حلول",
+  "arrWishedPlace": "بدك موعد عند:",
+  "copy": "انسخ",
+  "copied": "انسخ ✓",
+  "cancel": "إلغاء",
+  "delete": "احذف",
+  "save": "احفظ",
+  "navWallet": "أوراقي",
+  "walletTitle": "أوراقي المهمة",
+  "walletNote": "هون بتحفظ أوراقك المهمة: الإقامة، الجواز، كرت التأمين، وأوراق العيلة. محفوظة على جهازك ومقفولة برمز إلك إنت. المكتب بيشوف بس اللي إنت بتبعتلو ياه بزر «ابعت للمكتب»، مشان يقدر يعبّيلك طلباتك.",
+  "walletOpenNote": "بتنقفل لحالها بعد دقيقتين بلا لمس، أو لما تطلع من التطبيق.",
+  "walletLock": "اقفل",
+  "walletOpen": "افتح",
+  "walletAdd": "ضيف ورقة",
+  "walletEdit": "عدّل الورقة",
+  "walletMe": "أنا",
+  "walletSaved": "انحفظت الورقة ✓",
+  "walletDeleteQ": "بدك تحذف هالورقة؟",
+  "walletDeleteNote": "الورقة وصورها بتنحذف من الجهاز، وما بترجع.",
+  "walletConsent": "بوافق إنو تنحفظ أوراقي (فيها معلومات حساسة متل الإقامة والصحة) على هالجهاز.",
+  "walletConsentNeeded": "لازم توافق أول.",
+  "pinPick": "اختار رمز من 6 أرقام لتقفل فيه أوراقك:",
+  "pinNew": "الرمز",
+  "pinAgain": "الرمز مرة تانية",
+  "pinSave": "احفظ الرمز وافتح",
+  "pinSixDigits": "الرمز لازم يكون 6 أرقام.",
+  "pinNotSame": "المرتين مو متل بعض.",
+  "pinForgetNote": "احفظ الرمز منيح. إذا نسيتو، ما حدا بيقدر يفتح الأوراق.",
+  "pinAsk": "اكتب الرمز",
+  "pinWrong": "{n, plural, =1{الرمز غلط. بقيلك محاولة وحدة.} other{الرمز غلط. بقيلك {n} محاولات.}}",
+  "@pinWrong": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "pinWait": "غلطت 5 مرات. جرّب بعد الساعة {time}.",
+  "@pinWait": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "wdType": "شو نوع الورقة؟",
+  "wdResidence": "الإقامة",
+  "wdPassport": "الجواز",
+  "wdIdCard": "الهوية",
+  "wdHealthCard": "كرت التأمين",
+  "wdBirth": "شهادة ميلاد",
+  "wdMarriage": "عقد زواج",
+  "wdSchool": "شهادة مدرسة",
+  "wdOther": "ورقة تانية",
+  "wdPerson": "لمين الورقة؟",
+  "wdNumber": "رقم الورقة (إذا في)",
+  "wdNumberHint": "متلاً رقم الجواز",
+  "wdExpiry": "لإيمتى صالحة؟",
+  "wdExpiryPick": "اختار التاريخ",
+  "wdExpiryNote": "منبّهك قبل 90 يوم من انتهائها.",
+  "wdFiles": "صور الورقة",
+  "wdNote": "ملاحظة",
+  "expExpired": "خلصت {date}",
+  "@expExpired": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "expSoon": "{n, plural, =0{بتخلص اليوم} =1{بتخلص بكرا} other{بتخلص بعد {n} يوم}}",
+  "@expSoon": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "expUntil": "صالحة لـ {date}",
+  "@expUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "renewHelp": "ساعدني بالتجديد",
+  "renewTitle": "تجديد {doc}",
+  "@renewTitle": {
+    "placeholders": {
+      "doc": {
+        "type": "String"
+      }
+    }
+  },
+  "renewDetails": "بدي ساعدوني بتجديد هالورقة. بتخلص بـ {date}. شو الأوراق اللي لازم جهّزها؟",
+  "@renewDetails": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "chatMicDenied": "ما في إذن للمايك. اسمح للتطبيق يستعمل المايك من الإعدادات.",
+  "cardTitle": "بطاقتي",
+  "cardNote": "كل رقم جنبو اسم الجهة تبعو، بالعربي والألماني متل ما بيطلبوه بالأوراق. اكبس على أي رقم لتنسخو.",
+  "cardFromProfile": "الاسم والتلفون والتأمين من «معلوماتي». اكبس لتعدّلن",
+  "cardCopyAll": "انسخ الكل بالألماني",
+  "cardPdf": "PDF بالألماني",
+  "cardBadFormat": "الصيغة مو مظبوطة. راجع الرقم.",
+  "cardName": "الاسم الكامل",
+  "cardBirth": "تاريخ الميلاد",
+  "cardPhone": "التلفون",
+  "cardInsurer": "شركة التأمين الصحي",
+  "cardKvnr": "رقم التأمين الصحي",
+  "cardAddress": "الشارع ورقم البيت",
+  "cardEmail": "الإيميل",
+  "cardFamily": "الحالة الاجتماعية",
+  "cardSteuer": "الرقم الضريبي (11 رقم)",
+  "cardRv": "رقم التقاعد",
+  "cardIban": "رقم الحساب البنكي IBAN",
+  "cardBg": "رقم الجوب سنتر",
+  "cardKg": "رقم الكيندرغيلد",
+  "cardWg": "رقم ملف الفونغيلد",
+  "cardAbh": "رقم ملفك عند دائرة الأجانب",
+  "planTitle": "الاشتراك",
+  "planTile": "اشتراك حلول",
+  "planTileSub": "كل أوراقك علينا، مع استشارات كل شهر",
+  "planHero": "اشتراك حلول",
+  "planHeroSub": "كل أوراقك الرسمية علينا، إلك ولعيلتك.",
+  "planInc1": "كل البوستات والمعاملات الإدارية الرسمية",
+  "planInc2": "استشارات صوتية بالتطبيق: بتبعت رسالة صوتية ومنرد عليك",
+  "planInc4": "ترتيب مواعيد الدكتور والمحامي بلا رسوم",
+  "planPeople": "كم شخص بالاشتراك؟",
+  "planPeopleCount": "{n, plural, =1{إنت لحالك} =2{إنت + فرد من العيلة} other{إنت + {m} من العيلة}}",
+  "@planPeopleCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "planPeopleSub": "أول شخص {base}، وكل فرد زيادة {member}",
+  "@planPeopleSub": {
+    "placeholders": {
+      "base": {
+        "type": "String"
+      },
+      "member": {
+        "type": "String"
+      }
+    }
+  },
+  "planHowPay": "كيف بدك تدفع؟",
+  "planMonthly": "شهري",
+  "planYearly": "سنوي",
+  "planPerMonth": "بالشهر",
+  "planPerYear": "بالسنة، دفعة وحدة",
+  "planSave": "وفّر {amount}",
+  "@planSave": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "planOfferSoon": "عرض الإطلاق: إذا اشتركت شهري بين 1/1/2027 و31/1/2027، أول شهر بـ {offer} بدل {price}.",
+  "@planOfferSoon": {
+    "placeholders": {
+      "offer": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "planOfferNow": "عرض الإطلاق شغّال: أول شهر أرخص بـ {amount}.",
+  "@planOfferNow": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "planFirstPay": "أول دفعة",
+  "planThenMonthly": "بعدين {price} كل شهر. أقل مدة 3 شهور، وبعدها بتوقفو بأي وقت لآخر الشهر.",
+  "@planThenMonthly": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "planThenYearly": "بعد السنة بيصير شهري ({price} بالشهر)، إلا إذا وقفتو.",
+  "@planThenYearly": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "planRuleMonthly": "الشهري: أقل مدة 3 شهور، وبعدها بتوقفو بأي وقت لآخر الشهر.",
+  "planRuleYearly": "السنوي: بتدفعو مرة وحدة، وبعد مهلة التراجع (14 يوم) ما بيرجع المبلغ.",
+  "planRuleWiderruf": "خلال 14 يوم من الاشتراك فيك تتراجع، وبيرجعلك المبلغ ناقص الخدمات اللي استعملتها.",
+  "planRuleUnpaid": "إذا ما انْدفع الاشتراك، بتوقف الخدمات، بس «أوراقي» بتضل مفتوحة إلك.",
+  "planSoon": "الاشتراك بيفتح مع الإطلاق",
+  "planSoonNote": "الدفع لسّا مو جاهز. بيشتغل مع إطلاق التطبيق بـ 1.1.2027.",
+  "remTitle": "ذكّرني بانتهاء الأوراق",
+  "remSub": "قبل 6 شهور، 3 شهور، شهر، أسبوع، وبيوم الانتهاء. التنبيه ما بيذكر اسم الورقة.",
+  "remWeb": "التنبيهات عالموبايل بتشتغل بنسخة التطبيق. هون بتشوف التنبيه جوّا «أوراقي» وبالرئيسية.",
+  "remDenied": "ما في إذن للتنبيهات. اسمح فيها من إعدادات الموبايل.",
+  "notifTitle": "تذكير من حلول",
+  "notifBody": "{n, plural, =0{في ورقة من أوراقك بتخلص اليوم. افتح «أوراقي».} other{في ورقة من أوراقك بتخلص بعد {n} يوم. افتح «أوراقي» لتجددها بوقتها.}}",
+  "@notifBody": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "homePapersWarn": "في ورقة من أوراقك قرّبت تخلص. اكبس لتشوف.",
+  "famAdd": "ضيف فرد من العيلة",
+  "famEdit": "عدّل معلومات الفرد",
+  "famName": "الاسم",
+  "famNameHint": "الاسم متل ما هو بالجواز",
+  "famRelation": "شو بيقربلك؟",
+  "famBirth": "تاريخ الميلاد",
+  "famDeleteQ": "بدك تحذف ملف {name}؟",
+  "@famDeleteQ": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "famDeleteNote": "رح تنحذف معلوماتو وكل أوراقه من الجهاز، وما بترجع.",
+  "famAge": "{n, plural, =0{أقل من سنة} =1{سنة} =2{سنتين} other{{n} سنة}}",
+  "@famAge": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "relSpouse": "الزوج / الزوجة",
+  "relChild": "ابن / بنت",
+  "relParent": "أب / أم",
+  "relSibling": "أخ / أخت",
+  "relOther": "غير قرابة",
+  "legalSection": "قانوني",
+  "legalImpressum": "البيانات القانونية (Impressum)",
+  "legalAgb": "شروط الاستخدام",
+  "legalPrivacy": "سياسة الخصوصية",
+  "legalWiderruf": "حق التراجع (Widerruf)",
+  "legalArabic": "العربي",
+  "legalGerman": "الألماني",
+  "legalNote": "النسخة الألمانية هي الملزمة، والعربية ترجمة لتفهمها أسهل. هي مسودة لسّا لازم يراجعها محامي.",
+  "legalVersion": "النسخة {v}",
+  "@legalVersion": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "legalLoadError": "ما قدرنا نفتح النص. جرّب مرة تانية.",
+  "consentTitle": "موافقاتي",
+  "consentSensitive": "حفظ المعلومات الحساسة",
+  "consentSensitiveText": "يعني صور أوراقك، ومعلومات الإقامة والصحة، والرسائل الصوتية. بلاها ما منقدر نحفظ «أوراقي» ولا نستقبل صور وملفات.",
+  "consentOn": "موافق",
+  "consentOff": "مو موافق",
+  "consentGivenAt": "وافقت بـ {date}، نسخة النص {version}",
+  "@consentGivenAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "consentAgree": "بوافق",
+  "consentWithdraw": "اسحب الموافقة",
+  "consentWithdrawQ": "متأكد بدك تسحب الموافقة؟",
+  "consentWithdrawText": "رح ينحذف من الجهاز:\n• كل «أوراقي» وملفات العيلة و«بطاقتي»\n• كل الصور والملفات والرسائل الصوتية\n• صور ورقة الإحالة (والموعد بيرجع ينتظر الورقة)\n\nالرسائل المكتوبة والطلبات بيضلّوا. إذا بدك نسخة من أوراقك، نزّلها قبل.",
+  "consentWithdrawYes": "احذف واسحب الموافقة",
+  "consentWithdrawn": "انسحبت الموافقة وانحذفت المعلومات الحساسة.",
+  "consentAskTitle": "قبل ما تبعت أول صورة أو ملف",
+  "consentAskText": "صور الأوراق والرسائل الصوتية فيها معلومات حساسة (إقامة، صحة). منحتاج موافقتك لنحفظها ونستعملها بس لمساعدتك. فيك تسحب الموافقة بأي وقت من «حسابي» ← «موافقاتي».",
+  "consentReadPrivacy": "اقرا سياسة الخصوصية",
+  "exportTitle": "نسخة من أوراقي – حلول",
+  "exportMade": "انعملت بـ {date}",
+  "@exportMade": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "exportNotIncluded": "ملفات ما انضافت لهون (نزّلها لحالها إذا بدك)",
+  "exportButton": "نزّل نسخة من أوراقي (PDF)",
+  "exportFirst": "نزّل نسخة أول",
+  "exportWorking": "لحظة، عم نجهّز الملف…",
+  "renewListTitle": "أوراق تجديد الإقامة",
+  "renewIntro": "هي الأوراق اللي دائرة الأجانب بتطلبها عادةً لتجديد الإقامة. علّم على اللي عندك، ومنبعت القائمة للمكتب ليساعدك تجهّز الباقي.",
+  "renewPassport": "جواز سفر ساري (أو ورقة بديلة)",
+  "renewPermit": "كرت الإقامة الحالي",
+  "renewPhoto": "صورة بيومترية حديثة (أقل من 6 شهور)",
+  "renewRegistration": "ورقة تسجيل السكن (الملدنة)",
+  "renewRent": "عقد الإيجار",
+  "renewIncome": "إثبات الدخل: آخر 3 رواتب أو قرار الجوب سنتر",
+  "renewInsurance": "إثبات التأمين الصحي",
+  "renewChildren": "للأولاد: ورقة من المدرسة أو الروضة",
+  "renewCount": "عندك {have} من {all}",
+  "@renewCount": {
+    "placeholders": {
+      "have": {
+        "type": "String"
+      },
+      "all": {
+        "type": "String"
+      }
+    }
+  },
+  "renewNote": "القائمة عامة لتتحضّر. دائرة الأجانب ممكن تطلب غير شي حسب وضعك، والمكتب بيتأكد معك.",
+  "renewSend": "ابعت القائمة للمكتب",
+  "renewHaveTitle": "عندي:",
+  "renewMissingTitle": "ناقصني:",
+  "helpTitle": "مساعدة",
+  "helpTileSub": "أرقام الطوارئ، وأسئلة متكررة",
+  "helpNumbersTitle": "أرقام الطوارئ والمساعدة بألمانيا",
+  "helpNumbersSub": "الاتصال ببلاش. اكبس على الرقم لتتصل. حلول مو خدمة طوارئ.",
+  "helpEmergency": "إسعاف وإطفاء",
+  "helpEmergencySub": "خطر على الحياة، حادث، حريق",
+  "helpPolice": "شرطة",
+  "helpPoliceSub": "جريمة، تهديد، خطر",
+  "helpDoctor": "دكتور مناوب (بالليل والعطلة)",
+  "helpDoctorSub": "مرض مو خطير على الحياة، والعيادات مسكّرة",
+  "helpPoison": "طوارئ التسمم (ساكسونيا)",
+  "helpPoisonSub": "إذا حدا بلع دوا أو مادة تنظيف أو شي سام",
+  "helpWomen": "خط مساعدة النساء من العنف",
+  "helpWomenSub": "24 ساعة، ببلاش، بدون اسم، في ترجمة للعربي",
+  "helpCrisis": "خط الدعم النفسي",
+  "helpCrisisSub": "إذا حاسس حالك لحالك أو ضايق كتير، 24 ساعة",
+  "helpChildren": "خط الأولاد والشباب",
+  "helpChildrenSub": "للأولاد اللي بدهن يحكوا مع حدا",
+  "helpCallFailed": "ما قدرنا نفتح الاتصال. اتصل بالرقم {number}.",
+  "@helpCallFailed": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "faqTitle": "أسئلة متكررة",
+  "faqQ1": "حلول دائرة رسمية؟",
+  "faqA1": "لا. حلول مكتب خاص بلايبزيغ، بيقدّم مساعدة اجتماعية وإدارية وتنظيمية. ما إلو علاقة بأي دائرة حكومية.",
+  "faqQ2": "بتعطوا استشارة قانونية؟",
+  "faqA2": "لا. منشرح الرسائل بشكل عام، ومنساعد بتعبئة الأوراق وترتيب المواعيد. للأمور القانونية منساعدك تلاقي محامي.",
+  "faqQ3": "وين بتنحفظ «أوراقي»؟",
+  "faqA3": "على جهازك، ومقفولة برمزك. المكتب بيشوف بس الأوراق والأرقام اللي إنت بتختار تبعتها بزر «ابعت للمكتب»، مشان يعبّيلك الطلبات. فيك تنزّل نسخة PDF من «موافقاتي».",
+  "faqQ4": "قديش بتكلف الاستشارة؟",
+  "faqA4": "15 دقيقة بـ 15 €، و30 دقيقة بـ 25 €، بالمكتب أو بمكالمة بالتطبيق. الاستشارة المحجوزة مسعّرة حتى للمشتركين. وكل شي غير هيك بتبعتلنا ياه كطلب، ومنرد عليك جوّا نفس الطلب.",
+  "faqQ5": "نسيت رمز «أوراقي»، شو بعمل؟",
+  "faqA5": "الرمز ما بينحفظ عنا ولا بيرجع، لهيك ما حدا بيقدر يفتح الأوراق بلاه. احفظو بمحل أمين.",
+  "faqQ6": "وين المكتب؟",
+  "faqA6": "Eisenbahnstr. 106، 04315 Leipzig. الاستشارة بالمكتب من الساعة 10 لـ 17، بموعد من التطبيق.",
+  "welcomeSkip": "تخطّى",
+  "welcomeNext": "التالي",
+  "welcomeStart": "يلا نبلّش",
+  "welcome1Title": "أهلا فيك بحلول",
+  "welcome1Text": "مكتب بلايبزيغ بيساعدك بأوراق ألمانيا ومواعيدها، بالعربي.",
+  "welcome2Title": "وصلتك ورقة ما فهمتها؟",
+  "welcome2Text": "صوّرها بالسكانر وابعتها، ومنشرحلك شو بدها ومنساعدك بالرد.",
+  "welcome3Title": "بدك موعد؟",
+  "welcome3Text": "منحجزلك مواعيد عند الدكتور أو المحامي أو الدائرة.",
+  "welcome4Title": "أوراقك بأمان",
+  "welcome4Text": "أوراقك وأوراق عيلتك على موبايلك، مقفولة برمزك، ومنذكّرك قبل ما تخلص.",
+  "authTitle": "حسابي بحلول",
+  "authCodeSent": "بعتنا رمز على {email}. اكتبو هون. إذا ما وصل، شوف بالـ Spam.",
+  "@authCodeSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "authTerms": "بوافق على شروط الاستخدام، وقريت سياسة الخصوصية.",
+  "authTermsNeeded": "لازم توافق على الشروط أول.",
+  "authBadEmail": "الإيميل مو مظبوط.",
+  "authBadCode": "الرمز لازم يكون 6 أرقام.",
+  "authWrongCode": "الرمز غلط أو خلص وقتو. اطلب رمز جديد.",
+  "authTooMany": "طلبت رموز كتير. استنى شوي وجرّب.",
+  "authNetwork": "ما في اتصال بالإنترنت. جرّب مرة تانية.",
+  "authSendFailed": "ما انبعت. شيك عالإنترنت وجرّب مرة تانية.",
+  "payNow": "ادفع هلّق (آمن)",
+  "payNotReady": "الدفع الأونلاين بيشتغل قريباً. موعدك محفوظ.",
+  "payFailed": "ما قدرنا نفتح صفحة الدفع. جرّب بعد شوي من «طلباتي».",
+  "accountDelete": "احذف حسابي",
+  "accountDeleteTitle": "حذف الحساب نهائياً",
+  "accountDeleteText": "رح ينحذف حسابك وكل شي إلك عند حلول: معلوماتك، وطلباتك وملفاتها، والرسائل، والحجوزات، والموافقات. ما بيرجع. «أوراقي» محفوظة عالموبايل بس، وبتنحذف لما تحذف التطبيق. الفواتير يلي القانون بيطلب نحفظها بتضل عند مزوّد الدفع.",
+  "accountDeleteType": "اكتب «احذف» لتأكّد",
+  "accountDeleteWord": "احذف",
+  "accountDeleteYes": "احذف نهائياً",
+  "accountDeleted": "انحذف حسابك.",
+  "accountDeleteFailed": "ما قدرنا نحذف الحساب هلّق. تأكد من الإنترنت، أو احكينا.",
+  "chatInbox": "رسائل الزبائن",
+  "chatInboxEmpty": "لسّا ما في رسائل من الزبائن.",
+  "chatUnknownClient": "زبون بلا اسم",
+  "chatMedia": "صورة أو صوت",
+  "chatToAnswer": "بدها رد",
+  "payOnline": "أونلاين (بطاقة أو PayPal)",
+  "payAtOffice": "بالمكتب يوم الموعد",
+  "payRemoteOnly": "الاستشارة عن بعد بتندفع أونلاين بس: بطاقة أو PayPal.",
+  "statusPayAtOffice": "الدفع بالمكتب",
+  "authGateTitle": "لتكمّل، بدك حساب (ببلاش)",
+  "signupTitle": "عرّفنا عليك",
+  "signupIntro": "اكتب اسمك ورقم تلفونك، لحتى نعرف مين عم يحكينا ونقدر نرجعلك. الباقي اختياري، وفيك تكمّلو بعدين من «حسابي».",
+  "signupSave": "خلص، كمّل",
+  "accountComplete": "كمّل معلوماتك",
+  "accountCompleteSub": "اسمك ورقم تلفونك",
+  "profileSaveFailed": "ما انحفظت المعلومات. تأكد من الإنترنت وجرّب مرة تانية.",
+  "authSendCode": "ابعتلي الرمز",
+  "authCode": "الرمز",
+  "authConfirm": "تأكيد",
+  "authDone": "سجّلت دخول ✓",
+  "authSignIn": "ادخل أو اعمل حساب",
+  "authSignInSub": "لتوصل طلباتك ورسائلك للمكتب",
+  "authSignedIn": "مسجّل باسم {email}",
+  "@authSignedIn": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "authSignOut": "اطلع من الحساب",
+  "exportOpenWallet": "افتح «أوراقي» بالرمز أول، لنقدر نقرا أوراقك المشفّرة.",
+  "exitTitle": "متأكد بدك تطلع من التطبيق؟",
+  "exitYes": "اطلع",
+  "exitNo": "لا، خليني",
+  "agency_jobcenter": "الجوب سنتر",
+  "agency_familienkasse": "الكيندرغلد",
+  "agency_kinderzuschlag": "كيندر تسوشلاغ",
+  "agency_auslaenderbehoerde": "دائرة الأجانب والإقامة",
+  "agency_krankenkasse": "التأمين الصحي",
+  "agency_finanzamt": "الضرايب",
+  "agency_wohngeld": "دعم الإيجار",
+  "agency_rentenversicherung": "التقاعد",
+  "agency_schuleKita": "المدرسة والروضة",
+  "agency_sozialamt": "السوسيال",
+  "agency_other": "غير هيك / ما بعرف",
+  "reqAgency": "من أي دائرة؟",
+  "threadHint": "اكتب للمكتب عن هالطلب…",
+  "threadTitle": "المحادثة عن هالطلب",
+  "threadEmpty": "لما المكتب يرد، الرد بيطلع هون متل المحادثة، وبيوصلك إشعار.",
+  "officeName": "مكتب حلول",
+  "officeMode": "بدّل بين المكتب والزبون",
+  "officeModeOn": "إنت داخل كمكتب حلول. الملاحظة الداخلية ما بيشوفها الزبون.",
+  "asOffice": "رد المكتب",
+  "asNote": "ملاحظة داخلية",
+  "noteTag": "ملاحظة داخلية – الزبون ما بيشوفها",
+  "newReply": "رد جديد",
+  "caseFile": "ملف {agency}",
+  "@caseFile": {
+    "placeholders": {
+      "agency": {
+        "type": "String"
+      }
+    }
+  },
+  "caseFileSub": "كل الطلبات والردود والشغل يلي انعمل عند هالدائرة، بالترتيب.",
+  "caseRequests": "{n} طلب",
+  "@caseRequests": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "caseNotes": "ملاحظات الشغل",
+  "caseNoNotes": "لسّا ما في ملاحظات.",
+  "chatReply": "رد",
+  "chatCopy": "انسخ",
+  "chatCopied": "انتسخ النص",
+  "chatDelete": "احذف من موبايلي",
+  "chatDeleteAsk": "تحذف هالرسالة من موبايلك؟",
+  "chatYou": "إنت",
+  "chatPhoto": "صورة",
+  "chatVoiceMsg": "رسالة صوتية",
+  "chatFileMsg": "ملف",
+  "chatSwipeTip": "اسحب الرسالة لجنب لترد عليها، أو اكبس عليها مطوّل لتنسخها أو تمسحها.",
+  "secIdentity": "الهوية والإقامة",
+  "secHealth": "الصحة",
+  "secFamily": "العيلة",
+  "secSchool": "المدرسة والشهادات",
+  "secOther": "أوراق تانية",
+  "boardTitle": "حالة أوراقك",
+  "stExpired": "خلصت",
+  "stSoon": "قرّبت تخلص",
+  "stOk": "سارية",
+  "stNone": "بلا تاريخ",
+  "showAll": "اعرض الكل",
+  "filterEmpty": "ما في أوراق بهالحالة.",
+  "missingTitle": "ناقص من الأوراق الأساسية – اكبس لتضيفها:",
+  "inPlan": "مشمول باشتراكك",
+  "subTest": "تجربة: اعتبرني مشترك",
+  "subTestOn": "هلّق التطبيق بيتعامل معك كمشترك (رسائل صوتية، ترتيب مواعيد ببلاش). بس للتجربة، ما في دفع.",
+  "subTestOff": "طفّيها لتشوف التطبيق متل حدا مو مشترك.",
+  "voiceLockedTitle": "الرسائل الصوتية بعد أول طلب",
+  "voiceLockedText": "الرسائل المكتوبة والصور والملفات مفتوحة للكل. الرسائل الصوتية ببلاش كمان، بس بتنفتح بعد أول طلب منك: بوست، استشارة، موعد أو مترجم.",
+  "voiceLockedBtn": "شوف الخدمات",
+  "provTile": "سجّل كمترجم أو مختص",
+  "provTileSub": "مترجم، دكتور، محامي، ضرايب، معالج… المكتب بيتأكد قبل ما تبيّن",
+  "provTitle": "التسجيل كمترجم أو مختص",
+  "provIntro": "عبّي معلوماتك وارفع إثبات (شهادة أو ترخيص). المكتب بيتأكد منها، وبعد الموافقة بس بيبيّن اسمك بالتطبيق. التسجيل ببلاش، وما في عمولة.",
+  "provKind": "شو شغلك؟",
+  "provTranslator": "مترجم",
+  "provDoctor": "دكتور",
+  "provLawyer": "محامي",
+  "provTax": "ضرايب ومحاسبة",
+  "provTherapist": "معالج نفسي",
+  "provOther": "مختص تاني",
+  "provName": "الاسم الكامل",
+  "provNameErr": "اكتب الاسم والكنية",
+  "provLangs": "اللغات اللي بتحكيها",
+  "provLangsErr": "اختار لغة وحدة عالأقل (للمترجم: لغة غير الألماني)",
+  "provPlz": "الرمز البريدي",
+  "provPlzErr": "5 أرقام",
+  "provPhone": "رقم التلفون",
+  "provAbout": "عن حالك (اختياري)",
+  "provAboutHint": "خبرتك، اختصاصك، أوقات شغلك…",
+  "provProof": "الإثبات",
+  "provProofHint": "شهادة الترجمة، ترخيص المهنة، أو شهادة الجامعة. بس المكتب بيشوفها.",
+  "provConsent": "بوافق إنو المكتب يشوف معلوماتي وأوراقي ليتأكد منها، وإنو اسمي ولغاتي ومنطقتي يبيّنوا بالتطبيق بعد الموافقة.",
+  "provSend": "ابعت طلب التسجيل",
+  "provPending": "طلبك عند المكتب",
+  "provPendingText": "منتأكد من أوراقك وبنرد عليك خلال يومين شغل.",
+  "provApproved": "انقبلت",
+  "provApprovedText": "صار اسمك يبيّن بالتطبيق، والناس فيها تتواصل معك.",
+  "provRejected": "ما انقبل الطلب",
+  "provRejectedText": "فيك تحكي مع المكتب بالرسائل لتعرف شو ناقص، أو تسحب الطلب وتبعتو من جديد.",
+  "provApprove": "وافق",
+  "provReject": "ارفض",
+  "provWithdraw": "اسحب الطلب واحذف أوراقي",
+  "langAr": "العربي",
+  "langDe": "الألماني",
+  "langEn": "الإنكليزي",
+  "langKu": "الكردي",
+  "langFa": "الفارسي",
+  "langTr": "التركي",
+  "langFr": "الفرنسي",
+  "langRu": "الروسي",
+  "langUk": "الأوكراني",
+  "officeTitle": "لوحة الإدارة",
+  "officeTile": "لوحة الإدارة",
+  "officeTileSub": "الطلبات والرسائل يلي لازم ينرد عليها هلّق",
+  "kpiToAnswer": "لازم نرد",
+  "kpiLate": "متأخر",
+  "kpiUrgent": "مستعجل",
+  "kpiOpen": "مفتوح",
+  "officeQueue": "لازم نرد عليهن",
+  "officeQueueSub": "بالترتيب: المتأخر أول، بعدين المستعجل، بعدين أقرب مهلة.",
+  "officeQueueEmpty": "ما في شي ناطر رد. برافو!",
+  "lateTag": "تأخّرنا عالرد",
+  "officeArrange": "مواعيد عم ندوّرلها",
+  "officeBookings": "استشارات جاية",
+  "officeProviders": "تسجيلات مترجمين ومختصين",
+  "officeNothing": "ما في شي هلّق.",
+  "dirProviders": "مترجمين ومختصين",
+  "dirProvidersEmpty": "لسّا ما في مترجمين أو مختصين متأكَّد منهن. المكتب عم يضيفهن قبل الانطلاق.",
+  "dirProvidersNote": "المكتب تأكد من أوراقه. الاتفاق والدفع بيكون مباشرة بينك وبينو.",
+  "call": "اتصل",
+  "bioTitle": "افتح بالبصمة",
+  "bioSub": "أسرع من الرمز. الرمز بيضل شغّال، وإذا غيّرتو لازم تشغّل البصمة من جديد.",
+  "bioOpen": "افتح بالبصمة",
+  "bioReason": "افتح أوراقك",
+  "inboxTitle": "الإشعارات",
+  "inboxEmpty": "لسّا ما في إشعارات.\nلما المكتب يرد على طلب أو تتغير مرحلتو، بيطلعلك هون.",
+  "inboxAnswer": "رد جديد من المكتب",
+  "serviceInterpret": "اطلب مترجم",
+  "intTitle": "اطلب مترجم",
+  "intIntro": "قلّنا شو بدك، ونحنا مندوّرلك على مترجم المكتب متأكد من أوراقه، ومنبعتلك اسمو ورقمو. السعر بتتفق عليه معو مباشرة.",
+  "intWhat": "شو بدك؟",
+  "intAppointment": "مترجم يجي معي لموعد",
+  "intPhone": "ترجمة بالتلفون",
+  "intDocument": "ترجمة ورقة أو شهادة",
+  "intLang": "اللغة (مع الألماني)",
+  "intWhen": "إيمتى؟",
+  "intWhenErr": "اختار اليوم والساعة",
+  "intPastErr": "هالوقت راح، اختار وقت جاي",
+  "intUrgent": "مستعجل: أقل من يومين، منحاول بأسرع وقت",
+  "intDuration": "قديش تقريباً؟",
+  "intMedical": "موعد دكتور أو مشفى",
+  "intMedicalSub": "منقلّك للمترجم إنو موعد طبي ليحضّر حالو. بالطوارئ اتصل 112.",
+  "intMedicalTag": "طبي",
+  "intPlace": "وين؟",
+  "intPlaceHint": "اسم العيادة أو الدائرة والشارع",
+  "intCertified": "ترجمة محلّفة (مصدّقة)",
+  "intCertifiedSub": "للدوائر والمحاكم. غالباً المترجم بيحتاج يشوف الأصل.",
+  "intCertifiedTag": "محلّفة",
+  "intPages": "صوّر الورقة (كل الصفحات)",
+  "intNote": "شي لازم نعرفو؟ (اختياري)",
+  "intNoteHint": "مترجمة ست، لهجة معيّنة، موعد بالمحكمة…",
+  "intMoneyNote": "حلول بس بيوصلك بالمترجم وما بياخد عمولة. السعر والدفع بينك وبين المترجم.",
+  "intSend": "ابعت الطلب",
+  "intSent": "وصل طلبك، منبلّش ندوّر هلّق.",
+  "intSearching": "عم ندوّر",
+  "intOffered": "لقينالك مترجم",
+  "intConfirmed": "متفقين",
+  "intNotFound": "ما لقينا",
+  "intYourTranslator": "المترجم:",
+  "intConfirm": "تمام، اتفقت معو",
+  "intFound": "لقيت مترجم",
+  "intNotFoundBtn": "ما لقينا",
+  "intOfferTitle": "بيانات المترجم",
+  "intOfferNote": "ملاحظة للزبون",
+  "intOfferNoteHint": "مثلاً: سعرو 40 يورو بالساعة، بيتصل فيك اليوم",
+  "intOfferSend": "ابعت للزبون",
+  "myInterpret": "طلبات المترجم",
+  "lettersTitle": "رسائل جاهزة بالألماني",
+  "lettersTile": "رسائل جاهزة بالألماني",
+  "lettersIntro": "اختار الرسالة، عبّي كم معلومة، وبتطلعلك رسالة ألمانية صحيحة. فيك تنسخها أو تبعتها إيميل أو واتساب.",
+  "lettersNote": "هي رسائل عادية للتواصل، مو اعتراض ولا استشارة قانونية. إذا البوست فيه مهلة أو مشكلة، ابعتلنا ياه.",
+  "lettersPreview": "الرسالة بالألماني",
+  "lettersSubject": "Betreff",
+  "lettersFillFirst": "عبّي الخانات اللازمة لتصير الرسالة جاهزة.",
+  "lettersEmail": "إيميل",
+  "lgSchool": "المدرسة والروضة",
+  "lgWork": "الشغل",
+  "lgAppointments": "المواعيد",
+  "lgOffices": "الدوائر",
+  "lgHome": "البيت",
+  "ltSchoolSick": "ابني/بنتي مريض وما رح يروح",
+  "ltSchoolExcuse": "عذر غياب بعد ما رجع عالمدرسة",
+  "ltWorkSick": "أنا مريض – إبلاغ الشغل",
+  "ltCancel": "إلغاء موعد",
+  "ltMove": "تأجيل موعد",
+  "ltRequest": "طلب موعد",
+  "ltDocs": "إرسال أوراق طلبوها مني",
+  "ltStatus": "سؤال: وين صار طلبي؟",
+  "ltRepair": "في عطل بالبيت – للمؤجر",
+  "lmSchoolSick": "معناها: «بخبركن إنو ابني/بنتي [الاسم] مريض اليوم (أو من لـ) وما بيقدر يجي عالمدرسة/الروضة. شكراً لتفهمكن.»",
+  "lmSchoolExcuse": "معناها: «برجو تعذروا غياب ابني/بنتي بهالأيام، والسبب كان مرض أو موعد دكتور أو مناسبة عائلية مهمة.»",
+  "lmWorkSick": "معناها: «أنا مريض من تاريخ كذا ومتوقع لحد كذا.» انتبه: لازم تخبر الشغل بنفس اليوم قبل بداية الدوام (الاتصال أحسن)، والدكتور بيبعت ورقة المرض إلكترونياً للتأمين.",
+  "lmCancel": "معناها: «للأسف لازم ألغي موعدي يوم كذا الساعة كذا.» وإذا بدك: «وبطلب موعد جديد». ألغِ قبل 24 ساعة عالأقل لأنو بعض العيادات بتطلب رسوم.",
+  "lmMove": "معناها: «ما بقدر إجي عالموعد يوم كذا، برجو تأجلوه، وبيناسبني…»",
+  "lmRequest": "معناها: «بدي موعد بخصوص كذا، وبيناسبني…»",
+  "lmDocs": "معناها: «مرفق الأوراق اللي طلبتوها: …» لا تنسى ترفق الأوراق بالإيميل، واكتب رقم الملف إذا موجود بالبوست.",
+  "lmStatus": "معناها: «قدّمت كذا بتاريخ كذا وما وصلني رد، برجو تخبروني وين صار الطلب.» رسالة مؤدبة، مو اعتراض.",
+  "lmRepair": "معناها: «ببيتي في مشكلة كذا من تاريخ كذا، برجو تبعتوا حدا يصلّحها.» احتفظ بنسخة من الرسالة وصوّر العطل.",
+  "lfYourName": "اسمك الكامل (بالأحرف اللاتينية)",
+  "lfPlace": "وين؟",
+  "lfAnrede": "لمين الرسالة؟",
+  "lfAnredeHint": "إذا ما بتعرف اسم الشخص اختار «ما بعرف الاسم»، وبتنكتب «Sehr geehrte Damen und Herren».",
+  "lfLastName": "الكنية (Nachname)",
+  "lfChild": "اسم الولد",
+  "lfClass": "الصف (مثلاً 3b)",
+  "lfFrom": "من تاريخ",
+  "lfTo": "لتاريخ",
+  "lfReason": "السبب",
+  "lfEau": "الدكتور بيبعت ورقة المرض إلكترونياً (eAU)",
+  "lfDate": "التاريخ",
+  "lfTime": "الساعة",
+  "lfPickTime": "اختار الساعة",
+  "lfNumber": "رقم الملف أو رقم الزبون (من البوست)",
+  "lfNewOne": "بدي موعد جديد",
+  "lfFree": "أوقات بتناسبك (بالألماني إذا بتقدر، مثلاً vormittags)",
+  "lfTopic": "الموضوع (بالألماني إذا بتقدر)",
+  "lfDocs": "الأوراق (كل ورقة بسطر)",
+  "lfDocsHint": "Kontoauszüge\nMietvertrag",
+  "lfWhat": "شو قدّمت؟ (مثلاً Antrag auf Wohngeld)",
+  "lfAddress": "عنوان البيت",
+  "lfProblem": "شو المشكلة؟ (بالألماني إذا بتقدر، مثلاً Heizung funktioniert nicht)",
+  "loSchool": "المدرسة",
+  "loKita": "الروضة",
+  "loNone": "ما بعرف الاسم",
+  "loFrau": "لسيدة (Frau)",
+  "loHerr": "لرجل (Herr)",
+  "loSick": "مرض",
+  "loDoctor": "موعد دكتور",
+  "loFamily": "مناسبة عائلية مهمة",
+  "optional": "اختياري",
+  "intDelivered": "انسلّمت الترجمة",
+  "intForTranslator": "طلبك رح يروح للمترجم {name} مباشرة. السعر والدفع بينك وبينو.",
+  "@intForTranslator": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "intPagesCount": "كم صفحة؟ (اختياري)",
+  "intShareConsent": "بوافق إنو المترجم المؤكَّد من حلول اللي بياخد الطلب يشوف الأوراق ليعطيني سعر ويترجمها. الأوراق بتنحذف بعد {days} يوم من نهاية الطلب.",
+  "@intShareConsent": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "intShareConsentNamed": "بوافق إنو المترجم {name} يشوف الأوراق ليعطيني سعر ويترجمها. الأوراق بتنحذف بعد {days} يوم من نهاية الطلب.",
+  "@intShareConsentNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "intTakeTitle": "خود الطلب وابعت سعرك",
+  "intPrice": "السعر",
+  "intPriceHint": "مثلاً: 45 يورو للصفحتين، شامل الضريبة",
+  "intDue": "إيمتى بتسلّم",
+  "intPagesShown": "{n} صفحة",
+  "@intPagesShown": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "intWanted": "الزبون طلب المترجم: {name}",
+  "@intWanted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "intClientPapers": "أوراق الزبون",
+  "intFilesDeleted": "الأوراق انحذفت تلقائياً بعد نهاية الطلب.",
+  "intFilesPrivate": "الأوراق بس للمترجم اللي وافق عليه الزبون. المكتب ما بيشوفها.",
+  "intPayDirect": "الدفع مباشرة للمترجم وهو بيعطيك الفاتورة. حلول ما بيستلم ولا بيدفع أي مبلغ بين الزبون والمترجم.",
+  "intTake": "خود الطلب وابعت سعر",
+  "intDeliverHint": "الزبون وافق. لما تخلص الترجمة ارفعها من المشبك تحت، وبيصير الطلب «انسلّمت».",
+  "intDeliveredNote": "نزّل الترجمة على موبايلك. كل الأوراق بتنحذف من هون بعد {days} يوم.",
+  "@intDeliveredNote": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "intByClient": "الزبون",
+  "intByTranslator": "المترجم",
+  "partnerViewNote": "إنت شايف هالطلب كمترجم: {name}",
+  "@partnerViewNote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "partnerInbox": "صندوق طلباتي كمترجم",
+  "partnerInboxSub": "هون بتوصلك طلبات الترجمة بلغاتك. بتاخد الطلب، بتبعت سعرك، والزبون بيوافق وبيتواصل معك. الاتفاق والدفع بينك وبين الزبون مباشرة.",
+  "partnerNew": "طلبات جديدة",
+  "partnerMine": "طلباتي",
+  "partnerNotApproved": "الصندوق بيفتح بعد ما المكتب يوافق على تسجيلك كمترجم.",
+  "partnerTile": "صندوق طلباتي كمترجم",
+  "partnerTileSub": "طلبات الترجمة الجديدة والطلبات اللي أخدتها",
+  "dirAskTranslator": "اطلب منو",
+  "provCity": "المدينة",
+  "provSworn": "أنا مترجم محلَّف (بقدر صدّق الترجمة)",
+  "provSwornSub": "ارفع إثبات المحلّف مع الأوراق. منتأكد من اسمك بالسجل الرسمي.",
+  "provFreeOffer": "شريك مؤسس: التطبيق ببلاش إلك أول شهر بعد الموافقة. ما في أي دفع تلقائي، وبعدها بس إذا اتفقنا سوا. وما في أي عمولة على شغلك.",
+  "intCode": "عندك رمز مترجم؟",
+  "intCodeUse": "تمام",
+  "intCodeUnknown": "ما لقينا مترجم بهالرمز",
+  "foundingPartner": "شريك مؤسس",
+  "freeUntil": "ببلاش لحد {date}",
+  "@freeUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "yourCode": "رمزك الخاص",
+  "inviteWhy": "ابعت هالرسالة لزباينك. لما بينزّلوا التطبيق وبيكتبوا رمزك، طلبهم بيوصلك إنت مباشرة.",
+  "inviteSend": "ابعتها واتساب",
+  "inviteText": "مرحبا 👋 صار فيك تطلب مني ترجمة أو مرافقة لموعد من تطبيق «حلول ألمانيا». نزّل التطبيق من Google Play أو App Store، افتح «اطلب مترجم» واكتب رمزي: {code}\nوبيوصلني طلبك مباشرة.\n{name}",
+  "@inviteText": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "fromCodeCount": "طلبات وصلتك باسمك أو برمزك: {n}",
+  "@fromCodeCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "share": "مشاركة",
+  "profileNotFound": "ما لقينا هالمترجم. يمكن الرابط قديم، أو لسّا ما انوافق عليه.",
+  "profileChecked": "أوراقه مؤكَّدة من حلول",
+  "profileAsk": "اطلب منو ترجمة أو موعد",
+  "profileShare": "شارك هالمترجم مع حدا",
+  "profileShareText": "بتدوّر على {kind}؟ هاد {name} على تطبيق «حلول ألمانيا»، أوراقه مؤكَّدة:\n{link}",
+  "@profileShareText": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "kind": {
+        "type": "String"
+      },
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteShare": "شارك رابطك",
+  "provLevel": "مستوى الألماني عندك",
+  "provLevelNote": "بيساعد الزبون يختار. إذا عندك شهادة (لغة، مدرسة هون، جامعة) فيك ترفعها مع الأوراق.",
+  "levelNative": "لغة أم",
+  "levelDegree": "دراسة جامعية بالألماني",
+  "levelTag": "ألماني {level}",
+  "@levelTag": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "levelSchool": "خلّصت مدرسة بألمانيا",
+  "intCertifiedHint": "الزبون طالب ترجمة مصدّقة (محلّفة). إذا إنت مو محلّف، وضّحلو هالشي بالسعر قبل ما ياخدك.",
+  "setYou": "إنت",
+  "setWork": "شغلك معنا",
+  "setHelp": "مساعدة وقانوني",
+  "reqWhere": "كل طلب بعتّو بيطلع هون، والرد عليه بيكون جوّاه. للأسئلة العامة في «الرسائل».",
+  "partMorning": "الصبح",
+  "partMidday": "الظهر",
+  "partAfternoon": "بعد الظهر",
+  "partEvening": "المسا",
+  "authTabSignIn": "عندي حساب",
+  "authTabSignUp": "حساب جديد",
+  "authIntroSignIn": "ادخل بإيميلك وكلمة السر تبعك.",
+  "authIntroSignUp": "اكتب إيميلك واختار كلمة سر. منبعتلك رمز من 6 أرقام على الإيميل لنتأكد إنو إلك.",
+  "authPassword": "كلمة السر",
+  "authPasswordNew": "كلمة سر جديدة (8 حروف أو أكتر)",
+  "authBadPassword": "كلمة السر لازم تكون 8 حروف أو أكتر.",
+  "authWrongPassword": "الإيميل أو كلمة السر غلط.",
+  "authNotConfirmed": "حسابك لسّا ما تأكّد. بعتنالك رمز جديد على الإيميل.",
+  "authWeakPassword": "كلمة السر ضعيفة. اختار وحدة أطول.",
+  "authSignInGo": "ادخل",
+  "authSignUpGo": "اعمل حساب",
+  "authForgot": "نسيت كلمة السر؟",
+  "authForgotIntro": "اكتب إيميلك، ومنبعتلك رمز لتختار كلمة سر جديدة.",
+  "authResetGo": "احفظ كلمة السر الجديدة",
+  "authSignUpCodeHint": "إذا كان عندك حساب من قبل، ما رح يوصلك رمز: ارجع لـ «عندي حساب».",
+  "authResend": "ابعتلي الرمز مرة تانية",
+  "authBack": "رجوع",
+  "dialSearch": "دوّر على البلد أو الرقم (مثلاً ألمانيا أو 49)",
+  "walletLockedSave": "أوراقي انقفلت لحالها. افتحها وجرّب مرة تانية.",
+  "wTabPapers": "قائمة أوراقي",
+  "wTabNumbers": "أرقامي المهمة",
+  "wSettings": "إعدادات أوراقي",
+  "wdDriving": "شهادة السواقة",
+  "cardFill": "عبّي أو عدّل أرقامي",
+  "provAddress": "عنوان المكتب",
+  "provAddressHint": "إذا عندك مكتب: الشارع والرقم والمدينة",
+  "mfaSetupTitle": "دخول الموظفين بخطوتين",
+  "mfaSetupIntro": "لتحمي أوراق الزبائن، لوحة المكتب بدها رمز تاني فوق كلمة السر. نزّل تطبيق رموز ببلاش (Google Authenticator أو Microsoft Authenticator)، وبعدين اكبس «فعّل».",
+  "mfaStart": "فعّل",
+  "mfaTitle": "الرمز من تطبيق الرموز",
+  "mfaIntro": "افتح تطبيق الرموز، واكتب الرمز يلي بيبيّن جنب «Hulul».",
+  "mfaStep1": "1. ضيف حلول لتطبيق الرموز:",
+  "mfaOpenApp": "افتح بتطبيق الرموز (على نفس الموبايل)",
+  "mfaOrKey": "أو امسح الكود من موبايل تاني، أو اكتب هالمفتاح بتطبيق الرموز:",
+  "mfaStep2": "2. اكتب الرمز يلي طلع بتطبيق الرموز:",
+  "mfaCode": "الرمز (6 أرقام)",
+  "mfaWrong": "الرمز غلط أو خلص وقتو. استنى رمز جديد بالتطبيق وجرّب.",
+  "cardFinanzamt": "اسم الفينانز أمت (إذا بتعرفو)",
+  "cardBankName": "اسم البنك",
+  "cardBic": "رمز البنك BIC (إذا موجود)",
+  "cardJobcenter": "أي جوب سنتر",
+  "cardFamilienkasse": "أي فاميلين كاسه",
+  "cardWohngeldstelle": "مكتب الفونغيلد (المدينة)",
+  "cardAbhName": "أي دائرة أجانب (المدينة)",
+  "cgPersonal": "معلوماتي الشخصية",
+  "cgHealth": "التأمين الصحي",
+  "cgBank": "البنك",
+  "cgTax": "الضريبة",
+  "cgPension": "التقاعد",
+  "cgJobcenter": "الجوب سنتر",
+  "cgKindergeld": "الكيندرغيلد",
+  "cgWohngeld": "الفونغيلد",
+  "cgResidence": "دائرة الأجانب",
+  "cardAddMore": "لسّا فيك تضيف:",
+  "cardCopyGroup": "انسخ هالقسم بالألماني",
+  "cardNeedsName": "اكتب {name} كمان، بلاه ما حدا بيعرف لوين بيخص الرقم.",
+  "@cardNeedsName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cardMissingName": "ناقص: {names}. اكبس لتكمّل.",
+  "@cardMissingName": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "accountPassword": "غيّر كلمة السر",
+  "accountPasswordTitle": "كلمة سر جديدة",
+  "accountPasswordAgain": "اكتبها مرة تانية",
+  "accountPasswordMismatch": "الكلمتين مو متل بعض.",
+  "accountPasswordShort": "لازم 8 حروف أو أكتر.",
+  "accountPasswordDone": "تغيّرت كلمة السر ✓",
+  "accountPasswordFailed": "ما زبط. جرّب كمان مرة أو اختار كلمة سر تانية.",
+  "close": "سكّر",
+  "wdAnmeldung": "ورقة تسجيل السكن (الملدنة)",
+  "wdSocial": "رقم الضمان الاجتماعي",
+  "wdWork": "عقد الشغل",
+  "wdRent": "عقد البيت",
+  "wdLanguage": "شهادة اللغة",
+  "wdDegree": "شهادة جامعة أو معادلة",
+  "wdBescheid": "قرار من دائرة",
+  "wdVaccination": "دفتر التطعيم",
+  "wdVollmacht": "وكالة",
+  "secWork": "الشغل والبيت",
+  "wdTitle": "اسم الورقة",
+  "wdTitleHint": "مثلاً: عقد الكهربا",
+  "wdTitleNeeded": "اكتب اسم الورقة.",
+  "walletPick": "شو بدك تعبّي؟",
+  "walletPickSub": "اختار ورقة. كل ما تعبّي وحدة، بتطلع من القائمة.",
+  "walletPickOther": "ورقة تانية، سمّيها إنت",
+  "walletFilled": "الأوراق اللي عبّيتها",
+  "walletNoneYet": "لسّا ما عبّيت ولا ورقة لهالشخص.",
+  "famAddShort": "ضيف شخص",
+  "famEditShort": "عدّل",
+  "shareOffice": "ابعت للمكتب",
+  "shareTitle": "شو بدك تبعت لمكتب حلول؟",
+  "shareNote": "بتنبعت لمكتب حلول بس، مشان يتواصلوا معك أسرع ويعبّولك الطلبات. ما حدا غيرهم بيشوفها.",
+  "shareNumbers": "الأرقام المهمة",
+  "sharePhotos": "مع الصور",
+  "shareSend": "ابعت",
+  "shareSent": "انبعتت للمكتب ✓ بتلاقيها بطلباتك.",
+  "shareNothing": "اختار شي واحد عالأقل.",
+  "shareFailed": "ما انبعتت. جرّب كمان مرة.",
+  "shareNeedsAccount": "لازم تفوت عحسابك أول.",
+  "shareHead": "معلومات {name} للمكتب",
+  "reqOpen": "وصل للمكتب",
+  "reqDoneShort": "خلص ✓",
+  "reqMarkDone": "خلّص الطلب ✓",
+  "reqReopen": "رجّعو مفتوح",
+  "reqDoneLine": "خلص الطلب ✓",
+  "reqReopenLine": "رجع الطلب مفتوح",
+  "offerTitle": "سعر من مكتب حلول",
+  "offerStartNote": "بعد الموافقة والدفع منبلّش الشغل.",
+  "offerPayOnline": "ادفع وبلّشوا فوراً",
+  "offerPayOffice": "بدفع بالمكتب",
+  "offerNo": "لا، شكراً",
+  "answerOnline": "موافقة – الدفع أونلاين",
+  "answerNo": "ما في موافقة هالمرة",
+  "offerPaid": "انبعت الدفع ✓ منبلّش الشغل.",
+  "offerPayNow": "ادفع هلّق",
+  "offerAtOffice": "بتدفع بالمكتب وقت ما تجي.",
+  "offerWaiting": "لسّا الزبون ما رد.",
+  "offerSend": "ابعت سعر",
+  "offerAmount": "السعر باليورو",
+  "offerWhat": "شو بيشمل السعر؟",
+  "offerWhatHint": "مثلاً: تعبئة طلب الكيندرغلد وإرسالو",
+  "offerAmountBad": "اكتب سعر صحيح، مثلاً 40",
+  "offerSent": "انبعت السعر ✓",
+  "vmTitle": "وكالة للمكتب",
+  "vmIntro": "وكالة وحدة شاملة: مكتب حلول بيقدر يتواصل باسمك مع الدوائر والمكاتب بكل ألمانيا ليسأل وياخد معلومات وبيانات عنك (متل وين وصل ملفك وكشف الملف)، ويبعت أوراق ويستلم ردود ويحجز مواعيد. هاد مو تمثيل قانوني: ما منقدّم اعتراض ولا دعوى ولا منروح محكمة. القرارات والمبالغ بتضل إلك إنت، وبتقدر تلغي الوكالة بأي وقت.",
+  "vmName": "اسمك الكامل (متل الإقامة)",
+  "vmAddress": "العنوان الكامل",
+  "vmScope": "شو بتشمل؟",
+  "vmPlace": "مكان التوقيع (المدينة)",
+  "vmSign": "وقّع هون بإصبعك",
+  "vmSignAgain": "امسح ووقّع من جديد",
+  "vmNote": "بتنبعت كـ PDF لمكتب حلول جوّا طلبك، وبتنحفظ نسخة بأوراقك إذا كانت مفتوحة. وكالة وحدة بتكفي لكل الخدمات.",
+  "vmSend": "وقّع وابعت للمكتب",
+  "vmPreview": "شوف الورقة قبل",
+  "vmFillFirst": "عبّي الاسم وتاريخ الميلاد والعنوان الكامل أول شي.",
+  "vmSignFirst": "وقّع بالمربع أول.",
+  "vmSent": "انبعتت الوكالة للمكتب ✓",
+  "vmChatText": "هي الوكالة موقّعة.",
+  "vmTile": "وكالة للمكتب",
+  "soon": "قريباً",
+  "payAtOfficeOnly": "بتدفع بالمكتب يوم الموعد.",
+  "payNoteOffice": "الموعد بينحفظ هلّق، والدفع بالمكتب. إذا ما فيك تجي، خبّرنا بأقرب وقت.",
+  "bookOnly": "احجز",
+  "offerAccept": "موافق، بجي عالمكتب",
+  "answerYes": "موافقة ✓ الدفع بالمكتب",
+  "provTerms": "قريت شروط الشراكة وبوافق عليها.",
+  "provTermsRead": "اقرأ شروط الشراكة",
+  "provTermsTitle": "شروط الشراكة",
+  "provTermsShort": "بالمختصر:\n• حلول بس بيوصلك بالزبون. الاتفاق والسعر والفاتورة بينك وبين الزبون مباشرة.\n• ولا يورو من الزبون بيمر بحلول.\n• الترجمة المحلّفة بس إذا إنت محلّف رسمياً.\n• أوراق الزبون بتستعملها بس للطلب، وبتحذفها بعد 30 يوم عالأكتر.\n• إنت مسؤول عن جودة شغلك.\n• أي تغيير بالشروط منخبّرك فيه قبل 15 يوم.\nالنص الكامل الملزم بالألماني تحت.",
+  "inboxClear": "امسح الكل",
+  "inboxClearQ": "بدك تمسح كل الإشعارات؟ الطلبات نفسها ما بتنحذف.",
+  "lgContracts": "العقود والاشتراكات",
+  "ltKuendigung": "إلغاء عقد",
+  "ltWiderruf": "تراجع عن عقد خلال 14 يوم",
+  "ltAddress": "غيّرت عنواني – خبّر الدوائر والشركات",
+  "ltDeadline": "بدي مهلة أطول لأبعت الأوراق",
+  "ltCertificate": "بدي ورقة رسمية",
+  "lmKuendigung": "معناها: «بلغي عقدي بأقرب موعد مسموح، وبرجو تأكدولي الإلغاء كتابياً.» ما في داعي تكتب سبب، وإذا ما بتعرف مدة الإلغاء، الرسالة بتقول «بأقرب موعد مسموح». الشركات لازم يكون عندها زر إلغاء بموقعها (Kündigungsbutton)، وكمان فيك تبعتها إيميل أو بالبريد. احتفظ بإثبات إنك بعتها.",
+  "lmWiderruf": "معناها: «بتراجع عن العقد يلي عملتو بتاريخ كذا.» بيمشي عادةً خلال 14 يوم إذا العقد انعمل أونلاين أو بالتلفون أو عالباب، مو بالمحل. شوف بالعقد قديش مدة التراجع وابعت بسرعة.",
+  "lmAddress": "معناها: «من تاريخ كذا صار عنواني الجديد كذا، برجو تغيّروه عندكن.» ابعتها للجوب سنتر، صندوق العائلة، التأمين، البنك، الكهربا… وما تنسى تسجّل عنوانك الجديد بالبلدية (Anmeldung) خلال أسبوعين.",
+  "lmDeadline": "معناها: «طلبتو مني أوراق لحد تاريخ كذا، وما بقدر جيبها بالوقت، برجو تعطوني مهلة أطول.» ابعتها قبل ما تخلص المهلة. هي رسالة طلب، مو اعتراض. إذا البوست فيه قرار أو رفض، ابعتلنا ياه.",
+  "lmCertificate": "معناها: «برجو تعطوني ورقة كذا، لأني محتاجها لـ…» مثلاً من المؤجر (Mietbescheinigung)، من الشغل (Arbeitsbescheinigung)، أو من المدرسة (Schulbescheinigung).",
+  "lfContract": "شو بدك تلغي؟",
+  "lfContractWhat": "شو العقد؟ (اسم الشركة أو الشي، مثلاً Vodafone)",
+  "lfMyAddress": "عنوانك (الشارع ورقم البيت، الرمز البريدي والمدينة)",
+  "lfAddressHint": "Musterstraße 1, 04109 Leipzig",
+  "lfWhen": "إيمتى ينتهي؟",
+  "lfEndDate": "التاريخ يلي بدك ينتهي فيه",
+  "lfKeepNumber": "بدي آخد رقمي لشركة جديدة",
+  "lfMeter": "رقم العداد وقراءته (إذا عم تنقل)",
+  "lfIban": "الآيبان تبع حسابك الجديد (ليرجعولك الباقي)",
+  "lfSepa": "وقّفوا سحب المبالغ من حسابي بعد ما ينتهي العقد",
+  "lfNewAddress": "العنوان الجديد",
+  "lfOldAddress": "العنوان القديم",
+  "lfDeadline": "المهلة يلي بالبوست (لحد إيمتى)",
+  "lfUntil": "لحد إيمتى بدك المهلة؟",
+  "lfWhy": "السبب (بالألماني إذا بتقدر، مثلاً ich auf einen Termin warte)",
+  "lfCertWhat": "شو الورقة؟ (بالألماني)",
+  "lfCertHint": "Mietbescheinigung",
+  "lfPurpose": "لشو بدك ياها؟ (مثلاً das Jobcenter)",
+  "loPhone": "موبايل",
+  "loInternet": "إنترنت وتلفون البيت",
+  "loEnergy": "كهربا أو غاز",
+  "loGym": "نادي رياضي",
+  "loInsurance": "تأمين",
+  "loSubscription": "اشتراك (جريدة، ستريمنغ…)",
+  "loFlat": "البيت (عقد الإيجار)",
+  "loJob": "الشغل",
+  "loBank": "حساب بنك",
+  "loClub": "جمعية أو نادي",
+  "loOtherContract": "شي تاني",
+  "loWhenNext": "بأقرب وقت مسموح",
+  "loWhenDate": "بتاريخ معيّن",
+  "lwPaperFlat": "انتبه: إلغاء عقد البيت لازم يكون عالورق وموقّع بإيدك (وبإيد كل يلي موقّعين عالعقد). إيميل أو واتساب ما بيمشي. اطبع الـPDF ووقّع، وابعتها بالبريد المسجّل (Einschreiben) أو سلّمها بإيدك وخود توقيع إنها وصلت.",
+  "lwPaperJob": "انتبه: الاستقالة من الشغل لازم تكون عالورق وموقّعة بإيدك. إيميل أو واتساب ما بيمشي. اطبع الـPDF ووقّع وسلّمها. وسجّل بسرعة بمكتب العمل (Agentur für Arbeit) إنك عم تدوّر شغل.",
+  "lettersPdf": "PDF للطباعة",
+  "rateAsk": "كيف كانت خدمتنا؟",
+  "rateThanks": "شكراً لرأيك 🙏",
+  "rateGotUp": "الزبون كان مبسوط 👍",
+  "rateGotDown": "الزبون مو مبسوط 👎 – تواصل معو",
+  "inboxAll": "رسائلي",
+  "inboxOfficeSub": "اسألنا أي شي، منرد عليك هون",
+  "inboxRequests": "محادثات طلباتك",
+  "inboxNewAnswer": "رد جديد",
+  "vmScopeAll": "كل الدوائر والأمور الإدارية، بكل ألمانيا",
+  "vmScopeAllText": "مثلاً: الجوب سنتر ومكتب العمل، صندوق العائلة (الكندر جيلد)، دائرة الأجانب والتجنيس، البلدية، السوسيال ودعم الإيجار، التأمين الصحي والتقاعد، المالية، المدارس والروضات، والمؤجر وشركات الكهربا والتلفون. بتمشي كمان إذا كانت الدائرة بمدينة تانية متل برلين أو إيرفورت.",
+  "bkTitle": "نسخة احتياطية لأوراقك",
+  "bkNote": "إذا غيّرت موبايلك أو ضاع، أوراقك بتروح. احفظ نسخة مقفولة بكلمة سر عندك إنت: بالدرايف، أو ابعتها لحالك عالواتساب. حلول ما بيشوفها.",
+  "bkSave": "احفظ نسخة",
+  "bkRestore": "رجّع نسخة",
+  "bkPw": "كلمة سر النسخة",
+  "bkPwWarn": "احفظ كلمة السر منيح. إذا نسيتها، ما حدا بيقدر يفتح النسخة، ولا حتى حلول.",
+  "bkWorking": "لحظة، عم نجهّز...",
+  "bkFailed": "ما زبطت. جرّب كمان مرة.",
+  "bkWrongPassword": "كلمة السر غلط.",
+  "bkNotBackup": "هالملف مو نسخة من حلول.",
+  "bkRestored": "رجعت {n} ورقة ✓",
+  "trTitle": "اطلب مترجم",
+  "trIntro": "اختار المترجم المناسب إلك وتواصل معو مباشرة. الاتفاق على الموعد والسعر بيكون بينك وبينو.",
+  "trSearch": "دوّر بالمدينة أو الرمز البريدي",
+  "trSearchHint": "مثلاً: Leipzig أو 04315",
+  "trNone": "لسّا ما في مترجمين مسجّلين. مكتب حلول عم يضيفهن قريباً.",
+  "trNoMatch": "ما لقينا مترجم بهالمدينة أو هالرقم. جرّب مدينة قريبة، أو خلّي المكتب يدوّرلك.",
+  "trAskOffice": "ما لقيت مترجم؟ خلّي مكتب حلول يدوّرلك",
+  "winNoon": "الظهر",
+  "arrDoc": "في ورقة بتخص الموعد؟ (بوست من الشرطة أو المحكمة أو من جهة رسمية)",
+  "docNote": "إذا عندك ورقة، صوّرها أو ارفعها حتى يعرف المختص شو القصة من أول موعد.",
+  "docUpload": "صوّر الورقة أو ارفعها",
+  "docFileMissing": "صوّر الورقة أو ارفعها، أو اختار «رح ابعتها بعدين».",
+  "arrVollmachtHint": "منحجزلك بمعلوماتك المحفوظة. إذا عملت وكالة للمكتب مرّة وحدة، ما منرجع نسألك عن كل رقم.",
+  "arrVollmachtBtn": "الوكالة",
+  "trChecked": "مسجّل لدى حلول ✓",
+  "trUnchecked": "غير متحقَّق منه",
+  "trOpenTitle": "مكاتب ترجمة تانية",
+  "trOpenSub": "من الخرائط المفتوحة بلايبزيغ، ومكتب حلول ما تحقّق منهن. بجوجل في أكتر.",
+  "trGoogle": "دوّر بجوجل على مكاتب ترجمة عربية",
+  "trOpenGoogle": "افتح بجوجل",
+  "trWebsite": "الموقع",
+  "cardPlz": "الرمز البريدي (PLZ)",
+  "cardCity": "المدينة",
+  "cardNationality": "الجنسية",
+  "cardBirthPlace": "مكان الولادة",
+  "cardEmployer": "اسم الشركة يلي بتشتغل فيها",
+  "cardNetIncome": "الراتب الصافي بالشهر (€)",
+  "cardWorkSince": "من إيمتى بتشتغل عندهن",
+  "cardLandlord": "صاحب البيت أو شركة الإيجار",
+  "cardRent": "الإيجار الكامل بالشهر (Warmmiete، €)",
+  "cardFlatSize": "مساحة البيت (م²)",
+  "cgWork": "الشغل",
+  "cgHousing": "السكن",
+  "wnPassport": "رقم جواز السفر",
+  "wnResidence": "رقم بطاقة الإقامة",
+  "wnIdCard": "رقم الهوية",
+  "wnHealth": "رقم التأمين الصحي",
+  "wnDriving": "رقم شهادة السواقة",
+  "wnSocial": "رقم التأمين التقاعدي (Rentenversicherungsnummer)",
+  "wnCertificate": "رقم الوثيقة (إذا في)",
+  "wnLevel": "المستوى",
+  "wnFile": "رقم الملف (Aktenzeichen)",
+  "wnOther": "الرقم (إذا في)",
+  "weValid": "صالح لتاريخ",
+  "weContractEnd": "العقد بيخلص بتاريخ (إذا محدّد)",
+  "weValidOptional": "صالح لتاريخ (إذا في)",
+  "trOfficeKind": "مكتب ترجمة",
+  "vmBirth": "تاريخ الميلاد",
+  "vmNameErr": "اكتب الاسم الكامل (الاسم والكنية)",
+  "planIncOffice": "{n, plural, =1{استشارة وحدة بالمكتب لكل شخص بالشهر، حسب المواعيد الفاضية} other{{n} استشارات بالمكتب لكل شخص بالشهر، حسب المواعيد الفاضية}}",
+  "@planIncOffice": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "planRuleNew": "الاشتراك بيشمل البوست يلي بيوصلك بعد ما تشترك. البوست الأقدم منشتغل عليه بالسعر العادي.",
+  "planRuleFair": "{n, plural, other{لحد {n} معاملات جديدة لكل شخص بالشهر. إذا في أكتر، منتفق معك على سعر مخفّض قبل ما نبلّش.}}",
+  "@planRuleFair": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "planRuleConsult": "الاستشارة يلي ما استعملتها بالشهر ما بتنتقل للشهر يلي بعدو.",
+  "homeAdminBar": "إنت مدير المكتب: افتح لوحة الإدارة",
+  "homeHelloName": "أهلاً {name} 👋",
+  "@homeHelloName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSearchHint": "دوّر على دكتور، محامي أو مترجم…",
+  "cardArrangeSub": "دكتور، محامي أو غيرو",
+  "cardInterpretSub": "مترجمين بلايبزيغ",
+  "catDriving": "مدارس سواقة",
+  "catLanguage": "مدارس لغة ألمانية",
+  "offerNoRefund": "بالدفع بتطلب منّا نبلّش فوراً. إذا تراجعت خلال 14 يوم، بتدفع بس قيمة الخدمات اللي انعملت. وحق التراجع بيخلص لما الخدمة تنعمل كاملة.",
+  "offerStarted": "✓ بلّشنا الشغل على طلبك: {when}",
+  "@offerStarted": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "homeAsk": "شو بتحتاج اليوم؟",
+  "homeHeroTitle": "وصلك بوست وما فهمته؟",
+  "homeHeroSub": "صوّر البوست أو احكيلنا شو المعاملة، ومنتابعها عنك.",
+  "homeHeroScan": "صوّر البوست",
+  "homeHeroFile": "ارفع ملف",
+  "homeConsultTitle": "استشارة مع مكتب حلول",
+  "homeToday": "اليوم",
+  "homeTomorrow": "بكرة",
+  "homeBook": "احجز استشارة",
+  "homeMore": "خدمات تانية",
+  "homeLettersSub": "إلغاء عقد، تغيير عنوان، مهلة",
+  "homeHelpShort": "أرقام الطوارئ",
+  "homeHelpShortSub": "إسعاف، شرطة، دكتور بالليل",
+  "homePlanPill": "اشترك",
+  "homePlanPillSub": "كل أوراقك علينا",
+  "reqStartTitle": "لسّا ما بعتّ ولا طلب",
+  "reqStartSub": "اختار من هون ومنبلّش معك فوراً:",
+  "setGuest": "أهلاً فيك",
+  "setGuestSub": "سجّل دخول لتبعت طلباتك وتتابعها",
+  "setSubActive": "مشترك ✓",
+  "setSubNone": "بدون اشتراك",
+  "profileNumbersHint": "رقم التأمين الصحي والتقاعدي، الرقم الضريبي، الآيبان وغيرهن: بتحطهن بـ«أوراقي» ← «أرقامي المهمة».",
+  "profileNumbersGo": "افتح أرقامي المهمة",
+  "homeConsultLabel": "أقرب موعد فاضي:",
+  "homeAtHour": "الساعة",
+  "vmAskTitle": "وقّع الوكالة مرة وحدة",
+  "vmAskBody": "هيك منقدر نحكي مع الدوائر ونتابع طلبك عنك. بتاخد دقيقة، وبتقدر تلغيها بأي وقت.",
+  "vmAskYes": "وقّع هلق",
+  "vmAskLater": "بعدين",
+  "vmHomeSub": "وقّعها مرة وحدة لنتابع عنك",
+  "vmHomeSigned": "موقّعة ✓",
+  "chatHoldHint": "اضغط مطوّل لتسجّل، وشيل إصبعك لتبعت",
+  "chatSlideCancel": "اسحب للإلغاء",
+  "chatSend": "إرسال",
+  "chatTyping": "عم يكتب…",
+  "chatTickSent": "انبعتت",
+  "chatTickDelivered": "وصلت",
+  "chatTickRead": "انقرأت",
+  "officeSeeAsClient": "شوف كزبون",
+  "officeModeSwitchOn": "وضع المكتب شغّال",
+  "officeModeSwitchOff": "إنت هلّق متل الزبون",
+  "officeModeSwitchOnSub": "بتشوف كل الزبائن وبترد عليهن باسم مكتب حلول. طفيه لتشوف التطبيق متل الزبون.",
+  "officeModeSwitchOffSub": "شغّله لترجع للمكتب وترد عالزبائن.",
+  "notFoundText": "هالصفحة مو موجودة، يمكن الرابط قديم.",
+  "notFoundHome": "ارجع للرئيسية",
+  "offerStartNoteOffice": "بس توافق، منبلّش الشغل فوراً، وبتدفع بالمكتب.",
+  "callOffice": "مكتب حلول",
+  "callClient": "الزبون",
+  "callButton": "اتصال صوتي",
+  "callPreparing": "عم نجهّز المكالمة…",
+  "callRinging": "عم يرن…",
+  "callIncomingSub": "مكالمة صوتية بالتطبيق",
+  "callConnecting": "عم نوصل…",
+  "callAccept": "ردّ",
+  "callDecline": "رفض",
+  "callHangUp": "إنهاء",
+  "callMute": "كتم",
+  "callSpeaker": "سمّاعة",
+  "callBack": "رجوع",
+  "callPrivate": "المكالمة مشفّرة ومباشرة، وما بتتسجّل.",
+  "callEnded": "انتهت المكالمة",
+  "callDeclinedOffice": "الزبون رفض المكالمة",
+  "callMissedOffice": "ما في رد",
+  "callMissedClient": "فاتتك المكالمة. منرجع منتصل، أو اكتبلنا جوّا الموعد.",
+  "callFailed": "ما زبط الاتصال. جرّب مرة تانية أو اكتبلنا جوّا الموعد.",
+  "callBusy": "الزبون عم يحكي بمكالمة تانية",
+  "callNotAllowed": "ما فيك تتصل بهالحساب",
+  "callMicDenied": "لازم تسمح للتطبيق يستعمل المايك من إعدادات الموبايل",
+  "callChat": "رسائل الموعد",
+  "callDataSaver": "توفير النت",
+  "callDataSaverOn": "توفير النت شغّال",
+  "callRateAsk": "كيف كانت المكالمة؟",
+  "callRateGood": "منيحة",
+  "callRateBad": "مو منيحة",
+  "callRateThanks": "شكراً، وصلنا رأيك ✓",
+  "callDeclinedByOffice": "المكتب مشغول هلّق، جرّب بعد شوي",
+  "callNotTime": "الاتصال بالمكتب بيكون بوقت استشارتك المحجوزة بالمكالمة",
+  "callMissedYou": "فاتتك المكالمة",
+  "callBarTalking": "مكالمة شغّالة · اضغط لترجع",
+  "callBarRinging": "مكالمة · اضغط لترجع",
+  "callOfficeNow": "اتصل بالمكتب",
+  "callLogTalked": "مكالمة صوتية",
+  "callLogMissed": "مكالمة فائتة",
+  "callLogDeclined": "مكالمة مرفوضة",
+  "callLogFailed": "ما زبط الاتصال",
+  "callBack2": "رد الاتصال",
+  "callTestButton": "جرّب صوتك",
+  "callTestTitle": "جرّب المايك والنت قبل المكالمة",
+  "callTestHint": "اضغط وقول جملة قصيرة، وبعدها رح تسمع صوتك.",
+  "callTestStart": "ابدأ التجربة",
+  "callTestAgain": "جرّب كمان مرة",
+  "callTestSpeak": "احكي هلّق…",
+  "callTestListen": "هلّق اسمع صوتك…",
+  "callTestDone": "سمعت صوتك واضح؟",
+  "callTestDoneSub": "إذا إيه، كلشي جاهز للمكالمة. إذا لأ، قرّب الموبايل أو جرّب مكان أهدى.",
+  "callTestNetChecking": "عم نفحص النت…",
+  "callTestNetGood": "النت ممتاز للمكالمة ✓",
+  "callTestNetOk": "النت منيح للمكالمة ✓",
+  "callTestNetWeak": "النت ضعيف. جرّب الواي فاي، أو شغّل «توفير النت» بالمكالمة.",
+  "callTestNetNone": "ما في اتصال بالنت هلّق",
+  "callReminderTitle": "استشارتك بالمكالمة بعد 10 دقايق",
+  "callReminderBody": "خليك بمكان هادي. منتصل فيك، أو اتصل إنت من التطبيق.",
+  "callReminderOffice": "استشارة بالمكالمة بعد 10 دقايق",
+  "payCallLater": "الموعد بيتأكّد فوراً إذا الوقت فاضي، وبوقته فيك تتصل بالمكتب من التطبيق. الدفع أونلاين رح يشتغل قريباً، ولهلّق المكتب بيخبّرك كيف تدفع.",
+  "adminAppName": "حلول – الإدارة",
+  "wrongAppOfficeTitle": "هاد حساب مكتب حلول",
+  "wrongAppOfficeBody": "حسابات المكتب بتشتغل بتطبيق «حلول – الإدارة» بس. هالتطبيق للزبائن، فما رح توصلك عليه إشعارات ولا مكالمات المكتب.",
+  "wrongAppClientTitle": "هالتطبيق لمكتب حلول بس",
+  "wrongAppClientBody": "إذا إنت زبون، نزّل تطبيق «حلول ألمانيا» وادخل منه بنفس الحساب.",
+  "officeBookingConfirm": "تأكيد الحجز",
+  "officeBookingCancel": "إلغاء الحجز",
+  "officeBookingCancelAsk": "أكيد بدك تلغي هالحجز؟",
+  "officeOpenClientChat": "محادثة الزبون",
+  "accountEmail": "تغيير الإيميل",
+  "accountEmailNew": "الإيميل الجديد",
+  "accountEmailSave": "حفظ",
+  "accountEmailSent": "بعتنالك رابط تأكيد عالإيميل الجديد. افتحو ليتغيّر الإيميل.",
+  "accountEmailFailed": "ما زبط تغيير الإيميل. جرّب كمان مرة.",
+  "officeDashTitle": "لوحة الإدارة",
+  "officeDashWaiting": "ناطرين رد",
+  "officeDashNewReq": "طلبات جديدة",
+  "officeDashToday": "مواعيد اليوم",
+  "officeDashUnpaid": "ناطرين تأكيد أو دفع",
+  "officeClients": "ملفات الزبائن",
+  "officeClientsSub": "كل زبون بملف: محادثة وطلبات ومواعيد",
+  "officeBoard": "الشغل والمواعيد",
+  "officeBoardSub": "المواعيد، الترجمة، الشركاء",
+  "officeClientsSearch": "دوّر بالاسم أو الرقم",
+  "officeAllTypes": "الكل",
+  "clientFileChat": "المحادثة",
+  "clientFilePapers": "أوراقه ومعلوماته",
+  "clientFileRequests": "الطلبات",
+  "clientFileBookings": "المواعيد",
+  "clientFileNone": "ما في شي لهلأ",
+  "clientFiles": "الملفات اللي بعتها",
+  "clientPapersNote": "أوراقه الخاصة محفوظة بتلفونه وبيشاركها هو من «أوراقي». هون بتطلع الملفات اللي بعتها مع طلباته.",
+  "caseNewRequest": "طلب جديد",
+  "casePaid": "مدفوع، عم نشتغل عليه",
+  "caseOfferWaiting": "ناطر موافقتك، اضغط لتشوف",
+  "caseOfferAnswered": "انبعت الرد",
+  "caseStatusChanged": "تحديث على الطلب",
+  "caseOfficeReply": "رد مكتب حلول على الطلب",
+  "caseBooking": "حجز استشارة",
+  "caseArrange": "طلب موعد",
+  "chatNewMenu": "طلب أو حجز جديد",
+  "reqAgencyNeeded": "اختار من وين البوست أو نوع الطلب",
+  "specGp": "طبيب عام",
+  "specKids": "أطفال",
+  "specWomen": "نسائية",
+  "specEyes": "عيون",
+  "specSkin": "جلدية",
+  "specOrtho": "عظام",
+  "specEnt": "أنف وأذن وحنجرة",
+  "specInternal": "باطنية",
+  "specNeuro": "أعصاب ونفسية",
+  "specUro": "مسالك بولية",
+  "specHeart": "قلب",
+  "specFamily": "أسرة وطلاق",
+  "specMigration": "إقامة ولجوء",
+  "specCriminal": "جنائي",
+  "specWork": "عمل",
+  "specRent": "إيجار وسكن",
+  "specTraffic": "سير",
+  "specSocial": "شؤون اجتماعية",
+  "planConsultPaid": "طلباتك وأسئلتك بتبعتها جوّا التطبيق كطلب، ومنرد عليك بنفس الطلب. الاستشارة المحجوزة (بالمكتب أو باتصال) مسعّرة لحالها",
+  "kindLawyerCase": "قضية مع محامي",
+  "lawStepSearching": "عم نرتّب مع المحامي",
+  "lawStepFollowing": "عم نتابع مع المحامي",
+  "lawNote": "مكتب حلول بيتابع قضيتك من المكتب: بندوّرلك محامي حسب الاختصاص، بنتصل فيه وبنشرحله وضعك، وبنترجملك وبنشرحلك أي بوست بيجيك منه، وبنتابع الملف للآخر. الرأي القانوني بيعطيه المحامي بس، وأتعاب المحامي بتدفعها إلو مباشرة.",
+  "lawSpecTitle": "نوع القضية",
+  "lawBhsTitle": "معك ورقة مساعدة قانونية (Beratungshilfeschein)؟",
+  "lawBhsYes": "إيه",
+  "lawBhsNo": "لا",
+  "lawBhsUnknown": "ما بعرف",
+  "lawConsent": "بوافق إنو مكتب حلول يبعت أوراقي ومعلومات قضيتي للمحامي اللي بيختاره لقضيتي",
+  "lawMissing": "اختار نوع القضية، واكتب اسم المحامي إذا عندك، ووافق على مشاركة الأوراق",
+  "lawFromChat": "قضية مع محامي",
+  "lawHaveTitle": "عندك محامي؟",
+  "lawHaveSearch": "لا، دوّرولي على محامي",
+  "lawHaveYes": "إيه، عندي محامي",
+  "lawLawyerName": "اسم المحامي أو المكتب",
+  "lawLawyerContact": "عنوان مكتب المحامي",
+  "lawCaseTitle": "في قضية مفتوحة هلأ؟",
+  "lawCaseNo": "لا، لسا ما بلّشت",
+  "lawCaseYes": "إيه، في قضية شغالة",
+  "lawCaseRef": "رقم القضية (Aktenzeichen) إذا موجود",
+  "lawConvert": "حوّلها لقضية مع محامي",
+  "lawConvertAsk": "نحوّل هالطلب لقضية مع محامي؟",
+  "lawConvertSub": "الزبون رح يوصله طلب موافقة على مشاركة أوراقه مع المحامي. ما فيك تبعت أوراق قبل ما يوافق.",
+  "lawOpenCase": "افتح قضية مع محامي",
+  "lawOpened": "انفتحت القضية بملف الزبون، وناطرين موافقته",
+  "lawNoConsent": "الزبون لسا ما وافق على مشاركة أوراقه مع المحامي",
+  "lawLogTitle": "سجّل أوراق انبعتت للمحامي",
+  "lawLogNoFiles": "ما في ملفات بهالطلب",
+  "lawLogLine": "انبعت للمحامي",
+  "lawLogSave": "سجّل",
+  "lawConsentGive": "بوافق",
+  "navToday": "اليوم",
+  "navRequestsOffice": "الطلبات",
+  "navBookings": "مواعيدي",
+  "navBookingsOffice": "المواعيد",
+  "navClients": "الزبائن",
+  "bfToday": "اليوم",
+  "bfUpcoming": "الجاية",
+  "bfUnpaid": "بانتظار الدفع",
+  "bfAll": "الكل",
+  "bookUpcoming": "مواعيدي الجاية",
+  "bookPast": "مواعيد راحت أو انلغت",
+  "bookNone": "ما في مواعيد هون.",
+  "bookNotFound": "ما لقينا هالموعد. يمكن انلغى أو انحذف.",
+  "bookNewConsult": "احجز استشارة",
+  "bookNewArrange": "احجزلي موعد",
+  "bookingTitle": "موعدي",
+  "bookCallOpen": "وقت المكالمة إجا. اضغط اتصل، والمكالمة بتسكّر لحالها لما يخلص الوقت المحجوز.",
+  "bookCallWhen": "زر الاتصال بيشتغل قبل الموعد بـ5 دقايق، والمكالمة بتسكّر لحالها لما يخلص الوقت المحجوز.",
+  "bookAskOffice": "اسأل المكتب عن هالموعد",
+  "arrNextSteps": "منلاقيلك موعد ومنبعتلك الوقت بالرسائل. إذا لزم ورقة، بتطلع عندك هون.",
+  "officeClientFile": "ملف الزبون",
+  "lawOpenCaseSub": "بينفتح ملف قضية مع محامي لهالزبون، وبينطلب منه يوافق على إرسال أوراقه للمحامي.",
+  "needsYouTag": "مطلوب منك",
+  "needsYouTitle": "مطلوب منك",
+  "offerWaitingYou": "في عرض سعر بانتظار ردّك تحت",
+  "requestFile": "ملف الطلب",
+  "papersAsk": "اطلب أوراق",
+  "papersAskHint": "كل ورقة بسطر",
+  "papersAskTitle": "الأوراق المطلوبة:",
+  "papersSendBtn": "ابعت الأوراق",
+  "papersSent": "وصلت الأوراق للمكتب",
+  "papersSentLine": "بعتت الأوراق المطلوبة",
+  "paperPassport": "جواز السفر",
+  "paperResidence": "الإقامة",
+  "paperLetter": "البوست كامل (كل الصفحات)",
+  "paperBank": "كشف حساب البنك",
+  "paperRent": "عقد الإيجار",
+  "paperPayslip": "إثبات الدخل",
+  "reqStoryHow": "اكتب أو سجّل بصوتك، متل ما بتريح.",
+  "reqStoryNeeded": "اكتبلنا القصة أو سجّلها بصوتك",
+  "rfOpen": "مفتوحة",
+  "rfNew": "جديدة",
+  "rfWaiting": "بانتظار الزبون",
+  "rfDone": "خلصت",
+  "rfTopic": "حسب الموضوع",
+  "voiceTapToRecord": "اضغط وسجّل بصوتك",
+  "voiceTooShort": "التسجيل قصير كتير",
+  "voiceTapToStop": "عم نسجّل {time} – اضغط لتوقف",
+  "@voiceTapToStop": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceReady": "رسالة صوتية جاهزة {time}",
+  "@voiceReady": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "callTimeLeft": "باقي {time}",
+  "@callTimeLeft": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "callTwoMinutes": "باقي أقل من دقيقتين، المكالمة بتسكّر لحالها بآخر الوقت",
+  "callTimeUp": "خلص وقت الاستشارة المحجوز",
+  "homeMainLetter": "عندي بوست أو معاملة",
+  "homeAllServices": "كل الخدمات",
+  "homeLessServices": "أقل",
+  "callPapers": "أوراق الموعد",
+  "apptTitle": "أوراق وأسئلة هالموعد",
+  "apptHint": "صوّر البوست، أو ابعت صورة أو ملف أو صوت أو رسالة. المكتب بيشوفها قبل الموعد وبوقته.",
+  "apptHintOffice": "اللي بيبعته الزبون لهالموعد بيطلع هون، وفيك ترد.",
+  "apptScan": "صوّر البوست",
+  "apptWrite": "اكتب سؤالك…",
+  "apptTag": "لموعد {date}",
+  "@apptTag": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "countDays": "بعد {days} يوم و{hours} ساعة",
+  "@countDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "countIn": "بعد {clock}",
+  "@countIn": {
+    "placeholders": {
+      "clock": {
+        "type": "String"
+      }
+    }
+  },
+  "countOpen": "هلأ وقت الموعد · باقي {clock}",
+  "@countOpen": {
+    "placeholders": {
+      "clock": {
+        "type": "String"
+      }
+    }
+  },
+  "countOver": "خلص وقت الموعد",
+  "callOpensHint": "زر الاتصال بيظهر قبل الموعد بدقيقة وبيضل لآخره.",
+  "callWaitConfirm": "زر الاتصال بيظهر قبل الموعد بدقيقة.",
+  "voiceOnCall": "أنت عالخط، احكي مباشرة.",
+  "voicePause": "إيقاف مؤقت",
+  "voiceResume": "كمّل التسجيل",
+  "turnNewOffice": "جديد",
+  "turnNewClient": "وصل للمكتب",
+  "turnWorkOffice": "عم نشتغل",
+  "turnWorkClient": "عم نشتغل عليه",
+  "turnClientOffice": "ناطرين الزبون",
+  "turnDoneOffice": "خلص",
+  "turnDoneClient": "خلص ✓",
+  "rfWorking": "شغالين",
+  "bfPast": "القديمة",
+  "unpaidBanner": "مواعيد لسا ما اندفعت: {count}",
+  "@unpaidBanner": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vmAsk": "اطلب الوكالة",
+  "vmAsked": "وصل طلب الوكالة للزبون",
+  "vmNeededText": "المكتب بدو منك وكالة حتى يحكي باسمك مع الدائرة.",
+  "vmOpenBtn": "افتح الوكالة ووقّع",
+  "vmSentBtn": "وقّعتها وبعتّها",
+  "vmDoneLine": "✓ وقّعت الوكالة وبعتّها",
+  "newReqApptHint": "بدك موعد عند دائرة أو طبيب؟ اكتبه هون.",
+  "todayNothing": "ما في شي بدو تصرّف هلأ ✓",
+  "todayConfirm": "مواعيد لسّا ما اندفعت",
+  "todayCalls": "مواعيد اليوم",
+  "todayReply": "رسائل بدها رد",
+  "todayRequests": "طلبات جديدة",
+  "todayArrange": "طلبات موعد",
+  "todayInterpret": "طلبات ترجمة",
+  "nextWaitReply": "رسالة بدها رد",
+  "nextAppt": "موعد {when}",
+  "@nextAppt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "nextNewRequest": "طلب جديد",
+  "nextWaitClient": "ناطرين الزبون",
+  "nextNothing": "ما في شي مستني",
+  "papersFromRequest": "من طلب: {title}",
+  "@papersFromRequest": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "papersFromAppt": "من موعد {date}",
+  "@papersFromAppt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "papersFromChat": "من المواعيد",
+  "papersEmpty": "ما بعت أوراق بعد.",
+  "bookingMore": "المزيد",
+  "walletScan": "صوّر ورقة",
+  "@walletScan": {
+    "placeholders": {}
+  },
+  "walletAddNew": "ضيف ملف جديد",
+  "@walletAddNew": {
+    "placeholders": {}
+  },
+  "walletScanSub": "صوّرها وسمّيها، وبتنحفظ ملف PDF.",
+  "@walletScanSub": {
+    "placeholders": {}
+  },
+  "walletFromPhone": "ملف أو صورة من الموبايل",
+  "@walletFromPhone": {
+    "placeholders": {}
+  },
+  "paperName": "شو اسم هالورقة؟",
+  "@paperName": {
+    "placeholders": {}
+  },
+  "paperNameHint": "مثلاً: الإقامة، عقد البيت",
+  "@paperNameHint": {
+    "placeholders": {}
+  },
+  "paperExpiry": "تاريخ الانتهاء (إذا إلها)",
+  "@paperExpiry": {
+    "placeholders": {}
+  },
+  "paperSave": "احفظ الملف",
+  "@paperSave": {
+    "placeholders": {}
+  },
+  "statusPaid": "مدفوع",
+  "officeMarkPaid": "تم الدفع (بالمكتب أو تحويل)",
+  "apptClosed": "انتهى الموعد وانسكّرت المحادثة. إذا بدك تكمّل، احجز استشارة جديدة.",
+  "apptClosedOffice": "انتهى الموعد وانسكّرت محادثته. كمّل مع الزبون من ملفه.",
+  "apptClosedCancelled": "الموعد ملغي، المحادثة مسكّرة.",
+  "apptBookAgain": "احجز استشارة جديدة",
+  "planThenMonthly3": "أول دفعة بتغطي أول 3 شهور. بعدين {price} كل شهر، وبتوقفو بأي وقت لآخر الشهر.",
+  "@planThenMonthly3": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "planRuleCap": "لحد {n} معاملات جديدة بالشهر للشخص، ولحد {f} للعيلة. إذا في أكتر، منتفق معك على سعر مخفّض قبل ما نبلّش.",
+  "@planRuleCap": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "f": {
+        "type": "int"
+      }
+    }
+  },
+  "planRuleEarlyCancel": "إذا وقّفت الاشتراك بأول 3 شهور، بيرجعلك يلي دفعتو ناقص الخدمات يلي استعملتها بسعرها العادي (الاستشارة بسعرها، وكل بوست {post}).",
+  "@planRuleEarlyCancel": {
+    "placeholders": {
+      "post": {
+        "type": "String"
+      }
+    }
+  },
+  "planWant": "بدي اشترك",
+  "planWantNote": "بيوصل طلبك للمكتب، ومنحكي معك عالدفع (بالمكتب أو تحويل). بعد الدفع منفعّلك الاشتراك.",
+  "planWantTitle": "طلب اشتراك",
+  "planWantDetails": "عدد الأشخاص: {n}، الدفع: {billing}، أول دفعة: {first}",
+  "@planWantDetails": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "billing": {
+        "type": "String"
+      },
+      "first": {
+        "type": "String"
+      }
+    }
+  },
+  "planWantSent": "وصل طلبك للمكتب. رح نحكي معك عالدفع قريباً.",
+  "planUsed": "استعملت {used} من {cap} معاملات هالشهر",
+  "@planUsed": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "cap": {
+        "type": "int"
+      }
+    }
+  },
+  "officeSubTitle": "اشتراك الزبون",
+  "officeSubNone": "مو مشترك",
+  "officeSubActive": "مشترك لحد {date}",
+  "@officeSubActive": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "officeSubOn": "فعّل الاشتراك (دفع)",
+  "officeSubOff": "وقّف الاشتراك",
+  "officeSubDone": "تم.",
+  "chatLockedTitle": "المحادثة صارت جوّا كل طلب",
+  "chatLockedText": "كل موضوع إلو طلب، وجوّا الطلب بتحكي معنا وبتبعت أوراقك. افتح طلبك أو اعمل طلب جديد أو احجز استشارة.",
+  "fileIntoRequest": "حطها بملف",
+  "fileNewTopic": "أو طلب جديد بموضوع:",
+  "fileIntoDone": "انحطّت بالملف.",
+  "sendWhereTitle": "لوين نبعتها؟",
+  "sendWhereNote": "بدون اشتراك، الأوراق بتروح جوّا طلب أو موعد، مشان تنحفظ بمكانها.",
+  "sendWhereNew": "طلب جديد",
+  "sendWhereBooking": "موعدي {when}",
+  "@sendWhereBooking": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "sendPapersTitle": "أوراق شخصية",
+  "homeHi": "أهلاً،",
+  "homeHiName": "أهلاً {name}،",
+  "@homeHiName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeLawyer": "قضية مع محامي",
+  "homeLawyerSub": "منتابع قضيتك مع المحامي ومنترجملك.",
+  "accountFold": "حسابي: الإيميل وكلمة السر والخروج",
+  "callClientFile": "ملف الزبون",
+  "clientAllPapers": "كل أوراقه",
+  "clientSharedLines": "معلومات بعتها من أوراقه",
+  "staffTitle": "المساعدين",
+  "staffSub": "ضيف مساعد بإيميله. بيقدر يشتغل بكل شي، بس ما بيضيف موظفين وما بيغيّر إعدادات المصاري.",
+  "staffEmail": "إيميل المساعد",
+  "staffAdd": "ضيف",
+  "staffRemove": "شيل",
+  "staffRemoveAsk": "نشيل {name} من المساعدين؟",
+  "@staffRemoveAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "staffNoAccount": "هالإيميل ما إلو حساب لسّا. خلّي المساعد ينزّل التطبيق ويعمل حساب أول.",
+  "staffIsAdmin": "هاد حساب المدير، ما بيتغيّر من هون.",
+  "staffSelf": "ما فيك تغيّر حسابك إنت.",
+  "staffDone": "تم.",
+  "staffAdmin": "مدير",
+  "staffNone": "ما في مساعدين لسّا.",
+  "staffNeedsServer": "بيشتغل بعد تحديث السيرفر (0033).",
+  "catCar": "ورشات سيارات",
+  "catMoving": "شركات نقل",
+  "catCleaning": "شركات تنظيف",
+  "catRealestate": "مكاتب عقارات",
+  "catHair": "كوافيرات وحلاقين",
+  "reqSearchName": "دوّر باسم الزبون",
+  "chatToRequests": "طلباتي",
+  "pshareTitle": "خلّي مكتب حلول يشوف ملفي",
+  "pshareOffNote": "مطفى: أوراقك وأرقامك على موبايلك بس.",
+  "pshareOnNote": "مشغّل: المكتب بيشوف نسخة من أوراقك وأرقامك وبتتحدث لحالها، مشان يعبّيلك طلباتك. بتقدر تطفيه بأي وقت.",
+  "pshareOnTitle": "تشغيل مشاركة ملفك؟",
+  "pshareOnText": "رح تنحفظ نسخة من أوراقك وأرقامك، وأوراق ولادك تحت 18 سنة (مع الصور)، بمكان خاص ما بيشوفه غير موظفين مكتب حلول، مشان يعبّولك طلباتك وأوراقك.\n\nأفراد العيلة الكبار (18 وفوق) بيدخلوا بس إذا علّمت عندهن «هو موافق».\n\nكل مرة بيفتح حدا من المكتب ملفك بتنسجل.\nإذا طفيته، بتنمسح النسخة من السيرفر.",
+  "pshareOnYes": "موافق، شغّل",
+  "pshareOffTitle": "وقف المشاركة؟",
+  "pshareOffText": "رح تنمسح نسخة ملفك من السيرفر، والمكتب ما عاد يشوفها. أوراقك على موبايلك بتضل متل ما هي. الأوراق اللي بعتها جوّا طلباتك بتضل بالطلب.",
+  "pshareOffYes": "وقّف وامسح النسخة",
+  "pshareOnDone": "تمام، المكتب صار يشوف ملفك",
+  "pshareOffDone": "وقفت المشاركة وانمسحت النسخة",
+  "pshareFailed": "ما زبط، تأكد من الإنترنت وجرب مرة تانية",
+  "pshareLogTitle": "مين فتح ملفي",
+  "pshareLogEmpty": "لسا ما حدا فتحه",
+  "pshareOffice": "مكتب حلول",
+  "pshareOfficeBtn": "ملفه الشخصي (شاركه معنا)",
+  "pshareOfficeNone": "الزبون ما شارك ملفه الشخصي",
+  "pshareOfficeUpdated": "آخر تحديث: {date}",
+  "pshareOfficeLogged": "فتح هالملف بينسجل، والزبون بيشوفه.",
+  "@pshareOfficeUpdated": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "authTile": "جهّز معاملتك",
+  "authTileSub": "شو بيلزمك من أوراق؟",
+  "authIntro": "اختار المعاملة، ومنقارن مع أوراقك اللي عالموبايل. القوائم إرشادية، والمكتب بيشيك حالتك.",
+  "authSearch": "دوّر: جوب سنتر، كيندرغلد، إقامة...",
+  "authGroupMoney": "مساعدات مالية",
+  "authGroupFamily": "العيلة",
+  "authGroupHousing": "السكن",
+  "authGroupResidence": "الإقامة",
+  "authNone": "ما لقينا شي. جرّب كلمة تانية، أو ابعت طلب عادي.",
+  "authOffice": "الدائرة: {office}",
+  "@authOffice": {
+    "placeholders": {
+      "office": {
+        "type": "String"
+      }
+    }
+  },
+  "authPapers": "الأوراق اللي بتنطلب عادةً (إرشادية)",
+  "authHave": "موجودة",
+  "authMissing": "ناقصة",
+  "authExpired": "منتهية، مو صالحة",
+  "authCheck": "مو محفوظة بأوراقي، شيك إذا معك",
+  "authAddMissing": "إضافة المستند الناقص",
+  "authLocked": "أوراقك مقفولة. افتحها لنشوف شو معك وشو ناقصك.",
+  "authUnlock": "افتح أوراقي",
+  "authCount": "معك {have} من {all}",
+  "@authCount": {
+    "placeholders": {
+      "have": {
+        "type": "String"
+      },
+      "all": {
+        "type": "String"
+      }
+    }
+  },
+  "authSend": "ابعت الطلب لمكتب حلول",
+  "authConsentTitle": "شو بدك تبعت مع الطلب؟",
+  "authConsentNote": "ما بيطلع شي من موبايلك إلا اللي بتختارو هون، وبيروح لمكتب حلول بس.",
+  "authConsentNone": "ما في أوراق صالحة لتنبعت، رح تنبعت القائمة بس.",
+  "authConsentAgree": "موافق إبعت اللي اخترتو لمكتب حلول",
+  "authSent": "وصل طلبك لمكتب حلول",
+  "authOpenRequest": "افتح الطلب",
+  "authHead": "بدي مساعدة بمعاملة",
+  "authHaveTitle": "بعتلكن هالأوراق:",
+  "authMissingTitle": "ناقصتني:",
+  "authExpiredTitle": "عندي بس منتهية:",
+  "authCheckTitle": "لازم أتأكد منها:",
+  "authNote": "(القائمة إرشادية، المكتب بيشيك الحالة.)",
+  "authNr": "رقم:",
+  "authUntil": "صالح لـ",
+  "actMenu": "إجراء",
+  "rejectAct": "رفض الطلب",
+  "rejectTitle": "ليش منرفض الطلب؟",
+  "rejectR1": "هاد الطلب برّا خدماتنا",
+  "rejectR2": "ما منقدر نساعدك فيه هلق",
+  "rejectR3": "ناقصنا معلومات، ابعته من جديد",
+  "rejectNote": "سبب بكلامك (اختياري)",
+  "rejectSend": "ارفض وابلّغ الزبون",
+  "rejectedLine": "للأسف ما قدرنا نقبل هالطلب.",
+  "rejectedDone": "انرفض الطلب وانبلّغ الزبون",
+  "chatPinTitle": "محادثة حلول",
+  "chatPinSub": "اكتب أو ابعت رسالة صوتية للمكتب بأي وقت",
+  "lawSpecOffice": "ما بعرف، المكتب بيحدد",
+  "profileCity": "المدينة (اختياري)",
+  "lawOffer1Label": "تواصل مع محامي – 50 €",
+  "lawOffer1Text": "منتواصل مع محامي مناسب، منشرحلو قضيتك، ومنحجزلك موعد عندو.\nأتعاب المحامي ورسوم المحكمة مو داخلة بالسعر، بتدفعها للمحامي مباشرة.",
+  "lawOffer2Label": "متابعة القضية للآخر – 200 €",
+  "lawOffer2Text": "منتابع قضيتك من البداية للنهاية: التواصل مع المحامي، الأوراق والترجمة، المواعيد، ومنخبّرك بكل جديد.\nنحن مو مكتب محاماة. أتعاب المحامي ورسوم المحكمة مو داخلة بالسعر، بتدفعها للمحامي مباشرة.",
+  "offerVmNote": "بعد ما تدفع، بيطلعلك طلب توقيع الوكالة (مرة وحدة لكل الخدمات)، وبعدها منبلش.",
+  "officeMsgTitle": "رسالة للزبون",
+  "officeMsgNote": "بتنفتحلو طلب جديد اسمو «رسالة من حلول»، وبيوصلو إشعار، وبيرد جوّاه.",
+  "officeMsgSend": "ابعت",
+  "officeMsgSent": "انبعتت ✓",
+  "officeMsgFailed": "ما انبعتت. جرّب كمان مرة.",
+  "dirSpecUnknown": "{count, plural, =1{محامي واحد اختصاصو مو معروف} other{{count} محامي اختصاصهن مو معروف}}",
+  "@dirSpecUnknown": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dirSpecUnknownHint": "ممكن يشتغلو بهالمجال، اتصل واسأل قبل.",
+  "dirOfficial": "من السجل الرسمي",
+  "specBraces": "تقويم أسنان",
+  "specOralSurgery": "جراحة فم وفك",
+  "specImplant": "زراعة أسنان",
+  "specIntegration": "دورة اندماج",
+  "specAlpha": "تعليم قراءة وكتابة",
+  "specDeaf": "للصم",
+  "draftRestored": "رجّعنالك اللي كنت كاتبو قبل.",
+  "draftDiscard": "امسحو",
+  "reqDelete": "احذف الطلب",
+  "reqDeleteAsk": "بدك تحذف هالطلب؟",
+  "reqDeleteSub": "بيختفي من طلباتك. المكتب بيشوف إنك حذفتو.",
+  "reqDeleted": "انحذف الطلب",
+  "reqDeleteRefused": "ما بتقدر تحذفو هلق: المكتب بلّش فيه أو دفعت. احكي مع المكتب.",
+  "reqDeleteNotReady": "الحذف لسا مو جاهز عالسيرفر، جرّب بعدين.",
+  "reqDeletedByClient": "الزبون حذفه",
+  "reqClientName": "الزبون",
+  "newMessage": "رسالة جديدة",
+  "famOfficeOk": "هو موافق يشوف مكتب حلول أوراقو",
+  "famOfficeOkSub": "لازم للكبار (18 وفوق): اسألو قبل. بدون هالعلامة أوراقو بتضل عموبايلك بس.",
+  "reqJoinAsk": "زيدها عالطلب المفتوح؟",
+  "reqJoinSub": "عندك طلب مفتوح عن «{topic}» ولسا ما إجاك سعر. منزيد هالبوست عليه، أو منفتح طلب لحالو؟",
+  "@reqJoinSub": {
+    "placeholders": {
+      "topic": {
+        "type": "String"
+      }
+    }
+  },
+  "reqJoinYes": "زيدها عالمفتوح",
+  "reqJoinNo": "طلب لحالو",
+  "reqJoined": "انزادت عالطلب المفتوح",
+  "dirHululOk": "مؤكد من حلول",
+  "dirArabicYes": "بيحكوا عربي",
+  "dirArabicNo": "ما بيحكوا عربي",
+  "dashTitle": "الأرقام",
+  "dashOpen": "طلبات مفتوحة",
+  "dashNew": "طلبات جديدة",
+  "dashMessages": "رسائل جديدة",
+  "dashClients": "زبائن",
+  "dashPaid": "انْدفع هالشهر",
+  "dashWaitPay": "بانتظار الدفع",
+  "dashRating": "راضيين",
+  "dashDirectory": "تعديلات الدليل",
+  "dirReviewHint": "دوّر على محامي أو دكتور أو أي محل، وعلّم «مؤكد من حلول» إذا بتعرفو منيح، و«بيحكوا عربي» بس بعد ما تتأكد بالتلفون. الزبائن بيشوفوا العلامة.",
+  "dirReviewSearch": "الاسم أو الشارع أو الرقم البريدي",
+  "dirReviewArabic": "لازم تنراجع: مواقع فيها عربي",
+  "dirReviewArabicSub": "موقعهن فيه حروف عربية بس ما في جملة واضحة إنهن بيحكوا عربي. اتصل وعلّم.",
+  "dirReviewFailed": "ما انحفظ، تأكد من الإنترنت",
+  "dirReviewDone": "اللي تأكدنا منهن ({n})",
+  "@dirReviewDone": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "catJobs": "شغل وشركات",
+  "specTemp": "شركات وسيطة (Zeitarbeit)",
+  "specEmployer": "معامل ومستودعات بتشغّل",
+  "jobsNote": "شركات موجودة بلايبزيغ وبتشغّل عمال (فحصنا إنو موجودة). الشركة الوسيطة بتوظّفك هي وبتبعتك تشتغل عند شركات تانية. ما منعرف إذا في شغل هلق: اتصل فيهن أو شوف موقعهن.",
+  "specSecurity": "أمن وحراسة",
+  "specCare": "رعاية وتمريض (Pflege)",
+  "specConstruction": "بناء وورشات",
+  "homePlanTitle": "اشترك، وكل أوراقك علينا",
+  "homePlanBody": "منتابعلك كل بوستاتك ومعاملاتك كل شهر، إلك ولعيلتك.",
+  "homePlanChip1": "كل البوستات",
+  "homePlanChip2": "استشارات كل شهر",
+  "homePlanChip3": "إلك ولعيلتك",
+  "homePlanPerMonth": "بالشهر للشخص",
+  "homePlanGo": "شوف الاشتراك",
+  "nmTitleOne": "وصلتك رسالة جديدة",
+  "nmTitleMany": "وصلك رسايل جديدة بـ {n} طلبات",
+  "nmMore": "و{n} كمان تحت",
+  "nmOffer": "وصلك سعر من المكتب",
+  "nmVollmacht": "المكتب بدو منك توقيع وكالة",
+  "nmPapers": "المكتب بدو منك أوراق",
+  "nmFile": "رسالة صوتية أو ملف",
+  "inboxRejected": "المكتب ما قدر ياخد طلبك",
+  "@nmTitleMany": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@nmMore": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "waitHours": "{n} ساعة",
+  "waitDays": "{n} يوم",
+  "lateTitle": "الشغل المتأخر",
+  "avgReply": "متوسط أول رد (30 يوم)",
+  "lateCount": "ناطرين رد أكتر من يوم",
+  "lateListTitle": "عملاء ناطرين رد من المكتب",
+  "lateNone": "ما في حدا ناطر أكتر من يوم. ممتاز!",
+  "lateWaits": "ناطر من {wait}",
+  "staffWorkTitle": "شغل الموظفين هالشهر",
+  "staffWorkNone": "ما في ردود هالشهر لسا",
+  "staffUnnamed": "بلا اسم",
+  "staffLines": "{n} رد",
+  "moneyTitle": "المصاري",
+  "moneyPrev": "الشهر اللي قبل",
+  "moneyNext": "الشهر اللي بعد",
+  "moneyIncome": "الدخل هالشهر",
+  "moneyConsult": "منها استشارات",
+  "moneyServices": "منها خدمات (أوراق ومعاملات)",
+  "moneyCount": "عدد الدفعات",
+  "moneyCsv": "ملف للمحاسب (Excel)",
+  "moneyCsvNote": "فيه كل دفعة بهالشهر (التاريخ، العميل، الخدمة، المبلغ). الاشتراكات بتنحسب عن طريق Stripe، فخود تقرير Stripe معو.",
+  "subsTitle": "الاشتراكات",
+  "subsActive": "مشتركين هلق",
+  "subsSplit": "شهري / سنوي",
+  "subsSplitValue": "{m} / {y}",
+  "subsPeople": "أشخاص داخلين بالاشتراكات",
+  "subsIncome": "دخل الاشتراكات بالشهر (تقريباً)",
+  "subsEnding": "لغوا وبيخلصوا بآخر المدة",
+  "subsUnpaid": "ما دفعوا",
+  "moneyList": "الدفعات",
+  "moneyNone": "ما في دفعات بهالشهر.",
+  "moneyOnline": "أونلاين",
+  "moneyAtOffice": "بالمكتب",
+  "annTitle": "إعلان لكل العملاء",
+  "annHint": "بيوصل لكل العملاء: إشعار عالموبايل، وبيطلع فوق بالرئيسية. اكتب بس أخبار المكتب (عطلة، دوام، خدمة جديدة)، ولا مرة بيانات عميل.",
+  "annTitleField": "العنوان",
+  "annTitleEx": "مثلاً: المكتب مسكّر بالعطلة",
+  "annBodyField": "النص",
+  "annUntilDefault": "بيضل بالرئيسية {n} يوم",
+  "annUntil": "بيضل بالرئيسية لحد {date}",
+  "annUntilPick": "غيّر",
+  "annSend": "ابعت لكل العملاء",
+  "annConfirmTitle": "نبعتو لكل العملاء؟",
+  "annConfirmBody": "كل العملاء رح يوصلهن إشعار عالموبايل. ما فيك ترجّع الإشعار، بس فيك تشيل الإعلان من التطبيق.",
+  "annSent": "انبعت لكل العملاء.",
+  "annPast": "الإعلانات اللي انبعتت",
+  "annNone": "ما في إعلانات لسا.",
+  "annLive": "ظاهر هلق",
+  "annOver": "خلص وقتو",
+  "annFromOffice": "من مكتب حلول",
+  "annClose": "سكّر",
+  "@waitHours": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@waitDays": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@staffLines": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@annUntilDefault": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@subsSplitValue": {
+    "placeholders": {
+      "m": {
+        "type": "int"
+      },
+      "y": {
+        "type": "int"
+      }
+    }
+  },
+  "@lateWaits": {
+    "placeholders": {
+      "wait": {
+        "type": "String"
+      }
+    }
+  },
+  "@annUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "earlyStartCheck": "بطلب منكم تبلّشوا فوراً، وعارف إنو حق التراجع بيخلص لما الخدمة تنعمل كاملة.",
+  "cancelEntry": "ألغي اشتراكك هون",
+  "cancelEntrySub": "إلغاء الاشتراك مع تأكيد",
+  "cancelWho": "مين عم يلغي؟",
+  "cancelName": "الاسم",
+  "cancelWhich": "أي عقد؟",
+  "cancelContract": "اشتراك حلول، {billing}، {n} شخص",
+  "cancelKindOrdinary": "إلغاء عادي بأقرب موعد ممكن",
+  "cancelKindExtra": "إلغاء استثنائي لسبب مهم",
+  "cancelReason": "سبب الإلغاء",
+  "cancelReasonNeeded": "اكتب السبب.",
+  "cancelEffectiveOn": "الإلغاء بيصير ساري بتاريخ: {date}",
+  "cancelNow": "ألغي الاشتراك هلق",
+  "cancelNoSub": "ما عندك اشتراك شغّال.",
+  "cancelFailed": "ما انحفظ الإلغاء. جرّب بعد شوي أو ابعت إيميل لـ info@hulul.de.",
+  "cancelDoneTitle": "وصلنا إلغاء الاشتراك",
+  "cancelDoneAt": "وصل بتاريخ {date} الساعة {time}",
+  "cancelDoneNote": "صوّر الشاشة أو انسخ التأكيد. إذا كنت بأول 3 شهور، المكتب بيحكي معك عن رجعة المصاري.",
+  "cancelCopy": "انسخ التأكيد",
+  "cancelCopied": "اننسخ.",
+  "cancelledOn": "ملغى بتاريخ {date}",
+  "officeSubCancelled": "ملغى بتاريخ {date}",
+  "@cancelContract": {
+    "placeholders": {
+      "billing": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@cancelEffectiveOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@cancelDoneAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@cancelledOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@officeSubCancelled": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "pushOk": "الإشعارات: شغّالة ✓",
+  "pushFailed": "الإشعارات: ما اشتغلت – {err}",
+  "@pushFailed": {
+    "placeholders": {
+      "err": {
+        "type": "String"
+      }
+    }
+  },
+  "pushStarting": "الإشعارات: عم تتجهّز…",
+  "pushNotSet": "الإشعارات: مو مفعّلة بهالنسخة",
+  "pushRetry": "جرّب مرة تانية",
+  "nmBannerFrom": "رسالة جديدة من {who}",
+  "@nmBannerFrom": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "nmBannerMany": "عندك {n} رسائل جديدة بالطلبات",
+  "@nmBannerMany": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "nmBannerOffice": "مكتب حلول",
+  "nmBannerClient": "عميل",
+  "nmBannerOpen": "افتح",
+  "pshareNoAccess": "السيرفر ما سمح بفتح الملف. ممكن العميل سكّر المشاركة أو الملف انحذف. جرّب تحدّث الصفحة."
+}

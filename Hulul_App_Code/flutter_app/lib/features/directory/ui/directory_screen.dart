@@ -1,0 +1,564 @@
+import '../../providers/ui/partner_profile_screen.dart' show partnerShareText;
+import '../../../core/share_link.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../providers/data/provider_application.dart';
+import '../../providers/ui/provider_screen.dart' show providerKindLabel, languageLabel;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/hidden_services.dart';
+import '../../interpret/ui/translators_screen.dart'
+    show OpenOfficeCard, OpenTranslator, isTranslatorWord, openTranslatorsProvider;
+
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/choice_pill.dart';
+import '../../../core/widgets/state_views.dart';
+import '../../../l10n/app_localizations.dart';
+import '../data/directory_repository.dart';
+import '../data/place.dart';
+import 'place_detail_screen.dart';
+
+String categoryLabel(AppLocalizations t, PlaceCategory c) => switch (c) {
+      PlaceCategory.doctor => t.catDoctor,
+      PlaceCategory.dentist => t.catDentist,
+      PlaceCategory.psy => t.catPsy,
+      PlaceCategory.lawyer => t.catLawyer,
+      PlaceCategory.tax => t.catTax,
+      PlaceCategory.driving => t.catDriving,
+      PlaceCategory.language => t.catLanguage,
+      PlaceCategory.car => t.catCar,
+      PlaceCategory.moving => t.catMoving,
+      PlaceCategory.cleaning => t.catCleaning,
+      PlaceCategory.realestate => t.catRealestate,
+      PlaceCategory.hair => t.catHair,
+      PlaceCategory.jobs => t.catJobs,
+    };
+
+/// Selected category; the home screen sets it before opening the directory.
+final directoryCategoryProvider =
+    NotifierProvider<DirectoryCategory, PlaceCategory?>(DirectoryCategory.new);
+
+class DirectoryCategory extends Notifier<PlaceCategory?> {
+  @override
+  PlaceCategory? build() => null;
+
+  void select(PlaceCategory? c) => state = c;
+}
+
+class DirectoryScreen extends ConsumerStatefulWidget {
+  const DirectoryScreen({super.key});
+
+  @override
+  ConsumerState<DirectoryScreen> createState() => _DirectoryScreenState();
+}
+
+/// Rows of exactly the chosen category (null = all), then search, Arabic and
+/// specialty filters. Pure, so a test can check that a chosen category never
+/// shows rows of another one.
+List<Place> filterPlaces(List<Place> all,
+        {PlaceCategory? category, String query = '', bool arabicOnly = false, String? spec}) =>
+    all
+        .where((p) => category == null || p.category == category)
+        .where((p) => p.matches(query))
+        .where((p) => !arabicOnly || p.arabic)
+        .where((p) => spec == null || specsFor(category) == null || placeHasSpec(p, spec))
+        .toList()
+      // Official titles first, then the lawyer's own website (owner 2026-12-08).
+      ..sort((a, b) => spec == null ? 0 : specTier(b, spec) - specTier(a, spec));
+
+/// With a field chosen: the places whose fields are not known at all, shown
+/// below the matches so no lawyer disappears (owner 2026-12-08).
+List<Place> unknownSpecPlaces(List<Place> all,
+        {PlaceCategory? category, String query = '', bool arabicOnly = false, String? spec}) =>
+    spec == null || specsFor(category) == null
+        ? const []
+        : filterPlaces(all, category: category, query: query, arabicOnly: arabicOnly)
+            .where(specUnknown)
+            .toList();
+
+/// Translator / provider hits (the "unverified" cards) appear only in "all"
+/// and "language", and only for a real search.
+bool showTranslatorHits(PlaceCategory? category, String query) =>
+    query.trim().length >= 2 && (category == null || category == PlaceCategory.language);
+
+class _DirectoryScreenState extends ConsumerState<DirectoryScreen> {
+  String _query = '';
+  String? _spec; // doctor / lawyer specialty (2026-12-01)
+  bool _arabicOnly = false;
+  bool _providers = false; // "مترجمين ومختصين" chip
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final places = ref.watch(placesProvider);
+    final category = ref.watch(directoryCategoryProvider);
+
+    return Scaffold(
+      appBar: AppBar(title: Text(t.homeDirectorySection)),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpace.m, AppSpace.s, AppSpace.m, 0),
+            child: TextField(
+              key: const Key('directory-search'),
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                hintText: t.directorySearchHint,
+              ),
+              onChanged: (v) => setState(() => _query = v),
+            ),
+          ),
+          SizedBox(
+            height: 56,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.m, vertical: AppSpace.s),
+              children: [
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: AppSpace.s),
+                  child: Center(
+                    child: ChoicePill(
+                      key: const Key('dir-arabic'),
+                      label: t.arabicSpeaks,
+                      selected: _arabicOnly,
+                      onTap: () => setState(() => _arabicOnly = !_arabicOnly),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: AppSpace.s),
+                  child: Center(
+                    child: ChoicePill(
+                      key: const Key('dir-providers'),
+                      icon: Icons.translate,
+                      label: t.dirProviders,
+                      selected: _providers,
+                      onTap: () => setState(() => _providers = !_providers),
+                    ),
+                  ),
+                ),
+                _chip(t.catAll, null, category),
+                for (final c in PlaceCategory.values) _chip(categoryLabel(t, c), c, category),
+              ],
+            ),
+          ),
+          if (!_providers && specsFor(category) != null)
+            SizedBox(
+              height: 44,
+              child: ListView(
+                key: const Key('spec-row'),
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.m),
+                children: [
+                  for (final k in [null, ...specsFor(category)!.keys])
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(end: AppSpace.s),
+                      child: Center(
+                        child: ChoicePill(
+                          key: ValueKey('spec-${k ?? 'all'}'),
+                          label: k == null ? t.catAll : specLabel(t, k),
+                          selected: _spec == k,
+                          onTap: () => setState(() => _spec = k),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          if (_providers)
+            Expanded(child: _ProviderList(query: _query))
+          else
+          Expanded(
+            child: places.when(
+              loading: () => const LoadingView(),
+              error: (_, _) => ErrorView(onRetry: () => ref.invalidate(placesProvider)),
+              data: (all) {
+                final list = filterPlaces(all,
+                    category: category, query: _query, arabicOnly: _arabicOnly, spec: _spec);
+                // A search finds translators too (round 13): contact directly.
+                final unknown = unknownSpecPlaces(all,
+                    category: category, query: _query, arabicOnly: _arabicOnly, spec: _spec);
+                final people = !showTranslatorHits(category, _query)
+                    ? const <Widget>[]
+                    : _translatorHits(context, ref, _query);
+                if (list.isEmpty && people.isEmpty && unknown.isEmpty) {
+                  return EmptyView(
+                      message: _arabicOnly ? t.directoryArabicEmpty : t.directoryEmpty);
+                }
+                if (list.isEmpty) {
+                  return ListView(padding: const EdgeInsets.all(AppSpace.m), children: people);
+                }
+                return ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(AppSpace.m, 0, AppSpace.m, AppSpace.m),
+                  itemCount: list.length + 1 + (unknown.isEmpty ? 0 : unknown.length + 1),
+                  separatorBuilder: (_, _) => const SizedBox(height: AppSpace.s),
+                  itemBuilder: (context, i) {
+                    if (i == 0) {
+                      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        ...people,
+                        // Round 18: never promise open jobs.
+                        if (category == PlaceCategory.jobs)
+                          Container(
+                            key: const Key('jobs-note'),
+                            margin: const EdgeInsets.only(bottom: AppSpace.s),
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                                color: AppColors.goldSoft, borderRadius: BorderRadius.circular(AppRadius.button)),
+                            child: Text(t.jobsNote, style: const TextStyle(fontSize: AppText.s, height: 1.4)),
+                          ),
+                        Text(t.directoryCount(list.length),
+                            style: Theme.of(context).textTheme.labelLarge),
+                      ]);
+                    }
+                    if (i <= list.length) return _PlaceCard(place: list[i - 1]);
+                    if (i == list.length + 1) {
+                      return Padding(
+                        key: const Key('dir-unknown-head'),
+                        padding: const EdgeInsets.only(top: AppSpace.m),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(t.dirSpecUnknown(unknown.length),
+                              style: Theme.of(context).textTheme.titleSmall),
+                          Text(t.dirSpecUnknownHint,
+                              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.muted)),
+                        ]),
+                      );
+                    }
+                    return _PlaceCard(place: unknown[i - list.length - 2]);
+                  },
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _chip(String label, PlaceCategory? c, PlaceCategory? selected) => Padding(
+        padding: const EdgeInsetsDirectional.only(end: AppSpace.s),
+        child: Center(
+          child: ChoicePill(
+            label: label,
+            selected: selected == c,
+            onTap: () {
+              setState(() => _spec = null);
+              ref.read(directoryCategoryProvider.notifier).select(c);
+            },
+          ),
+        ),
+      );
+}
+
+class _PlaceCard extends StatelessWidget {
+  const _PlaceCard({required this.place});
+
+  final Place place;
+
+  Future<void> _open(BuildContext context, Uri uri) async {
+    final t = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!ok) messenger.showSnackBar(SnackBar(content: Text(t.couldNotOpenLink)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final web = Uri.tryParse(place.website);
+    // Compact (owner review 2026-11-24): name, address, category, then ONE
+    // row of small actions. Gold only as the text of the main action.
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Names and addresses are German: keep them left-to-right.
+          // Tap the name -> the place's own page (owner round 9).
+          InkWell(
+            key: ValueKey('place-${place.id}'),
+            onTap: () => context.push('/place',
+                extra: PlaceInfo(
+                  name: place.name,
+                  kind: categoryLabel(t, place.category),
+                  address: place.address,
+                  mapsUri: place.mapsUri,
+                  website: place.website,
+                  phone: place.phone,
+                  arabic: place.arabic,
+                  actionLabel: showArrangeEntries && bookablePlaces.contains(place.category) ? t.bookViaHulul : null,
+                  actionRoute: showArrangeEntries && bookablePlaces.contains(place.category) ? '/arrange' : null,
+                  actionExtra: place,
+                )),
+            child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(place.name,
+                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                if (place.address.isNotEmpty)
+                  Text(place.address,
+                      style: theme.textTheme.bodySmall?.copyWith(color: AppColors.muted)),
+              ],
+            ),
+          )),
+          const SizedBox(height: 4),
+          Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            Text(categoryLabel(t, place.category),
+                style: theme.textTheme.labelMedium?.copyWith(color: AppColors.muted)),
+            if (place.arabic) const ArabicBadge(),
+            if (place.official.isNotEmpty) const OfficialBadge(),
+            if (place.hululOk) const HululOkBadge(),
+          ]),
+          if (place.officialNames.isNotEmpty)
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: Text(
+                  '${place.category == PlaceCategory.lawyer ? 'Fachanwalt: ' : ''}'
+                  '${place.officialNames.take(4).map(_displayName).join(', ')}'
+                  '${place.officialNames.length > 4 ? ' …' : ''}',
+                  maxLines: 2, overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(color: AppColors.muted)),
+            ),
+          const Divider(height: 18),
+          Row(children: [
+            if (!showArrangeEntries || !bookablePlaces.contains(place.category)) const Spacer() else
+            Expanded(
+              child: TextButton.icon(
+                key: ValueKey('book-${place.id}'),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.goldText,
+                  alignment: AlignmentDirectional.centerStart,
+                  padding: EdgeInsets.zero,
+                ),
+                onPressed: () => context.push('/arrange', extra: place),
+                icon: const Icon(Icons.event_available, size: 20),
+                label: Text(t.bookViaHulul, style: const TextStyle(fontWeight: FontWeight.w700)),
+              ),
+            ),
+            IconButton(
+              tooltip: t.openInMaps,
+              onPressed: () => _open(context, place.mapsUri),
+              icon: const Icon(Icons.map_outlined, color: AppColors.navy),
+            ),
+            if (web != null && web.hasScheme)
+              IconButton(
+                tooltip: t.website,
+                onPressed: () => _open(context, web),
+                icon: const Icon(Icons.language, color: AppColors.navy),
+              ),
+          ]),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Awe, Markus" -> "Markus Awe".
+String _displayName(String n) {
+  final i = n.indexOf(',');
+  return i < 0 ? n : '${n.substring(i + 1).trim()} ${n.substring(0, i).trim()}';
+}
+
+/// Navy mark: official Fachanwalt title from the lawyers' register.
+class OfficialBadge extends StatelessWidget {
+  const OfficialBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AppColors.navy),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.verified_outlined, size: 15, color: AppColors.navy),
+          const SizedBox(width: 4),
+          Text(AppLocalizations.of(context).dirOfficial,
+              style: const TextStyle(
+                  fontSize: AppText.s, fontWeight: FontWeight.w700, color: AppColors.navy)),
+        ]),
+      );
+}
+
+/// Gold mark: checked by the Hulul office (round 18, admin app).
+class HululOkBadge extends StatelessWidget {
+  const HululOkBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        key: const Key('hulul-ok-badge'),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: AppColors.goldSoft,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AppColors.gold),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.workspace_premium_outlined, size: 15, color: AppColors.goldText),
+          const SizedBox(width: 4),
+          Text(AppLocalizations.of(context).dirHululOk,
+              style: const TextStyle(fontSize: AppText.s, fontWeight: FontWeight.w700, color: AppColors.goldText)),
+        ]),
+      );
+}
+
+/// Green mark: staff speak Arabic (owner 2026-11-23).
+class ArabicBadge extends StatelessWidget {
+  const ArabicBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: AppColors.okSoft,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AppColors.ok),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.check_circle, size: 15, color: AppColors.ok),
+          const SizedBox(width: 4),
+          Text(AppLocalizations.of(context).arabicSpeaks,
+              style: const TextStyle(
+                  fontSize: AppText.s, fontWeight: FontWeight.w700, color: AppColors.ok)),
+        ]),
+      );
+}
+
+/// Translators and specialists the office approved. Contact only: the
+/// platform never handles their money (owner 2026-11-22).
+class _ProviderList extends ConsumerWidget {
+  const _ProviderList({required this.query});
+  final String query;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppLocalizations.of(context);
+    // Round 14: with no search the open translation offices show too.
+    final cards = _translatorHits(context, ref, query);
+    if (cards.isEmpty) return EmptyView(message: t.dirProvidersEmpty, icon: Icons.translate);
+    return ListView(padding: const EdgeInsets.all(AppSpace.m), children: cards);
+  }
+}
+
+/// Checked partners and other translation offices that match [query].
+List<Widget> _translatorHits(BuildContext context, WidgetRef ref, String query) {
+  final t = AppLocalizations.of(context);
+  final q = query.trim().toLowerCase();
+  bool hit(ProviderApplication p) => [
+        p.name,
+        p.city,
+        p.plz,
+        p.about,
+        providerKindLabel(t, p.kind),
+        for (final l in p.languages) languageLabel(t, l),
+      ].any((v) => v.toLowerCase().contains(q));
+  return [
+    for (final p in ref.watch(approvedProvidersProvider))
+      if (hit(p)) _providerCard(context, t, p),
+    for (final o in (ref.watch(openTranslatorsProvider).value ?? const <OpenTranslator>[])
+        .where((o) => o.matches(query))
+        .take(query.trim().isEmpty || isTranslatorWord(query) ? 40 : 10))
+      Padding(padding: const EdgeInsets.only(bottom: 10), child: OpenOfficeCard(office: o)),
+  ];
+}
+
+Widget _providerCard(BuildContext context, AppLocalizations t, ProviderApplication p) =>
+        AppCard(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              const Icon(Icons.verified, color: AppColors.ok, size: 20),
+              const SizedBox(width: 6),
+              Expanded(
+                child: InkWell(
+                  key: ValueKey('dir-profile-${p.code}'),
+                  onTap: () => context.push('/t/${p.code}'),
+                  child: Text(p.name,
+                      style: const TextStyle(
+                          fontSize: AppText.l,
+                          fontWeight: FontWeight.w700,
+                          decoration: TextDecoration.underline)),
+                ),
+              ),
+              IconButton(
+                tooltip: t.share,
+                onPressed: () => shareText(partnerShareText(t, p)),
+                icon: const Icon(Icons.share, color: AppColors.navy),
+              ),
+            ]),
+            const SizedBox(height: 4),
+            Text('${providerKindLabel(t, p.kind)} · ${p.city} ${p.plz}'),
+            Wrap(spacing: 6, runSpacing: 4, children: [
+              if (p.sworn)
+                Chip(label: Text(t.intCertifiedTag), visualDensity: VisualDensity.compact),
+              if (p.freeUntil != null && DateTime.now().isBefore(p.freeUntil!))
+                Chip(label: Text(t.foundingPartner), visualDensity: VisualDensity.compact),
+            ]),
+            Text(p.languages.map((l) => languageLabel(t, l)).join('، '),
+                style: const TextStyle(color: AppColors.muted)),
+            if (p.about.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(p.about, maxLines: 3, overflow: TextOverflow.ellipsis),
+            ],
+            const SizedBox(height: 10),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              if (showAskTranslator && p.kind == ProviderKind.translator)
+                FilledButton.icon(
+                  key: const Key('dir-ask-translator'),
+                  onPressed: () => context.push('/interpret', extra: p.name),
+                  icon: const Icon(Icons.translate),
+                  label: Text(t.dirAskTranslator),
+                ),
+              if (p.phone.isNotEmpty)
+                OutlinedButton.icon(
+                  onPressed: () => launchUrl(Uri(scheme: 'tel', path: p.phone)),
+                  icon: const Icon(Icons.call),
+                  label: Text(t.call),
+                ),
+              if (whatsappUri(p.phone) != null)
+                OutlinedButton.icon(
+                  onPressed: () =>
+                      launchUrl(whatsappUri(p.phone)!, mode: LaunchMode.externalApplication),
+                  icon: const Icon(Icons.chat),
+                  label: const Text('WhatsApp'),
+                ),
+            ]),
+            const SizedBox(height: 6),
+            Text(t.dirProvidersNote, style: const TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
+          ]),
+        );
+
+String specLabel(AppLocalizations t, String k) => switch (k) {
+      'gp' => t.specGp,
+      'kids' => t.specKids,
+      'women' => t.specWomen,
+      'eyes' => t.specEyes,
+      'skin' => t.specSkin,
+      'ortho' => t.specOrtho,
+      'ent' => t.specEnt,
+      'internal' => t.specInternal,
+      'neuro' => t.specNeuro,
+      'uro' => t.specUro,
+      'heart' => t.specHeart,
+      'braces' => t.specBraces,
+      'surgery' => t.specOralSurgery,
+      'implant' => t.specImplant,
+      'integration' => t.specIntegration,
+      'alpha' => t.specAlpha,
+      'deaf' => t.specDeaf,
+      'temp' => t.specTemp,
+      'employer' => t.specEmployer,
+      'security' => t.specSecurity,
+      'care' => t.specCare,
+      'construction' => t.specConstruction,
+      'family' => t.specFamily,
+      'migration' => t.specMigration,
+      'criminal' => t.specCriminal,
+      'work' => t.specWork,
+      'rent' => t.specRent,
+      'traffic' => t.specTraffic,
+      'social' => t.specSocial,
+      _ => k,
+    };

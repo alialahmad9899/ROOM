@@ -1,0 +1,9 @@
+# Admin app launcher icon (own package de.hulul.deutschland.admin).
+# Run: dart run flutter_launcher_icons -f flutter_launcher_icons-admin.yaml
+# Writes android/app/src/admin/res (the client icon stays in src/main).
+flutter_launcher_icons:
+  image_path: "assets/icon/admin_full.png"
+  android: "launcher_icon"
+  adaptive_icon_background: "#0F2A4A"
+  adaptive_icon_foreground: "assets/icon/admin_fg.png"
+  ios: false

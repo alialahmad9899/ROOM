@@ -1,0 +1,982 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart' show DateFormat;
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/biometric_unlock.dart';
+import '../../../core/vault.dart';
+import '../../../core/widgets/choice_pill.dart';
+import '../../../core/widgets/pick_field.dart';
+import '../../consents/consent_store.dart';
+import '../../../core/format.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../l10n/app_localizations.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../requests/ui/new_request_screen.dart';
+import '../data/wallet_doc.dart';
+import '../data/family.dart';
+import '../data/my_card_repository.dart';
+import '../data/profile_share.dart';
+import '../data/reminder_scheduler.dart';
+import '../data/wallet_repository.dart';
+import '../domain/wallet_rules.dart';
+import '../domain/wallet_sections.dart';
+import 'member_screen.dart';
+import 'quick_add.dart';
+import 'backup_card.dart';
+import 'my_card_screen.dart';
+import 'profile_share_card.dart';
+import 'renew_screen.dart';
+import 'wallet_doc_screen.dart';
+import 'wallet_labels.dart';
+
+/// "أوراقي": the client's important papers, closed with a 6-digit PIN.
+/// Closes again after 2 minutes without touching and when the app goes to
+/// the background.
+class WalletScreen extends ConsumerStatefulWidget {
+  const WalletScreen({super.key, this.initialTab = 0});
+
+  /// 1 opens "أرقامي المهمة" (link from معلوماتي).
+  final int initialTab;
+
+  @override
+  ConsumerState<WalletScreen> createState() => _WalletScreenState();
+}
+
+class _WalletScreenState extends ConsumerState<WalletScreen> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Lock when the app really leaves the screen. Not on "inactive": a
+    // permission dialog, the share sheet or the notification shade cause
+    // it and locked the wallet in the middle of saving.
+    if (pickingNow) return; // our own camera or file chooser
+    // Round 18 (owner): no lock at once when the app leaves the screen;
+    // it locks after 5 minutes without use (VaultKey.idle), checked again
+    // on coming back.
+    if (state == AppLifecycleState.resumed) ref.read(vaultKeyProvider.notifier).checkIdle();
+  }
+
+  void _close() => ref.read(vaultKeyProvider.notifier).close();
+
+  void _touch() => ref.read(vaultKeyProvider.notifier).touch();
+
+  /// Numbers exist for me and real members only (old typed names: none).
+  String _knownMember(String id) =>
+      (ref.read(familyProvider).value ?? const <FamilyMember>[]).any((m) => m.id == id) ? id : '';
+
+  /// 0 = my papers list, 1 = my important numbers (owner 2026-11-24: two
+  /// clear parts instead of one long page).
+  late int _tab = widget.initialTab;
+
+  /// Whose file is open: '' = me, else a member id (owner 2026-11-24).
+  String _person = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final open = ref.watch(walletOpenProvider);
+    final pins = ref.watch(pinStoreProvider);
+    // A deleted member: back to my own file.
+    final fam = ref.watch(familyProvider).value;
+    if (_person.isNotEmpty && fam != null && !fam.any((m) => m.id == _person) &&
+        !(ref.watch(walletProvider).value ?? const <WalletDoc>[]).any((d) => d.person == _person)) {
+      _person = '';
+    }
+    // Keep the phone reminders in step with the papers.
+    ref.listen(walletProvider, (_, next) {
+      final docs = next.value;
+      if (docs != null && ref.read(remindersOnProvider)) {
+        ref.read(reminderSchedulerProvider).reschedule(docs, reminderTexts(t));
+      }
+    });
+    // "خلّي المكتب يشوف ملفي" on: the office copy follows every change.
+    void syncCopy() => ref.read(profileShareProvider.notifier).refresh(t);
+    ref.listen(walletProvider, (_, _) => syncCopy());
+    ref.listen(familyProvider, (_, _) => syncCopy());
+    ref.listen(cardOfProvider(_knownMember(_person)), (_, _) => syncCopy());
+
+    return Listener(
+      onPointerDown: (_) => _touch(),
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(t.walletTitle),
+          actions: [
+            if (open)
+              TextButton.icon(
+                key: const Key('wallet-lock'),
+                style: TextButton.styleFrom(foregroundColor: Colors.white),
+                onPressed: _close,
+                icon: const Icon(Icons.lock_outline),
+                label: Text(t.walletLock),
+              ),
+          ],
+        ),
+        body: !pins.hasPin
+            ? _PinSetup(onDone: () => setState(() {}))
+            : open
+                ? Column(children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                      child: Row(children: [
+                        Expanded(
+                          child: ChoicePill(
+                            key: const Key('wtab-papers'),
+                            icon: Icons.folder_copy_outlined,
+                            label: t.wTabPapers,
+                            selected: _tab == 0,
+                            onTap: () => setState(() => _tab = 0),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: ChoicePill(
+                            key: const Key('wtab-numbers'),
+                            icon: Icons.pin_outlined,
+                            label: t.wTabNumbers,
+                            selected: _tab == 1,
+                            onTap: () => setState(() => _tab = 1),
+                          ),
+                        ),
+                      ]),
+                    ),
+                    if (ref.watch(profileShareAvailableProvider))
+                      const Padding(
+                        padding: EdgeInsets.fromLTRB(16, 10, 16, 0),
+                        child: ProfileShareCard(),
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                      child: _PeopleBar(
+                        selected: _person,
+                        onSelect: (id) => setState(() => _person = id),
+                      ),
+                    ),
+                    Expanded(
+                      child: _tab == 0
+                          ? _DocList(key: ValueKey('docs-$_person'), person: _person)
+                          : MyCardScreen(
+                              key: ValueKey('card-$_person'),
+                              embedded: true,
+                              memberId: _knownMember(_person)),
+                    ),
+                  ])
+                : const _Unlock(),
+      ),
+    );
+  }
+}
+
+class _Intro extends StatelessWidget {
+  const _Intro();
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        Container(
+          width: 76,
+          height: 76,
+          decoration: const BoxDecoration(color: AppColors.navy, shape: BoxShape.circle),
+          child: const Icon(Icons.lock, color: AppColors.gold, size: 36),
+        ),
+        const SizedBox(height: 12),
+        Text(AppLocalizations.of(context).walletNote,
+            textAlign: TextAlign.center, style: const TextStyle(height: 1.6)),
+        const SizedBox(height: 18),
+      ]);
+}
+
+Widget _pinField(TextEditingController c, String label, {Key? key, VoidCallback? onDone}) =>
+    TextField(
+      key: key,
+      controller: c,
+      obscureText: true,
+      keyboardType: TextInputType.number,
+      textDirection: TextDirection.ltr,
+      textAlign: TextAlign.center,
+      maxLength: 6,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      style: const TextStyle(fontSize: AppText.xxl, letterSpacing: 10),
+      decoration: InputDecoration(labelText: label, counterText: ''),
+      onSubmitted: (_) => onDone?.call(),
+    );
+
+class _PinSetup extends ConsumerStatefulWidget {
+  const _PinSetup({required this.onDone});
+
+  final VoidCallback onDone;
+
+  @override
+  ConsumerState<_PinSetup> createState() => _PinSetupState();
+}
+
+class _PinSetupState extends ConsumerState<_PinSetup> {
+  final _a = TextEditingController();
+  final _b = TextEditingController();
+  late bool _consent = ref.read(consentProvider) != null;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _a.dispose();
+    _b.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final t = AppLocalizations.of(context);
+    if (!pinValid(_a.text)) return setState(() => _error = t.pinSixDigits);
+    if (_a.text != _b.text) return setState(() => _error = t.pinNotSame);
+    if (!_consent) return setState(() => _error = t.walletConsentNeeded);
+    setState(() => _busy = true);
+    final key = await ref.read(pinStoreProvider).setPin(_a.text);
+    await ref.read(biometricUnlockProvider).disable();
+    if (ref.read(consentProvider) == null) await ref.read(consentProvider.notifier).give();
+    ref.read(vaultKeyProvider.notifier).open(key);
+    widget.onDone();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    return ListView(padding: const EdgeInsets.all(AppSpace.l), children: [
+      const _Intro(),
+      Text(t.pinPick, style: const TextStyle(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 8),
+      _pinField(_a, t.pinNew, key: const Key('pin-new')),
+      const SizedBox(height: 10),
+      _pinField(_b, t.pinAgain, key: const Key('pin-again')),
+      const SizedBox(height: 10),
+      CheckboxListTile(
+        key: const Key('wallet-consent'),
+        contentPadding: EdgeInsets.zero,
+        controlAffinity: ListTileControlAffinity.leading,
+        value: _consent,
+        onChanged: (v) => setState(() => _consent = v ?? false),
+        title: Text(t.walletConsent, style: const TextStyle(fontSize: AppText.s, height: 1.5)),
+      ),
+      if (_error != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(_error!, style: const TextStyle(color: AppColors.error)),
+        ),
+      FilledButton(
+        key: const Key('pin-save'),
+        onPressed: _busy ? null : _save,
+        child: Text(t.pinSave),
+      ),
+      const SizedBox(height: 10),
+      Text(t.pinForgetNote,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: AppText.s, color: AppColors.muted)),
+    ]);
+  }
+}
+
+class _Unlock extends ConsumerStatefulWidget {
+  const _Unlock();
+
+  @override
+  ConsumerState<_Unlock> createState() => _UnlockState();
+}
+
+class _UnlockState extends ConsumerState<_Unlock> {
+  final _pin = TextEditingController();
+  bool _busy = false;
+  String? _error;
+  bool _bio = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() async {
+      final on = await ref.read(biometricUnlockProvider).enabled();
+      if (!mounted || !on) return;
+      setState(() => _bio = true);
+      await _openBio();
+    });
+  }
+
+  Future<void> _openBio() async {
+    final t = AppLocalizations.of(context);
+    final key = await ref.read(biometricUnlockProvider).unlock(t.bioReason);
+    if (key != null && mounted) ref.read(vaultKeyProvider.notifier).open(key);
+  }
+
+  @override
+  void dispose() {
+    _pin.dispose();
+    super.dispose();
+  }
+
+  Future<void> _open() async {
+    final t = AppLocalizations.of(context);
+    final pins = ref.read(pinStoreProvider);
+    if (_busy || _pin.text.isEmpty) return;
+    setState(() => _busy = true);
+    final key = await pins.unlock(_pin.text);
+    if (!mounted) return;
+    _pin.clear();
+    if (key != null) {
+      ref.read(vaultKeyProvider.notifier).open(key);
+      return;
+    }
+    setState(() {
+      _busy = false;
+      _error = pins.waitUntil != null ? null : t.pinWrong(pins.triesLeft);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final wait = ref.read(pinStoreProvider).waitUntil;
+    return ListView(padding: const EdgeInsets.all(AppSpace.l), children: [
+      const _Intro(),
+      if (wait != null) ...[
+        Text(t.pinWait(fmtDate(context, DateFormat.Hm, wait)),
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppColors.error, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 12),
+        OutlinedButton(onPressed: () => setState(() {}), child: Text(t.retry)),
+      ] else ...[
+        _pinField(_pin, t.pinAsk, key: const Key('pin-open'), onDone: _open),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(_error!, style: const TextStyle(color: AppColors.error)),
+          ),
+        const SizedBox(height: 14),
+        FilledButton.icon(
+          key: const Key('pin-open-btn'),
+          onPressed: _busy ? null : _open,
+          icon: _busy
+              ? const SizedBox(
+                  width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Icon(Icons.lock_open),
+          label: Text(t.walletOpen),
+        ),
+        if (_bio) ...[
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            key: const Key('bio-open'),
+            onPressed: _openBio,
+            icon: const Icon(Icons.fingerprint),
+            label: Text(t.bioOpen),
+          ),
+        ],
+      ],
+    ]);
+  }
+}
+
+class _DocList extends ConsumerStatefulWidget {
+  const _DocList({super.key, required this.person});
+
+  /// '' = me, a member id, or an old typed name without a member.
+  final String person;
+
+  @override
+  ConsumerState<_DocList> createState() => _DocListState();
+}
+
+class _DocListState extends ConsumerState<_DocList> {
+  /// Status board filter; null = all papers.
+  ExpiryState? _filter;
+
+  /// Owner 2026-11-24: "شو بدك تعبّي؟" list; filled papers leave it.
+  Future<void> _pick(String memberId, List<WalletDoc> mine) async {
+    final t = AppLocalizations.of(context);
+    final type = await showPickSheet<WalletDocType>(
+      context,
+      title: t.walletPick,
+      items: [
+        for (final d in stillToFill(mine))
+          if (d != WalletDocType.other)
+            PickItem(d, docTypeLabel(t, d), icon: docTypeIcon(d)),
+        PickItem(WalletDocType.other, t.walletPickOther, icon: Icons.edit_note),
+      ],
+    );
+    if (type == null || !mounted) return;
+    // A Vollmacht for the office is signed in the app (owner 2026-11-24).
+    if (type == WalletDocType.vollmacht && memberId.isEmpty) {
+      await context.push('/vollmacht');
+      return;
+    }
+    await openDocEditor(context, memberId: memberId, type: type);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final all = ref.watch(walletProvider).value ?? const <WalletDoc>[];
+    final family = ref.watch(familyProvider).value ?? const <FamilyMember>[];
+    final now = DateTime.now();
+    final member = family.where((m) => m.id == widget.person).firstOrNull;
+    final memberId = member?.id ?? '';
+    final docs = docsOf(widget.person, all, family);
+    final shown = _filter == null
+        ? docs
+        : [for (final d in docs) if (expiryOf(d.expiry, now) == _filter) d];
+    final name = member?.name ?? (widget.person.isEmpty ? t.walletMe : widget.person);
+
+    return ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 40), children: [
+      _PersonCard(
+        id: widget.person,
+        title: name,
+        sub: member == null ? null : _memberSub(context, member, now),
+        onEdit: member == null ? null : () => openMemberEditor(context, member: member),
+        // Round 18 (owner): no "ابعت للمكتب" button; the switch "خلّي المكتب
+        // يشوف ملفي" shares the papers (client + children, adults with OK).
+        onShare: null,
+      ),
+      const SizedBox(height: 12),
+      // Round 13: scan -> PDF -> name it -> it is a file. Again for the next.
+      FilledButton(
+        key: const Key('wallet-scan'),
+        // Phase 6 (2026-11-26): the main add button in the normal navy.
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.navy,
+          foregroundColor: Colors.white,
+          minimumSize: const Size.fromHeight(54),
+        ),
+        onPressed: () => addPaper(context, ref, memberId: memberId, camera: true),
+        child: Row(children: [
+          const Icon(Icons.photo_camera_outlined),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(docs.isEmpty ? t.walletScan : t.walletAddNew,
+                style: const TextStyle(fontSize: AppText.l, fontWeight: FontWeight.w800)),
+          ),
+        ]),
+      ),
+      const SizedBox(height: 6),
+      Text(t.walletScanSub, style: const TextStyle(fontSize: AppText.s, color: AppColors.muted)),
+      const SizedBox(height: 6),
+      OutlinedButton.icon(
+        key: const Key('wallet-file'),
+        onPressed: () => addPaper(context, ref, memberId: memberId, camera: false),
+        icon: const Icon(Icons.attach_file),
+        label: Text(t.walletFromPhone),
+      ),
+      // The detailed form (number, Vollmacht ...) stays for who wants it.
+      TextButton.icon(
+        key: const Key('wallet-pick'),
+        onPressed: () => _pick(memberId, docs),
+        icon: const Icon(Icons.edit_note),
+        label: Text(t.walletPick),
+      ),
+      const SizedBox(height: 10),
+      // The status board only helps once a paper has an end date.
+      if (docs.any((d) => d.expiry != null)) ...[
+        _StatusBoard(
+          counts: statusCounts(docs, now),
+          selected: _filter,
+          onSelect: (st) => setState(() => _filter = st == _filter ? null : st),
+        ),
+        const SizedBox(height: 14),
+      ],
+      if (docs.isNotEmpty) ...[
+        Text(t.walletFilled, style: const TextStyle(fontSize: AppText.l, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 6),
+      ],
+      if (docs.isEmpty)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Text(t.walletNoneYet,
+              textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted)),
+        ),
+      if (_filter != null && shown.isEmpty)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Text(t.filterEmpty, style: const TextStyle(color: AppColors.muted)),
+        ),
+      // Sections in a fixed order, so every file looks the same.
+      for (final (sec, list) in bySection(shown)) ...[
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: 4, bottom: 6, top: 2),
+          child: Text(_sectionLabel(t, sec),
+              style: const TextStyle(
+                  fontSize: AppText.s, fontWeight: FontWeight.w700, color: AppColors.muted)),
+        ),
+        for (final d in list)
+          Padding(padding: const EdgeInsets.only(bottom: 10), child: _DocCard(doc: d, now: now)),
+      ],
+      // Settings at the end, so the papers come first.
+      const SizedBox(height: 22),
+      Text(t.wSettings,
+          style: const TextStyle(fontSize: AppText.s, fontWeight: FontWeight.w700, color: AppColors.muted)),
+      const SizedBox(height: 6),
+      const BackupCard(),
+      const _BiometricCard(),
+      const _RemindersCard(),
+      const SizedBox(height: 6),
+      Text(t.walletOpenNote, style: const TextStyle(fontSize: AppText.s, color: AppColors.muted)),
+    ]);
+  }
+}
+
+/// Owner 2026-11-24: delete right on the card, after one question.
+Future<void> _confirmDeleteDoc(BuildContext context, WidgetRef ref, WalletDoc doc) async {
+  final t = AppLocalizations.of(context);
+  final yes = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text(t.walletDeleteQ),
+      content: Text(t.walletDeleteNote),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t.cancel)),
+        FilledButton(
+          key: const Key('doc-delete-yes'),
+          style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+          onPressed: () => Navigator.pop(c, true),
+          child: Text(t.delete),
+        ),
+      ],
+    ),
+  );
+  if (yes == true) await ref.read(walletProvider.notifier).delete(doc.id);
+}
+
+class _DocCard extends ConsumerWidget {
+  const _DocCard({required this.doc, required this.now});
+
+  final WalletDoc doc;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppLocalizations.of(context);
+    final state = expiryOf(doc.expiry, now);
+    final card = AppCard(
+      padding: EdgeInsets.zero,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        onTap: () => openDocEditor(context, doc: doc),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 4, 14),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            // Filled = ticked (owner: "يتم تعليمها").
+            Stack(clipBehavior: Clip.none, children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                    color: AppColors.goldSoft, borderRadius: BorderRadius.circular(AppRadius.button)),
+                child: Icon(docTypeIcon(doc.type), color: AppColors.navy),
+              ),
+              const PositionedDirectional(
+                end: -4,
+                bottom: -4,
+                child: CircleAvatar(
+                  radius: 10,
+                  backgroundColor: Colors.white,
+                  child: Icon(Icons.check_circle, color: AppColors.ok, size: 19),
+                ),
+              ),
+            ]),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(docLabel(t, doc),
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppText.m)),
+                if (doc.number.isNotEmpty)
+                  Row(children: [
+                    Flexible(
+                      child: Text(doc.number,
+                          textDirection: TextDirection.ltr,
+                          style: const TextStyle(
+                              fontFeatures: [FontFeature.tabularFigures()], letterSpacing: .5)),
+                    ),
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      tooltip: t.copy,
+                      icon: const Icon(Icons.copy, size: 18, color: AppColors.muted),
+                      onPressed: () {
+                        Clipboard.setData(ClipboardData(text: doc.number));
+                        ScaffoldMessenger.of(context)
+                            .showSnackBar(SnackBar(content: Text(t.copied)));
+                      },
+                    ),
+                  ]),
+                const SizedBox(height: 4),
+                Wrap(spacing: 8, runSpacing: 4, children: [
+                  if (doc.expiry != null) _ExpiryPill(state: state, expiry: doc.expiry!, now: now),
+                  if (doc.files.isNotEmpty)
+                    Row(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.attach_file, size: 16, color: AppColors.muted),
+                      Text(westernDigits('${doc.files.length}'),
+                          style: const TextStyle(fontSize: AppText.s, color: AppColors.muted)),
+                    ]),
+                ]),
+              ]),
+            ),
+            IconButton(
+              key: ValueKey('doc-del-${doc.id}'),
+              tooltip: t.delete,
+              onPressed: () => _confirmDeleteDoc(context, ref, doc),
+              icon: const Icon(Icons.delete_outline, color: AppColors.muted),
+            ),
+          ]),
+        ),
+      ),
+    );
+    if (state != ExpiryState.soon && state != ExpiryState.expired) return card;
+    // Ending soon: one tap sends the renewal to the Hulul office.
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      card,
+      const SizedBox(height: 6),
+      FilledButton.icon(
+        key: ValueKey('renew-${doc.id}'),
+        style: FilledButton.styleFrom(),
+        onPressed: () {
+          final who = doc.person.isEmpty ? '' : ' (${doc.person})';
+          final title = t.renewTitle(docTypeLabel(t, doc.type)) + who;
+          // Residence permit: first the list of papers to prepare.
+          if (doc.type == WalletDocType.residence) {
+            Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => RenewScreen(title: title, expiry: doc.expiry!)));
+            return;
+          }
+          context.push('/new-request',
+              extra: RequestPrefill(
+                title: title,
+                details: t.renewDetails(fmtDate(context, numericDate, doc.expiry!)),
+                deadline: doc.expiry!.isAfter(now) ? doc.expiry : null,
+              ));
+        },
+        icon: const Icon(Icons.autorenew),
+        label: Text(t.renewHelp),
+      ),
+    ]);
+  }
+}
+
+String _sectionLabel(AppLocalizations t, WalletSection s) => switch (s) {
+      WalletSection.identity => t.secIdentity,
+      WalletSection.health => t.secHealth,
+      WalletSection.family => t.secFamily,
+      WalletSection.work => t.secWork,
+      WalletSection.school => t.secSchool,
+      WalletSection.other => t.secOther,
+    };
+
+/// Four tiles on top: expired / ending soon / valid / no date. Tap = filter.
+class _StatusBoard extends StatelessWidget {
+  const _StatusBoard({required this.counts, required this.selected, required this.onSelect});
+
+  final Map<ExpiryState, int> counts;
+  final ExpiryState? selected;
+  final ValueChanged<ExpiryState> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final tiles = [
+      (ExpiryState.expired, t.stExpired, AppColors.error, AppColors.errorSoft),
+      (ExpiryState.soon, t.stSoon, AppColors.goldText, AppColors.goldSoft),
+      (ExpiryState.ok, t.stOk, AppColors.ok, AppColors.okSoft),
+      (ExpiryState.none, t.stNone, AppColors.muted, AppColors.surface),
+    ];
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Expanded(
+          child: Text(t.boardTitle,
+              style: const TextStyle(fontSize: AppText.l, fontWeight: FontWeight.w700)),
+        ),
+        if (selected != null)
+          TextButton(onPressed: () => onSelect(selected!), child: Text(t.showAll)),
+      ]),
+      const SizedBox(height: 8),
+      Row(children: [
+        for (final (st, label, fg, bg) in tiles) ...[
+          Expanded(
+            child: InkWell(
+              key: ValueKey('board-${st.name}'),
+              borderRadius: BorderRadius.circular(AppRadius.tile),
+              onTap: () => onSelect(st),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+                decoration: BoxDecoration(
+                  color: bg,
+                  borderRadius: BorderRadius.circular(AppRadius.tile),
+                  border: Border.all(color: selected == st ? fg : Colors.transparent, width: 2),
+                ),
+                child: Column(children: [
+                  Text(westernDigits('${counts[st] ?? 0}'),
+                      style: TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w800, color: fg)),
+                  const SizedBox(height: 2),
+                  Text(label,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: AppText.xs, fontWeight: FontWeight.w600, color: fg)),
+                ]),
+              ),
+            ),
+          ),
+          if (st != ExpiryState.none) const SizedBox(width: 6),
+        ],
+      ]),
+    ]);
+  }
+}
+
+class _ExpiryPill extends StatelessWidget {
+  const _ExpiryPill({required this.state, required this.expiry, required this.now});
+
+  final ExpiryState state;
+  final DateTime expiry;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final date = fmtDate(context, numericDate, expiry);
+    final (bg, fg, text) = switch (state) {
+      ExpiryState.expired => (AppColors.errorSoft, AppColors.error, t.expExpired(date)),
+      ExpiryState.soon => (
+          AppColors.goldSoft,
+          AppColors.goldText,
+          t.expSoon(daysLeft(expiry, now))
+        ),
+      _ => (AppColors.okSoft, AppColors.ok, t.expUntil(date)),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
+      child: Text(text, style: TextStyle(fontSize: AppText.s, fontWeight: FontWeight.w700, color: fg)),
+    );
+  }
+}
+
+String _memberSub(BuildContext context, FamilyMember m, DateTime now) {
+  final t = AppLocalizations.of(context);
+  final rel = relationLabel(t, m.relation);
+  return m.birthDate == null ? rel : '$rel · ${t.famAge(ageOn(m.birthDate!, now))}';
+}
+
+/// Owner 2026-11-24: one clear file per person. Top row = who, the card =
+/// that person's name, edit and "ابعت للمكتب".
+class _PeopleBar extends ConsumerWidget {
+  const _PeopleBar({required this.selected, required this.onSelect});
+
+  final String selected;
+  final ValueChanged<String> onSelect;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppLocalizations.of(context);
+    final family = ref.watch(familyProvider).value ?? const <FamilyMember>[];
+    final docs = ref.watch(walletProvider).value ?? const <WalletDoc>[];
+    // Papers with an old typed name that matches no member keep their own file.
+    final loose = {
+      for (final d in docs)
+        if (d.memberId.isEmpty && d.person.isNotEmpty && !family.any((m) => m.name == d.person))
+          d.person,
+    };
+    final people = [
+      ('', t.walletMe, Icons.person),
+      for (final m in family) (m.id, m.name, Icons.person_outline),
+      for (final n in loose) (n, n, Icons.person_outline),
+    ];
+    return SizedBox(
+      height: 46,
+      child: ListView(scrollDirection: Axis.horizontal, children: [
+        for (final (id, name, icon) in people) ...[
+          ChoicePill(
+            key: ValueKey('person-${id.isEmpty ? 'me' : id}'),
+            icon: icon,
+            label: name,
+            selected: selected == id,
+            onTap: () => onSelect(id),
+          ),
+          const SizedBox(width: 8),
+        ],
+        // Phase 6 (2026-11-26): same pill as the people (the ActionChip was
+        // taller than the bar and its text was cut).
+        ChoicePill(
+          key: const Key('fam-add'),
+          icon: Icons.group_add_outlined,
+          label: t.famAddShort,
+          selected: false,
+          onTap: () async {
+            final m = await openMemberEditor(context);
+            if (m != null) onSelect(m.id);
+          },
+        ),
+      ]),
+    );
+  }
+}
+
+class _PersonCard extends StatelessWidget {
+  const _PersonCard({
+    required this.id,
+    required this.title,
+    required this.sub,
+    required this.onEdit,
+    required this.onShare,
+  });
+
+  final String id;
+  final String title;
+  final String? sub;
+  final VoidCallback? onEdit;
+  final VoidCallback? onShare;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    return AppCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          CircleAvatar(
+            radius: 20,
+            backgroundColor: id.isEmpty ? AppColors.navy : AppColors.goldSoft,
+            child: Icon(id.isEmpty ? Icons.person : Icons.person_outline,
+                color: id.isEmpty ? AppColors.gold : AppColors.navy, size: 22),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.l)),
+              if (sub != null)
+                Text(sub!, style: const TextStyle(fontSize: AppText.s, color: AppColors.muted)),
+            ]),
+          ),
+          if (onEdit != null)
+            TextButton.icon(
+              key: ValueKey('fam-edit-$id'),
+              onPressed: onEdit,
+              icon: const Icon(Icons.edit_outlined, size: 18),
+              label: Text(t.famEditShort),
+            ),
+        ]),
+        if (onShare != null) ...[
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            key: const Key('share-office'),
+            onPressed: onShare,
+            icon: const Icon(Icons.send_outlined, size: 20),
+            label: Text(t.shareOffice),
+          ),
+        ],
+      ]),
+    );
+  }
+}
+
+ReminderTexts reminderTexts(AppLocalizations t) =>
+    (title: t.notifTitle, body: (int days) => t.notifBody(days));
+
+/// On/off for phone reminders (6 months, 3 months, 1 month, 1 week, the day).
+class _RemindersCard extends ConsumerWidget {
+  const _RemindersCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppLocalizations.of(context);
+    final scheduler = ref.watch(reminderSchedulerProvider);
+    final on = ref.watch(remindersOnProvider);
+    return AppCard(
+      padding: EdgeInsets.zero,
+      child: SwitchListTile(
+        key: const Key('reminders-switch'),
+        secondary: const Icon(Icons.notifications_active_outlined, color: AppColors.navy),
+        value: scheduler.supported && on,
+        onChanged: !scheduler.supported
+            ? null
+            : (v) async {
+                final messenger = ScaffoldMessenger.of(context);
+                if (v && !await scheduler.askPermission()) {
+                  messenger.showSnackBar(SnackBar(content: Text(t.remDenied)));
+                  return;
+                }
+                await ref.read(remindersOnProvider.notifier).set(v);
+                final docs = ref.read(walletProvider).value ?? const <WalletDoc>[];
+                v
+                    ? await scheduler.reschedule(docs, reminderTexts(t))
+                    : await scheduler.clear();
+              },
+        title: Text(t.remTitle, style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text(scheduler.supported ? t.remSub : t.remWeb,
+            style: const TextStyle(fontSize: AppText.s, height: 1.4)),
+      ),
+    );
+  }
+}
+
+/// On/off for opening with fingerprint/face (only on phones that can).
+class _BiometricCard extends ConsumerStatefulWidget {
+  const _BiometricCard();
+
+  @override
+  ConsumerState<_BiometricCard> createState() => _BiometricCardState();
+}
+
+class _BiometricCardState extends ConsumerState<_BiometricCard> {
+  bool? _available;
+  bool _on = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() async {
+      final bio = ref.read(biometricUnlockProvider);
+      final a = await bio.available();
+      final on = await bio.enabled();
+      if (mounted) {
+        setState(() {
+          _available = a;
+          _on = on;
+        });
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_available != true) return const SizedBox.shrink();
+    final t = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: AppCard(
+        padding: EdgeInsets.zero,
+        child: SwitchListTile(
+          key: const Key('bio-switch'),
+          secondary: const Icon(Icons.fingerprint, color: AppColors.navy),
+          value: _on,
+          onChanged: (v) async {
+            final bio = ref.read(biometricUnlockProvider);
+            final key = ref.read(vaultKeyProvider);
+            var ok = false;
+            if (v && key != null) {
+              ok = await bio.enable(key, t.bioReason);
+            } else if (!v) {
+              await bio.disable();
+            }
+            if (mounted) setState(() => _on = v && ok);
+          },
+          title: Text(t.bioTitle, style: const TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Text(t.bioSub, style: const TextStyle(fontSize: AppText.s, height: 1.4)),
+        ),
+      ),
+    );
+  }
+}

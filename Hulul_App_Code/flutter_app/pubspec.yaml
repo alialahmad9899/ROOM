@@ -1,0 +1,103 @@
+name: hulul
+description: "A new Flutter project."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  audioplayers: ^6.8.1
+  crypto: ^3.0.8
+  cryptography: ^2.9.0
+  cunning_document_scanner: ^3.1.0
+  cupertino_ui: ^1.1.7
+  file_picker: ^13.4.1
+  firebase_core: ^5.2.0
+  firebase_messaging: ^17.1.0
+  flutter:
+    sdk: flutter
+  flutter_animate: ^4.5.2
+  flutter_callkit_incoming: ^3.1.6
+  flutter_local_notifications: ^23.0.3
+  flutter_localizations:
+    sdk: flutter
+  flutter_riverpod: ^3.5.0
+  flutter_secure_storage: ^11.2.0
+  flutter_webrtc: ^1.6.3
+  go_router: ^18.1.4
+  image: ^4.13.1
+  image_picker: ^1.2.4
+  intl: ^0.20.3
+  local_auth: ^3.0.2
+  material_ui: ^1.1.0
+  path_provider: ^2.1.6
+  pdf: ^3.13.1
+  printing: ^5.15.1
+  qr: ^3.0.3 # BSD-3, QR for the staff authenticator setup
+  record: ^7.2.0
+  share_plus: ^13.3.1
+  shared_preferences: ^2.5.6
+  supabase_flutter: ^2.18.3
+  timezone: ^0.11.2
+  url_launcher: ^6.3.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+  flutter_native_splash: ^2.4.8
+  fake_async: ^1.3.3
+
+flutter:
+  uses-material-design: true
+  generate: true
+  assets:
+    - assets/data/
+    - assets/legal/
+    - assets/sounds/
+  fonts:
+    - family: PlexArabic
+      fonts:
+        - asset: assets/fonts/IBMPlexSansArabic-Regular.ttf
+        - asset: assets/fonts/IBMPlexSansArabic-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/IBMPlexSansArabic-Bold.ttf
+          weight: 700
+    # Phosphor icons (MIT), see lib/core/theme/app_icons.dart
+    - family: PhRegular
+      fonts:
+        - asset: assets/fonts/Phosphor.ttf
+    - family: PhFill
+      fonts:
+        - asset: assets/fonts/Phosphor-Fill.ttf
+    - family: PhDuotone
+      fonts:
+        - asset: assets/fonts/Phosphor-Duotone.ttf
+
+# App icon (round 20: the Hulul envelope mark; admin app = dark + gear badge,
+# see flutter_launcher_icons-admin.yaml; sources tools/round20/make_icons.py): dart run flutter_launcher_icons
+# Source images: python tools/round20/make_icons.py (old ring icon: tool/make_icon.dart)
+flutter_launcher_icons:
+  image_path: "assets/icon/icon_full.png"
+  android: "launcher_icon"
+  adaptive_icon_background: "#F4F7FC"
+  adaptive_icon_foreground: "assets/icon/icon_fg.png"
+  ios: true
+  remove_alpha_ios: true
+  web:
+    generate: true
+    image_path: "assets/icon/icon_full.png"
+    background_color: "#F4F7FC"
+    theme_color: "#1F4E89"
+
+# Start screen: navy with the white logo: dart run flutter_native_splash:create
+flutter_native_splash:
+  color: "#0F2A4A"
+  image: "assets/icon/splash.png"
+  android_12:
+    color: "#0F2A4A"
+    image: "assets/icon/splash.png"
+    icon_background_color: "#0F2A4A"
+  web: true

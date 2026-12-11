@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Universal Links for shared translator links (needs web_links/.well-known/apple-app-site-association on hulul.de
+	     and CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements in the iOS build settings). -->
+	<!-- Push (Firebase Cloud Messaging via APNs). App ID needs Push Notifications + Associated Domains switched on. -->
+	<key>aps-environment</key>
+	<string>production</string>
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:hulul.de</string>
+		<string>applinks:www.hulul.de</string>
+	</array>
+</dict>
+</plist>

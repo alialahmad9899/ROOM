@@ -1,0 +1,405 @@
+{
+ "version": "1.5 – 11.12.2026",
+ "docs": {
+  "impressum": {
+   "de": [
+    {
+     "t": "h",
+     "x": "Impressum"
+    },
+    {
+     "t": "p",
+     "x": "**Angaben gemäß § 5 DDG**"
+    },
+    {
+     "t": "p",
+     "x": "Hulul – Inhaber Malek Alabdulah\nEisenbahnstr. 106\n04315 Leipzig\nDeutschland"
+    },
+    {
+     "t": "p",
+     "x": "**Kontakt**\nE-Mail: info@hulul.de\nIn der App: Konto → Hilfe"
+    },
+    {
+     "t": "p",
+     "x": "**Angebot**\nApp „حلول ألمانيا – Hulul Deutschland“: soziale und organisatorische Unterstützung im Alltag in Deutschland, Vermittlung von Terminen, Dolmetschern und Fachleuten."
+    },
+    {
+     "t": "p",
+     "x": "**Umsatzsteuer**\nKleinunternehmer gemäß § 19 UStG. Steuernummer: [fehlt noch]"
+    },
+    {
+     "t": "p",
+     "x": "**Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV**\nMalek Alabdulah, Anschrift wie oben"
+    },
+    {
+     "t": "p",
+     "x": "**Hinweis**\nHulul erbringt keine Rechtsdienstleistungen im Sinne des Rechtsdienstleistungsgesetzes (RDG), keine Steuerberatung und keine Heilbehandlung und ist keine Behörde. Hulul ist ein privates Büro und mit keiner staatlichen Stelle verbunden."
+    },
+    {
+     "t": "p",
+     "x": "**Verbraucherstreitbeilegung**\nWir sind nicht bereit und nicht verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen."
+    },
+    {
+     "t": "p",
+     "x": "**Kartendaten**\nVerzeichnisdaten © OpenStreetMap-Mitwirkende, verfügbar unter der Open Database License (ODbL)."
+    }
+   ],
+   "ar": [
+    {
+     "t": "h",
+     "x": "البيانات القانونية (Impressum)"
+    },
+    {
+     "t": "p",
+     "x": "**وفق § 5 DDG**"
+    },
+    {
+     "t": "p",
+     "x": "Hulul – Inhaber Malek Alabdulah\nEisenbahnstr. 106\n04315 Leipzig\nDeutschland"
+    },
+    {
+     "t": "p",
+     "x": "**التواصل**\nالإيميل: info@hulul.de\nبالتطبيق: حسابي ← المساعدة"
+    },
+    {
+     "t": "p",
+     "x": "**الخدمة**\nتطبيق «حلول ألمانيا»: مساعدة اجتماعية وتنظيمية بالحياة اليومية بألمانيا، وترتيب مواعيد، ووساطة مع مترجمين ومختصين."
+    },
+    {
+     "t": "p",
+     "x": "**الضريبة**\nمشروع صغير حسب § 19 UStG (بدون ضريبة قيمة مضافة). الرقم الضريبي: [لسا ناقص]"
+    },
+    {
+     "t": "p",
+     "x": "**المسؤول عن المحتوى (§ 18 فقرة 2 MStV)**\nمالك العبدالله، نفس العنوان"
+    },
+    {
+     "t": "p",
+     "x": "**تنبيه**\nحلول ما بيقدّم خدمات قانونية حسب قانون RDG، ولا استشارة ضريبية، ولا علاج. حلول مكتب خاص، مو دائرة رسمية، وما إلو علاقة بأي جهة حكومية."
+    },
+    {
+     "t": "p",
+     "x": "**تسوية النزاعات**\nما منشارك بإجراءات تسوية أمام جهة تحكيم للمستهلكين، وما نحنا ملزمين فيها."
+    },
+    {
+     "t": "p",
+     "x": "**بيانات الخريطة**\nبيانات الدليل © مساهمين OpenStreetMap، برخصة ODbL."
+    }
+   ]
+  },
+  "agb": {
+   "de": [
+    {
+     "t": "h",
+     "x": "Allgemeine Geschäftsbedingungen (AGB)"
+    },
+    {
+     "t": "p",
+     "x": "Fassung 1.4 – 11.12.2026"
+    },
+    {
+     "t": "p",
+     "x": "**1. Anbieter und Geltung**\nAnbieter ist Hulul – Inhaber Malek Alabdulah, Eisenbahnstr. 106, 04315 Leipzig, Deutschland („Hulul“). Diese AGB gelten für die Nutzung der App „حلول ألمانيا – Hulul Deutschland“ und alle darüber gebuchten Leistungen. Abweichende Bedingungen der Nutzer gelten nicht."
+    },
+    {
+     "t": "p",
+     "x": "**2. Leistungen von Hulul**\nHulul bietet soziale und organisatorische Unterstützung: allgemeine Informationen, Erklärung von Schreiben in allgemeiner Form, Unterlagen-Checklisten, Hilfe beim Ausfüllen von Formularen, Terminvereinbarung, Begleitung von Abläufen. Hulul erbringt **keine Rechtsdienstleistungen** (RDG): keine rechtliche Prüfung des Einzelfalls, keine rechtliche Vertretung vor Behörden oder Gerichten; mit einer Vollmacht kommuniziert Hulul im Namen des Nutzers mit Stellen, um Auskünfte einzuholen, Unterlagen weiterzuleiten und Termine zu vereinbaren. Dafür vermittelt Hulul auf Wunsch einen Anwaltstermin. Hulul erbringt keine Steuerberatung und keine Heilbehandlung und ist keine Behörde. Ein bestimmtes Ergebnis bei Behörden wird nicht geschuldet."
+    },
+    {
+     "t": "p",
+     "x": "**3. Konto**\nFür die Nutzung ist ein Konto mit bestätigter E-Mail-Adresse nötig. Nutzer müssen volljährig sein. Jeder Mensch hat ein Konto. Familienmitglieder dürfen nur mit deren Einverständnis bzw. als gesetzlicher Vertreter eingetragen werden. Zugangsdaten und PIN sind geheim zu halten. Das Konto kann jederzeit in der App gelöscht werden."
+    },
+    {
+     "t": "p",
+     "x": "**4. Kostenlose Funktionen**\nKostenlos sind: Anfragen an Hulul mit Text, Sprachnachrichten, Bildern und Dateien (im Rahmen der Größen- und Nutzungsgrenzen; Nachrichten gibt es nur innerhalb einer Anfrage oder eines gebuchten Termins, keinen allgemeinen Chat), das Verzeichnis, die Dokumentenmappe („أوراقي“) und Benachrichtigungen. Eine Anfrage ist noch keine Beratung und kein Auftrag. Hulul prüft, ob das Anliegen in seinen Bereich fällt, und nennt einen Preis oder lehnt die Anfrage ab."
+    },
+    {
+     "t": "p",
+     "x": "**5. Kostenpflichtige Leistungen und Preise**\n\na) **Beratung** im Büro oder als Anruf in der App: 15 Minuten 15 €, 30 Minuten 25 €, Vorauszahlung.\n\nb) **Einmal-Auftrag**: Der Nutzer beschreibt sein Anliegen; Hulul nennt einen Festpreis. Der Vertrag kommt erst zustande, wenn der Nutzer diesen Preis in der App annimmt und bezahlt. Danach erteilt der Nutzer Hulul einmalig eine Vollmacht für alle Leistungen; die Arbeit beginnt danach. Das gilt auch für die Begleitung eines Falls mit einem Anwalt (z. B. Kontakt zu einem Anwalt, Schilderung des Falls, Terminvereinbarung, Organisation des Falls). Anwalts- und Gerichtskosten sind nie enthalten und werden direkt an den Anwalt bzw. das Gericht gezahlt. Hulul ist keine Kanzlei.\n\nc) **Terminvereinbarung** wird nicht als eigene Leistung angeboten; Termine bei Behörden oder Fachleuten vereinbart Hulul im Rahmen eines Einmal-Auftrags oder des Abos.\n\nd) **Abo**: siehe Ziffer 8.\n\nAlle Preise sind Endpreise. Gemäß § 19 UStG wird keine Umsatzsteuer berechnet. Maßgeblich ist der Preis, der vor dem Bezahlen angezeigt wird."
+    },
+    {
+     "t": "p",
+     "x": "**6. Vertragsschluss und Bezahlung**\nDer Vertrag kommt mit dem Klick auf die Bezahl-Schaltfläche zustande. Zahlungsarten: Karte, Apple Pay, Google Pay und SEPA-Lastschrift (über Stripe), PayPal sowie Überweisung. Bei Überweisung gilt ein Termin erst nach Zahlungseingang als fest; geht die Zahlung nicht spätestens 2 Tage vor dem Termin ein, wird die Buchung storniert. Nach der Zahlung erhält der Nutzer eine Rechnung in der App."
+    },
+    {
+     "t": "p",
+     "x": "**7. Stornierung von Beratungen**\nSagt Hulul einen Termin ab oder kann ihn nicht durchführen, wird der volle Betrag erstattet oder ein neuer Termin angeboten. Bei technischen Störungen auf Seiten von Hulul wird die verbleibende Zeit nachgeholt oder anteilig erstattet. Storniert der Nutzer nach Ablauf der Widerrufsfrist (Ziffer 11) oder erscheint er nicht, wird der Betrag nicht erstattet. Das gesetzliche Widerrufsrecht bleibt unberührt."
+    },
+    {
+     "t": "p",
+     "x": "**8. Abo**\n\na) **Leistungen**: Bearbeitung der Behördenpost des Monats für die eingetragenen Personen (Erklären, Formulare ausfüllen, Hilfe beim Antworten – keine Gerichtsverfahren), in der App gebuchte Beratungsanrufe, je Person 1 Beratung im Büro pro Monat (nur eigene Anliegen, nach freien Terminen; nicht genutzte Beratungen verfallen am Monatsende), Sprachnachrichten in Anfragen, Terminvereinbarung im Rahmen der Anliegen, Familienakte.\n\nb) **Preis**: 50 € monatlich für die erste Person, 10 € je weiterem Familienmitglied. Die erste Zahlung eines Monatsabos umfasst die ersten 3 Monate (Mindestlaufzeit). Kündigt der Nutzer innerhalb dieser 3 Monate, erstattet Hulul den gezahlten Betrag abzüglich der genutzten Leistungen zu Einzelpreisen (Beratung nach Ziffer 5, je bearbeitetem Schreiben 15 €). Je Monat sind bis zu 10 neue Anliegen für eine Person bzw. 20 für eine Familie enthalten; weitere zu einem vorher vereinbarten, ermäßigten Preis.\n\nc) **Monatsabo**: nach den ersten 3 Monaten verlängert es sich monatlich und ist jederzeit zum Ende des bezahlten Monats kündbar.\n\nd) **Jahresabo**: 12 Monate, einmalig vorab bezahlt, 20 % günstiger: 40 € monatlich für die erste Person (480 € im Jahr) und 8 € monatlich je weiterem Familienmitglied (96 € im Jahr). Danach verlängert es sich auf unbestimmte Zeit zum Monatspreis und ist mit einer Frist von einem Monat kündbar. Eine vorzeitige Erstattung erfolgt nach Ablauf der Widerrufsfrist nicht.\n\ne) **Kündigung** über die Schaltfläche „Verträge hier kündigen“ in der App (Konto → „Verträge hier kündigen“, auch auf der Abo-Seite; § 312k BGB) oder per E-Mail. Nach dem Klick auf „Jetzt kündigen“ erhält der Nutzer eine Bestätigung mit Datum und Uhrzeit.\n\nf) **Zahlungsverzug**: Solange eine fällige Zahlung fehlt, ruhen die Abo-Leistungen (Post-Bearbeitung, inklusive Beratungen). Anfragen und die Dokumentenmappe bleiben nutzbar.\n\ng) **Faire Nutzung**: Das Abo gilt für den eigenen Haushalt. Massenhafte oder gewerbliche Nutzung ist nicht erlaubt."
+    },
+    {
+     "t": "p",
+     "x": "**9. Sprachnachrichten und Anrufe**\nSprachnachrichten können in Anfragen und gebuchten Terminen kostenlos gesendet und gehört werden. Sprachanrufe in der App gibt es nur für eine gebuchte, bezahlte (oder im Abo enthaltene) und von Hulul bestätigte Beratung, zur gebuchten Zeit. Anrufe werden von Hulul nicht aufgezeichnet; auch Nutzer dürfen ohne Zustimmung nicht aufzeichnen (§ 201 StGB)."
+    },
+    {
+     "t": "p",
+     "x": "**10. Vermittlung von Dolmetschern und Fachleuten**\nBei Dolmetschern, Übersetzern, Ärzten, Anwälten und anderen Fachleuten ist Hulul nur Vermittler. Der Vertrag kommt direkt zwischen Nutzer und Anbieter zustande; bezahlt wird direkt an den Anbieter. Hulul haftet nicht für deren Leistungen. Verzeichnisdaten stammen aus OpenStreetMap und Overture Maps, werden regelmäßig bereinigt und können trotzdem veraltet sein."
+    },
+    {
+     "t": "p",
+     "x": "**11. Widerrufsrecht**\nVerbraucher haben ein Widerrufsrecht nach der folgenden Widerrufsbelehrung. Verlangt der Nutzer beim Abschluss den sofortigen Beginn (Abo, Beratung, Einmal-Auftrag), wird bei einem Widerruf der Wert der bis dahin erbrachten Leistungen angerechnet; als Wert gelten die Einzelpreise nach Ziffer 5 (z. B. Beratung 15 €/25 €, je bearbeitetem Schreiben oder Antrag 15 €), höchstens der gezahlte Betrag. Den sofortigen Beginn verlangt der Nutzer ausdrücklich durch ein Häkchen vor der Zahlung bzw. dem Abschluss. Jede erbrachte Leistung wird in der App protokolliert."
+    },
+    {
+     "t": "p",
+     "x": "**Widerrufsbelehrung**\n**Widerrufsrecht:** Sie haben das Recht, binnen vierzehn Tagen ohne Angabe von Gründen diesen Vertrag zu widerrufen. Die Widerrufsfrist beträgt vierzehn Tage ab dem Tag des Vertragsabschlusses. Um Ihr Widerrufsrecht auszuüben, müssen Sie uns (Hulul – Inhaber Malek Alabdulah, Eisenbahnstr. 106, 04315 Leipzig, Deutschland, E-Mail info@hulul.de) mittels einer eindeutigen Erklärung (z. B. per E-Mail an info@hulul.de) über Ihren Entschluss informieren. Sie können dafür das Muster-Widerrufsformular verwenden, das jedoch nicht vorgeschrieben ist. Zur Wahrung der Frist reicht es aus, dass Sie die Mitteilung vor Ablauf der Frist absenden.\n\n**Folgen des Widerrufs:** Wenn Sie diesen Vertrag widerrufen, haben wir Ihnen alle Zahlungen unverzüglich und spätestens binnen vierzehn Tagen ab dem Tag zurückzuzahlen, an dem die Mitteilung über Ihren Widerruf bei uns eingegangen ist. Für diese Rückzahlung verwenden wir dasselbe Zahlungsmittel, das Sie bei der ursprünglichen Transaktion eingesetzt haben, es sei denn, mit Ihnen wurde ausdrücklich etwas anderes vereinbart; Entgelte werden wegen dieser Rückzahlung nicht berechnet. Haben Sie verlangt, dass die Dienstleistung während der Widerrufsfrist beginnen soll, so haben Sie uns einen angemessenen Betrag zu zahlen, der dem Anteil der bis zum Widerruf bereits erbrachten Dienstleistungen im Vergleich zum Gesamtumfang entspricht.\n\n**Erlöschen:** Das Widerrufsrecht erlischt bei einem Vertrag über Dienstleistungen, wenn wir die Dienstleistung vollständig erbracht haben und mit der Ausführung erst begonnen haben, nachdem Sie dazu Ihre ausdrückliche Zustimmung gegeben und gleichzeitig Ihre Kenntnis davon bestätigt haben, dass Sie Ihr Widerrufsrecht bei vollständiger Vertragserfüllung verlieren.\n\n**Muster-Widerrufsformular:** An Hulul – Inhaber Malek Alabdulah, Eisenbahnstr. 106, 04315 Leipzig, Deutschland, info@hulul.de: Hiermit widerrufe(n) ich/wir den von mir/uns abgeschlossenen Vertrag über die Erbringung der folgenden Dienstleistung (*) – Bestellt am – Name – Anschrift – Datum. (*) Unzutreffendes streichen."
+    },
+    {
+     "t": "p",
+     "x": "**12. Pflichten der Nutzer**\nWahre Angaben; nur eigene Unterlagen oder solche mit Erlaubnis der betroffenen Person; respektvoller Umgang; keine rechtswidrigen Inhalte. Bei schweren Verstößen kann Hulul das Konto sperren; bereits bezahlte, nicht erbrachte Leistungen werden anteilig erstattet."
+    },
+    {
+     "t": "p",
+     "x": "**13. Keine Notfallhilfe**\nDie App ist kein Notdienst. Antworten erfolgen zu den Bürozeiten. In Notfällen: 110 (Polizei) oder 112 (Rettung)."
+    },
+    {
+     "t": "p",
+     "x": "**14. Haftung**\nHulul haftet unbeschränkt bei Vorsatz und grober Fahrlässigkeit, bei Verletzung von Leben, Körper oder Gesundheit und nach dem Produkthaftungsgesetz. Bei leichter Fahrlässigkeit haftet Hulul nur bei Verletzung einer wesentlichen Vertragspflicht und begrenzt auf den vorhersehbaren, vertragstypischen Schaden. Für Entscheidungen von Behörden und Fristen, die der Nutzer nicht rechtzeitig mitteilt, haftet Hulul nicht."
+    },
+    {
+     "t": "p",
+     "x": "**15. Änderungen**\nÄnderungen dieser AGB werden mindestens 6 Wochen vorher in der App und per E-Mail mitgeteilt. Preisänderungen oder Änderungen der Hauptleistung bei laufenden Abos gelten nur mit ausdrücklicher Zustimmung."
+    },
+    {
+     "t": "p",
+     "x": "**16. Schlussbestimmungen**\nEs gilt deutsches Recht; zwingende Verbraucherschutzvorschriften des Aufenthaltsstaates bleiben unberührt. Die arabische Fassung ist eine Übersetzung; maßgeblich ist die deutsche Fassung."
+    }
+   ],
+   "ar": [
+    {
+     "t": "h",
+     "x": "شروط الاستخدام (AGB)"
+    },
+    {
+     "t": "p",
+     "x": "النسخة 1.4 – 11.12.2026. هي ترجمة؛ النسخة الألمانية هي الملزمة."
+    },
+    {
+     "t": "p",
+     "x": "**1. مين نحنا**\nمقدّم الخدمة: Hulul – Inhaber Malek Alabdulah، Eisenbahnstr. 106، 04315 Leipzig («حلول»). هالشروط بتنطبق على تطبيق «حلول ألمانيا» وكل شي بينحجز فيه."
+    },
+    {
+     "t": "p",
+     "x": "**2. شو بيعمل حلول**\nمساعدة اجتماعية وتنظيمية: معلومات عامة، شرح عام للبوست، قوائم أوراق، تعبئة طلبات، ترتيب مواعيد، متابعة. حلول **ما بيقدّم خدمات قانونية** (RDG): ما منقيّم حالتك قانونياً، وما منمثّلك قانونياً قدام دائرة أو محكمة؛ ولما توقّعلنا وكالة، منتواصل باسمك مع الجهات لناخد معلومات، ونبعت أوراق، ونحجز مواعيد؛ لهيك منرتّبلك موعد عند محامي إذا بدك. ولا استشارة ضريبية ولا علاج، ونحنا مو جهة حكومية. ما منضمن نتيجة أي طلب."
+    },
+    {
+     "t": "p",
+     "x": "**3. الحساب**\nبدك حساب بإيميل مأكّد، وعمرك 18 أو أكتر. كل شخص إلو حساب. أفراد العيلة بتسجلهن بس بموافقتهن أو إذا كنت وليّهن القانوني. خلّي رمزك سري. فيك تحذف حسابك بأي وقت."
+    },
+    {
+     "t": "p",
+     "x": "**4. شو ببلاش**\nالطلبات للمكتب بالكتابة والرسائل الصوتية والصور والملفات (ضمن حدود الحجم؛ الرسائل بس جوّا طلب أو موعد محجوز، ما في محادثة عامة)، والدليل، ومحفظة «أوراقي»، والإشعارات. الطلب لحالو مو استشارة ولا عقد. المكتب بيشوف إذا الموضوع من اختصاصه، وبيبعتلك سعر أو بيعتذر عن الطلب."
+    },
+    {
+     "t": "p",
+     "x": "**5. الخدمات المدفوعة والأسعار**\n\nأ) **استشارة** بالمكتب أو مكالمة بالتطبيق: 15 دقيقة 15 يورو، 30 دقيقة 25 يورو، الدفع سلف.\n\nب) **خدمة لمرة وحدة**: بتبعت شو بدك، ومنبعتلك سعر ثابت. العقد بيبلّش بس لما توافق عالسعر وتدفع. بعدها بتوقّعلنا مرة وحدة وكالة لكل الخدمات، ومنبلش الشغل. ونفس الشي لمتابعة قضية مع محامي (تواصل مع محامي، شرح القضية، حجز موعد، تنظيم القضية). أتعاب المحامي ورسوم المحكمة أبداً مو داخلة، وبتدفعها للمحامي أو المحكمة مباشرة. حلول مو مكتب محاماة.\n\nج) **ترتيب موعد** ما عاد خدمة لحالها؛ المواعيد عند الدوائر أو المختصين منرتّبها ضمن خدمة لمرة وحدة أو ضمن الاشتراك.\n\nد) **الاشتراك**: البند 8.\n\nالأسعار نهائية، بدون ضريبة قيمة مضافة حسب § 19 UStG. السعر اللي بيطلعلك قبل الدفع هو الملزم."
+    },
+    {
+     "t": "p",
+     "x": "**6. الحجز والدفع**\nالعقد بيصير لما تكبس زر الدفع. طرق الدفع: بطاقة، Apple Pay، Google Pay، وسحب من الحساب SEPA (عن طريق Stripe)، وPayPal، وتحويل بنكي. بالتحويل البنكي الموعد بيتثبّت لما توصل المصاري؛ إذا ما وصلت قبل الموعد بيومين، الحجز بيتلغى. بعد الدفع بتوصلك فاتورة بالتطبيق."
+    },
+    {
+     "t": "p",
+     "x": "**7. إلغاء الاستشارة**\nإذا المكتب لغى أو ما قدر يعمل الموعد: بترجعلك المصاري كاملة أو منعطيك موعد جديد. إذا انقطع الخط من عنا: منكمّل الوقت الباقي أو منرجّع حقو. إذا أنت لغيت بعد ما تخلص مهلة التراجع (البند 11) أو ما إجيت: المبلغ ما بيرجع. حق التراجع القانوني بيضل محفوظ."
+    },
+    {
+     "t": "p",
+     "x": "**8. الاشتراك**\n\nأ) **شو فيه**: كل البوست الرسمي بالشهر للأشخاص المسجلين (شرح، تعبئة طلبات، مساعدة بالرد، بس مو محاكم)، مكالمات استشارة محجوزة بالتطبيق، استشارة وحدة بالمكتب بالشهر لكل شخص (عن أمورو هو، حسب المواعيد الفاضية؛ الاستشارة يلي ما استعملتها بالشهر ما بتنتقل للشهر يلي بعدو)، رسائل صوتية جوّا الطلبات، ترتيب المواعيد اللي بتلزم لأمورك، ملف للعيلة.\n\nب) **السعر**: 50 يورو بالشهر لأول شخص، و10 يورو لكل فرد زيادة من العيلة. أول دفعة بالاشتراك الشهري بتغطي أول 3 شهور (أقل مدة). إذا ألغيت خلال هالـ 3 شهور، منرجّعلك اللي دفعتو ناقص الخدمات اللي استعملتها بسعرها العادي (الاستشارة حسب البند 5، وكل بوست 15 يورو). بالشهر داخلين لحد 10 مواضيع جديدة لشخص واحد، أو 20 للعيلة؛ والزيادة بسعر مخفّض منتفق عليه قبل.\n\nج) **الشهري**: بعد أول 3 شهور بيتجدد كل شهر، وفيك تلغيه بأي وقت لآخر الشهر المدفوع.\n\nد) **السنوي**: 12 شهر، بتدفعهن مرة وحدة سلف، أرخص بـ 20 %: 40 يورو بالشهر لأول شخص (480 يورو بالسنة) و8 يورو بالشهر لكل فرد زيادة من العيلة (96 يورو بالسنة). بعدها بيكمّل شهري بالسعر العادي، وفيك تلغيه بإشعار شهر. بعد ما تخلص مهلة التراجع ما في رجعة مصاري قبل نهاية السنة.\n\nهـ) **الإلغاء** بزر «ألغي اشتراكك هون» بالتطبيق (حسابي ← «ألغي اشتراكك هون»، وكمان بصفحة الاشتراك؛ § 312k BGB) أو بالإيميل. بعد ما تكبس «ألغي الاشتراك هلق» بتوصلك شاشة تأكيد فيها التاريخ والوقت.\n\nو) **إذا ما وصلت الدفعة**: خدمات الاشتراك بتوقف (البوست، الاستشارات المشمولة). الطلبات والمحفظة بيضلوا شغالين.\n\nز) **استعمال عادل**: الاشتراك لعيلتك بس، مو لشغل تجاري."
+    },
+    {
+     "t": "p",
+     "x": "**9. الرسائل الصوتية والمكالمات**\nالرسائل الصوتية ببلاش جوّا الطلبات والمواعيد المحجوزة، بعت وسماع. المكالمة بالتطبيق بس لاستشارة محجوزة ومدفوعة (أو ضمن الاشتراك) ومأكدة من المكتب، وبوقت الموعد. نحنا ما منسجّل المكالمات، وأنت كمان ممنوع تسجّل بدون موافقة (§ 201 StGB)."
+    },
+    {
+     "t": "p",
+     "x": "**10. المترجمين والمختصين**\nمع المترجمين والدكاترة والمحامين وغيرهن، حلول وسيط بس. العقد والدفع بينك وبين المختص مباشرة، وحلول مو مسؤول عن شغلهن. بيانات الدليل من OpenStreetMap وOverture Maps، ومنضّفها بشكل دوري، بس ممكن يضل فيها شي قديم."
+    },
+    {
+     "t": "p",
+     "x": "**11. حق التراجع (Widerruf)**\nإذا كنت مستهلك، إلك حق تتراجع عن العقد خلال 14 يوم من يوم العقد بدون ما تقول السبب. إذا طلبت عند الاشتراك أو الحجز إنو نبلّش فوراً وتراجعت، منخصم قيمة الخدمات اللي انعملت بسعرها العادي (استشارة 15 أو 25 يورو، كل بوست أو طلب 15 يورو)، ومنرجّع الباقي. طلب البدء الفوري بتأكده بوضع علامة صح قبل الدفع. كل خدمة بتنسجّل بالتطبيق. بتبعتلنا رسالة واضحة (إيميل info@hulul.de أو نموذج التراجع الموجود بهالصفحة). منرجّعلك كل المصاري خلال 14 يوم بنفس طريقة الدفع وبدون رسوم. إذا طلبت إنو الخدمة تبلّش قبل ما تخلص المهلة، بتدفع حق الجزء اللي انعمل لحد ما تراجعت. حق التراجع بيخلص لما الخدمة تنعمل كاملة، إذا كنت طلبت صراحةً نبلّش وعرفت إنك بتخسر حق التراجع بعد ما تكمل الخدمة."
+    },
+    {
+     "t": "p",
+     "x": "**12. شو منطلب منك**\nمعلومات صحيحة؛ أوراقك أنت أو أوراق حدا عطاك إذن؛ احترام؛ ولا محتوى ممنوع. إذا في مخالفة كبيرة منقدر نوقف الحساب، ومنرجّعلك حق الخدمات المدفوعة اللي ما انعملت."
+    },
+    {
+     "t": "p",
+     "x": "**13. مو خدمة طوارئ**\nمنرد بأوقات الدوام. بالطوارئ: 110 (شرطة) أو 112 (إسعاف)."
+    },
+    {
+     "t": "p",
+     "x": "**14. المسؤولية**\nمنتحمّل المسؤولية كاملة بالقصد والإهمال الكبير، وبالضرر عالحياة والجسم والصحة، وحسب قانون مسؤولية المنتج. بالإهمال البسيط بس إذا خالفنا واجب أساسي بالعقد، وبحدود الضرر المتوقع. ما منتحمّل مسؤولية قرارات الدوائر، ولا مهل ما خبّرتنا عنها بوقتها."
+    },
+    {
+     "t": "p",
+     "x": "**15. التغييرات**\nمنخبّرك بأي تغيير بالشروط قبل 6 أسابيع بالتطبيق وبالإيميل. تغيير السعر أو الخدمة الأساسية باشتراك شغّال بدو موافقتك الصريحة."
+    },
+    {
+     "t": "p",
+     "x": "**16. القانون**\nالقانون الألماني، مع حماية المستهلك ببلد إقامتك. النسخة الألمانية هي الملزمة."
+    }
+   ]
+  },
+  "privacy": {
+   "de": [
+    {
+     "t": "h",
+     "x": "Datenschutzerklärung"
+    },
+    {
+     "t": "p",
+     "x": "Fassung 1.4 – 11.12.2026"
+    },
+    {
+     "t": "p",
+     "x": "**1. Verantwortlicher**\nHulul – Inhaber Malek Alabdulah\nEisenbahnstr. 106\n04315 Leipzig\nDeutschland\nE-Mail: info@hulul.de. Für Datenschutzfragen: datenschutz@hulul.de."
+    },
+    {
+     "t": "p",
+     "x": "**2. Grundsätze**\nWir verarbeiten nur, was für die App nötig ist. Keine Werbung, kein Tracking, keine Analyse-Tools, kein Verkauf von Daten. Schriften und App-Dateien liegen in der App selbst; beim Öffnen werden keine Daten an Google o. Ä. gesendet."
+    },
+    {
+     "t": "p",
+     "x": "**3. Welche Daten, wofür, auf welcher Grundlage**\n\na) **Konto** (Name, E-Mail, Telefonnummer, Wohnort (Stadt), Sprache, Rolle; Geburtsdatum nur, wenn wir in Ihrem Namen Termine buchen sollen): Vertrag, Art. 6 Abs. 1 lit. b DSGVO.\n\nb) **Buchungen, Anfragen, Preisangebote, Abo** (Termine, Thema, Status, Preisangebot und Ihre Zusage mit Zeitpunkt als Nachweis des Auftragsbeginns, Zahlungsstatus, Rechnungen): Vertrag (lit. b); Rechnungen wegen gesetzlicher Aufbewahrung (lit. c, § 147 AO, § 14b UStG).\n\nc) **Nachrichten, Bilder, Dateien, Sprachnachrichten** innerhalb Ihrer Anfragen und gebuchten Termine (es gibt keinen allgemeinen Chat) und Unterlagen zur Vorbereitung: Vertrag (lit. b) und, soweit besondere Kategorien enthalten sind, Ihre Einwilligung (Art. 9 Abs. 2 lit. a). Zu jeder Nachricht speichern wir, wann sie zugestellt und wann sie gelesen wurde (Lesebestätigung, lit. b). Der Hinweis „schreibt …“ wird nur live übertragen und nicht gespeichert.\n\nd) **Dokumentenmappe „أوراقي“** (z. B. Steuer-ID, Renten-, Krankenversicherungsnummer, IBAN, Pass- und Aufenthaltsdaten, Familienmitglieder): Vertrag (lit. b); geteilt wird nur, was Sie pro Feld freigeben.\n\ne) **Gesundheitsdaten** (z. B. Überweisung, Arzttermin-Wunsch, Dolmetschen beim Arzt): nur mit Ihrer ausdrücklichen Einwilligung, Art. 9 Abs. 2 lit. a DSGVO.\n\nf) **Anrufe in der App**: Die Sprache läuft verschlüsselt direkt zwischen den Geräten (WebRTC), nicht über unsere Server, und wird nicht aufgezeichnet. Wir speichern nur, wer wann angerufen hat, Status und Dauer, Ihre freiwillige Bewertung (gut/nicht gut) und eine Zeile im Termin („Anruf 4:12“); bei einer gebuchten Beratung verknüpft mit der Buchung (lit. b), sonst als Nachweis unserer Arbeit an Ihrem Anliegen (lit. f). Für den Verbindungsaufbau sehen öffentliche Vermittlungsserver (STUN) von Google und Cloudflare (USA, Datenschutzrahmen DPF) Ihre IP-Adresse, nie den Inhalt. In sehr strengen Netzen kann die verschlüsselte Sprache über einen Relay-Server von Cloudflare laufen, der sie nicht entschlüsseln kann.\n\ng) **Sicherheit** (Anmeldungen und technische Server-Protokolle unseres Hosters): berechtigtes Interesse an sicherem Betrieb (lit. f).\n\nh) **Benachrichtigungen**: ohne Gesundheits- oder Personendaten, nur Hinweis und Nummer.\n\ni) **Vollmacht**: Wenn Sie ein Preisangebot annehmen, unterschreiben Sie einmalig eine Vollmacht für alle Leistungen von Hulul (Name, Geburtsdatum, Anschrift, Ort, Datum, Unterschrift). Sie wird als PDF in Ihrer Anfrage gespeichert und, wenn Ihre Mappe geöffnet ist, auch dort: Vertrag (lit. b).\n\nj) **„Mein Profil mit dem Büro teilen“**: Schalten Sie es ein, liegt eine Kopie der freigegebenen Angaben und Unterlagen bei uns, bis Sie es ausschalten; damit füllen wir Anträge für Sie aus. Jeder Zugriff durch Mitarbeitende wird protokolliert (wer, wann). Das Protokoll wird in der App nicht angezeigt; Auskunft darüber erhalten Sie jederzeit auf Anfrage (Art. 15). Vertrag (lit. b) und, für besondere Kategorien, Ihre Einwilligung (Art. 9 Abs. 2 lit. a).\n\nk) **Fall mit einem Anwalt**: Unterlagen gehen an einen Anwalt nur, wenn Sie dem in der Anfrage zustimmen (Art. 6 Abs. 1 lit. a, Art. 9 Abs. 2 lit. a). Wir halten fest, welche Unterlagen wann an welchen Anwalt gingen (Nachweis, lit. f).\n\nl) **Verzeichnis Leipzig**: öffentlich zugängliche Firmendaten aus OpenStreetMap (ODbL) und Overture Maps, regelmäßig bereinigt; es enthält keine Daten der App-Nutzer. Betroffene Firmen können Berichtigung oder Löschung verlangen (berechtigtes Interesse, lit. f).\n\nm) **Mitteilungen von Hulul** (z. B. Hinweise zu Öffnungszeiten oder Neuerungen): werden als Push-Nachricht und in der App an alle Nutzer gleichzeitig gesendet; sie enthalten keine personenbezogenen Daten und sagen uns nichts über Sie (lit. f).\n\nn) **Entwürfe**: Angefangene Formulare und Nachrichten speichert die App verschlüsselt nur auf Ihrem Handy, nicht bei uns, bis Sie sie senden oder löschen."
+    },
+    {
+     "t": "p",
+     "x": "**4. Empfänger und Auftragsverarbeiter**\nMitarbeitende von Hulul nur nach Rolle und Bedarf. Mit allen folgenden Dienstleistern besteht ein Auftragsverarbeitungsvertrag nach Art. 28 DSGVO:\n• Hosting, Datenbank, Anmeldung und Dateispeicher: Supabase Inc., Server in Frankfurt am Main (EU).\n• Versand der Anmelde- und Bestätigungs-E-Mails (Ihre E-Mail-Adresse und der Zeitpunkt): Brevo (Sendinblue GmbH, Berlin), Server in der EU.\n• Push-Nachrichten (ohne Inhalte): Google Firebase Cloud Messaging und Apple Push Notification Service.\n• Verbindungsaufbau bei Anrufen: Cloudflare (Relay-Server für verschlüsselte Sprache) sowie öffentliche STUN-Server von Google und Cloudflare (nur IP-Adresse).\n• Zahlungen: Stripe Payments Europe Ltd. (Irland), PayPal (Europe) S.à r.l. et Cie, S.C.A. (Luxemburg) bzw. Ihre Bank.\nDolmetscher und Fachleute erhalten nur die Daten, die Sie für eine Vermittlung freigeben; Anwälte nur nach Ihrer Zustimmung in der Anfrage."
+    },
+    {
+     "t": "p",
+     "x": "**5. Übermittlung in Drittländer**\nEinige Empfänger haben Verbindungen in die USA. Grundlage der Übermittlung ist jeweils:\n• Google (Firebase Cloud Messaging, STUN; dabei nur Geräte-Kennung bzw. IP-Adresse, keine Inhalte): Zertifizierung unter dem EU-US Data Privacy Framework (Angemessenheitsbeschluss der EU-Kommission) und Standardvertragsklauseln.\n• Stripe (Zahlungen): Zertifizierung unter dem EU-US Data Privacy Framework und Standardvertragsklauseln.\n• Cloudflare (Relay und STUN bei Anrufen): Zertifizierung unter dem EU-US Data Privacy Framework und Standardvertragsklauseln.\n• Apple (Push, nur Geräte-Kennung): Standardvertragsklauseln bzw. Angemessenheitsbeschluss.\n• Supabase Inc. hat ihren Sitz in den USA; die Daten liegen in Frankfurt. Für einen möglichen Zugriff aus den USA (z. B. Support) gelten Standardvertragsklauseln.\nBrevo (Berlin, Server in der EU) verarbeitet Ihre Daten innerhalb der EU."
+    },
+    {
+     "t": "p",
+     "x": "**6. KI-Assistent**\nDerzeit nicht aktiv. Falls Hulul später KI zur Vorbereitung von Entwürfen nutzt, wird jeder Entwurf von einem Menschen geprüft, und Sie werden vorher informiert und um Einwilligung gebeten."
+    },
+    {
+     "t": "p",
+     "x": "**7. Speicherdauer**\nKonto, Profil, Mappe-Angaben und Abo auf dem Server: solange das Konto besteht. Löschen Sie das Konto in der App, werden Ihre Daten mit der Löschung entfernt, spätestens innerhalb von 30 Tagen; Sicherungskopien werden danach innerhalb von höchstens weiteren 30 Tagen überschrieben. Inaktive Konten werden nach 3 Jahren ohne Nutzung gelöscht, nachdem wir Sie einen Monat vorher in der App benachrichtigt haben. Anfragen mit ihren Nachrichten, Dateien und der Vollmacht sowie die Aufzeichnungen des Büros zu Ihren Anfragen (Chat, Antworten, Vermerke): solange das Konto besteht. Unterlagen bei Dolmetscher-Aufträgen: 30 Tage nach Abschluss des Auftrags. Geteiltes Profil: bis Sie das Teilen ausschalten; das Zugriffsprotokoll solange das Konto besteht. Anrufprotokolle (nur Zeit, Status, Dauer; keine Aufnahmen): 12 Monate. Push-Kennung (Token): bis zur Abmeldung bzw. bis zur Löschung der App oder des Kontos. Entwürfe: nur auf Ihrem Handy, bis Sie sie senden oder löschen. Rechnungen und Zahlungsbelege: 10 Jahre (§ 147 AO, § 257 HGB)."
+    },
+    {
+     "t": "p",
+     "x": "**8. Berechtigungen auf dem Gerät**\nMikrofon (Sprachnachrichten, Anrufe), Kamera/Fotos (Unterlagen senden), Benachrichtigungen, Fingerabdruck/Gesichtserkennung (Entsperren der Mappe; das biometrische Merkmal verlässt Ihr Gerät nie). Alles nur nach Ihrer Freigabe und jederzeit in den Geräteeinstellungen widerrufbar."
+    },
+    {
+     "t": "p",
+     "x": "**9. Sicherheit**\nVerschlüsselte Übertragung (TLS), verschlüsselte Speicherung, Zugriff nur nach Rolle, Anmeldung mit Einmal-Code per E-Mail, PIN und Biometrie für die Mappe, automatische Sperre."
+    },
+    {
+     "t": "p",
+     "x": "**10. Ihre Rechte**\nAuskunft (Art. 15), Berichtigung (16), Löschung (17), Einschränkung (18), Datenübertragbarkeit (20) – Export und Löschung direkt in der App unter Konto –, Widerspruch (21) gegen Verarbeitungen nach lit. f. **Einwilligungen können Sie jederzeit in der App unter Konto → Meine Einwilligungen widerrufen**; die Rechtmäßigkeit der bisherigen Verarbeitung bleibt unberührt. Der Widerruf beendet die künftige Verarbeitung der sensiblen Daten und löscht die zugehörigen Daten auf Ihrem Handy (Mappe, Familiendaten, Unterlagen, Sprachnachrichten); bereits an das Büro übermittelte Daten löschen wir auf Wunsch (E-Mail an datenschutz@hulul.de) oder mit der Löschung des Kontos. Rechnungen und Zahlungsbelege bewahren wir gesetzlich 10 Jahre auf."
+    },
+    {
+     "t": "p",
+     "x": "**11. Beschwerde**\nSie können sich bei einer Datenschutzaufsicht beschweren, z. B.: Die Sächsische Datenschutz- und Transparenzbeauftragte, Devrientstraße 5, 01067 Dresden."
+    },
+    {
+     "t": "p",
+     "x": "**12. Alter**\nDie App richtet sich an Erwachsene ab 18 Jahren."
+    },
+    {
+     "t": "p",
+     "x": "**13. Änderungen**\nWir passen diese Erklärung an, wenn sich Dienste oder Recht ändern, und informieren in der App über wichtige Änderungen."
+    }
+   ],
+   "ar": [
+    {
+     "t": "h",
+     "x": "سياسة الخصوصية"
+    },
+    {
+     "t": "p",
+     "x": "النسخة 1.4 – 11.12.2026. هي ترجمة؛ النسخة الألمانية هي الملزمة."
+    },
+    {
+     "t": "p",
+     "x": "**1. المسؤول**\nHulul – Inhaber Malek Alabdulah\nEisenbahnstr. 106\n04315 Leipzig\nDeutschland\nالإيميل: info@hulul.de. لأسئلة الخصوصية: datenschutz@hulul.de."
+    },
+    {
+     "t": "p",
+     "x": "**2. المبدأ**\nمنعالج بس اللي لازم للتطبيق. ما في إعلانات، ولا تتبّع، ولا أدوات تحليل، وما منبيع بيانات. الخطوط وملفات التطبيق جوّا التطبيق نفسو، وما بيروح شي لـ Google لما تفتحو."
+    },
+    {
+     "t": "p",
+     "x": "**3. شو البيانات، ولشو، وعلى أي أساس**\n\nأ) **الحساب** (الاسم، الإيميل، رقم التلفون، المدينة، اللغة؛ وتاريخ الميلاد بس إذا بدك نحجزلك مواعيد باسمك): لتنفيذ العقد (المادة 6(1)(b)).\n\nب) **الحجوزات والطلبات والأسعار والاشتراك** (المواعيد، الموضوع، الحالة، السعر وموافقتك عليه مع الوقت كإثبات لبداية الشغل، الدفع، الفواتير): للعقد؛ والفواتير لأنو القانون بيطلب نحفظها (6(1)(c)).\n\nج) **الرسائل والصور والملفات والرسائل الصوتية** جوّا طلباتك ومواعيدك المحجوزة (ما في محادثة عامة): للعقد، وإذا فيها معلومات حساسة بموافقتك (المادة 9(2)(a)). مع كل رسالة منحفظ إيمت وصلت وإيمت انقرأت (علامات الصح). إشارة «عم يكتب…» بتنبعت لحظياً وما بتنحفظ.\n\nد) **محفظة «أوراقي»** (الرقم الضريبي، رقم التقاعد والتأمين الصحي، IBAN، الباسبور والإقامة، أفراد العيلة): للعقد؛ ومنشوف بس اللي أنت بتسمح فيه لكل خانة.\n\nهـ) **البيانات الصحية** (تحويلة دكتور، طلب موعد طبي، مترجم عند الدكتور): بس بموافقتك الصريحة (المادة 9(2)(a)).\n\nو) **المكالمات بالتطبيق**: الصوت بيروح مشفّر ومباشرة بين الجهازين (WebRTC)، ما بيمرق من سيرفراتنا وما بيتسجّل. منحفظ بس مين اتصل وإيمتى، والحالة والمدة، وتقييمك إذا قيّمت (منيحة/مو منيحة)، وسطر بالموعد متل «مكالمة 4:12»، ومربوطة بالحجز إذا كانت استشارة محجوزة. لحتى يوصل الاتصال، في سيرفرات وسيطة عامة (STUN) من Google وCloudflare (أمريكا، ضمن اتفاقية DPF) بتشوف عنوان الـ IP تبعك، وما بتشوف أبداً شو عم تحكي. وإذا كانت الشبكة كتير مسكّرة، ممكن يمرق الصوت مشفّر عن طريق سيرفر وسيط من Cloudflare، وهو ما بيقدر يفك تشفيره.\n\nز) **الأمان** (تسجيل الدخول، وسجلات السيرفر التقنية عند شركة الاستضافة): مصلحة مشروعة بتشغيل آمن (6(1)(f)).\n\nح) **الإشعارات**: بدون أي معلومات صحية أو شخصية، بس تنبيه ورقم.\n\nط) **الوكالة**: لما توافق على سعر، بتوقّع مرة وحدة وكالة لكل خدمات حلول (الاسم، تاريخ الميلاد، العنوان، المكان، التاريخ، التوقيع). بتنحفظ PDF جوّا طلبك، وبمحفظتك إذا كانت مفتوحة: للعقد (6(1)(b)).\n\nي) **«شارك ملفي مع المكتب»**: إذا شغّلتها، بتكون عنا نسخة من المعلومات والأوراق اللي سمحت فيها لحد ما تسكّرها، مشان نعبّيلك الطلبات. كل مرة بيفتح فيها موظف ملفك بتنسجّل (مين وإيمت). هالسجل ما بيبيّن بالتطبيق، بس فيك تسألنا عنو بأي وقت (المادة 15). للعقد، وللمعلومات الحساسة بموافقتك (9(2)(a)).\n\nك) **قضية مع محامي**: أوراقك بتروح لمحامي بس إذا وافقت جوّا الطلب (6(1)(a) و9(2)(a)). منسجّل أي أوراق راحت لأي محامي وإيمت (إثبات، 6(1)(f)).\n\nل) **دليل لايبزيغ**: معلومات محلات منشورة للعموم من OpenStreetMap (ODbL) وOverture Maps، ومنضّفها بشكل دوري؛ ما فيها أي معلومات عن مستخدمين التطبيق. أي محل فيه يطلب تصحيح أو حذف (مصلحة مشروعة، 6(1)(f)).\n\nم) **إعلانات حلول** (متل مواعيد الدوام أو شي جديد): بتنبعت كإشعار وبالتطبيق لكل المستخدمين بنفس الوقت، وما فيها أي معلومات شخصية وما بتخبرنا شي عنك (6(1)(f)).\n\nن) **المسودات**: الاستمارات والرسائل اللي ما كملتها بتنحفظ مشفّرة على موبايلك بس، مو عنا، لحد ما تبعتها أو تمحيها."
+    },
+    {
+     "t": "p",
+     "x": "**4. مين بيشوف البيانات**\nموظفين حلول بس حسب دورهن. مع كل الشركات التالية في عقد معالجة بيانات حسب المادة 28:\n• الاستضافة وقاعدة البيانات وتسجيل الدخول وتخزين الملفات: Supabase Inc.، السيرفر بفرانكفورت (الاتحاد الأوروبي).\n• إرسال إيميلات الدخول والتأكيد (إيميلك ووقت الإرسال): Brevo (Sendinblue GmbH، برلين)، سيرفراتها بالاتحاد الأوروبي.\n• الإشعارات (بدون محتوى): Google Firebase وApple.\n• ربط المكالمات: Cloudflare (سيرفر وسيط للصوت المشفّر) وسيرفرات STUN العامة من Google وCloudflare (عنوان الـ IP بس).\n• الدفع: Stripe (إيرلندا)، PayPal (لوكسمبورغ)، أو بنكك.\nالمترجمين والمختصين بيوصلهن بس اللي أنت بتسمح فيه، والمحامي بس بعد موافقتك جوّا الطلب."
+    },
+    {
+     "t": "p",
+     "x": "**5. برّا أوروبا**\nبعض الشركات إلها ارتباط بأمريكا. الأساس القانوني لكل وحدة:\n• Google (إشعارات Firebase وSTUN؛ بس رقم تعريف الجهاز أو عنوان الـ IP، بدون محتوى): شهادة اتفاقية الاتحاد الأوروبي وأمريكا (Data Privacy Framework، قرار الكفاية من المفوضية الأوروبية) وبنود تعاقدية معيارية.\n• Stripe (الدفع): نفس الشي، شهادة DPF وبنود تعاقدية معيارية.\n• Cloudflare (السيرفر الوسيط وSTUN بالمكالمات): شهادة DPF وبنود تعاقدية معيارية.\n• Apple (الإشعارات، بس رقم تعريف الجهاز): بنود تعاقدية معيارية أو قرار الكفاية.\n• Supabase Inc. مقرها بأمريكا، بس البيانات مخزّنة بفرانكفورت. وإذا صار وصول من أمريكا (متل الدعم الفني) بتنطبق بنود تعاقدية معيارية.\nBrevo (برلين، سيرفرات بأوروبا) بتعالج بياناتك جوّا الاتحاد الأوروبي."
+    },
+    {
+     "t": "p",
+     "x": "**6. المساعد الذكي**\nهلق مو شغّال. إذا استعملناه بعدين لتحضير مسودات، كل مسودة بيراجعها إنسان، ومنخبّرك قبل ومنطلب موافقتك."
+    },
+    {
+     "t": "p",
+     "x": "**7. قديش منحفظ**\nالحساب والبروفايل ومعلومات المحفظة والاشتراك عالسيرفر: طالما الحساب موجود. إذا حذفت حسابك بالتطبيق، بتنحذف بياناتك مع الحذف، وبأبعد حد خلال 30 يوم؛ والنسخ الاحتياطية بتنكتب فوقها بعدها خلال 30 يوم زيادة بأبعد حد. الحساب اللي ما انستعمل 3 سنين بينحذف بعد ما نخبّرك بالتطبيق قبل بشهر. الطلبات مع رسايلها وملفاتها والوكالة، وسجلات المكتب عن طلباتك (المحادثة، الردود، الملاحظات): طالما الحساب موجود. أوراق طلبات الترجمة: 30 يوم بعد ما يخلص الطلب. الملف المشارك: لحد ما تسكّر المشاركة؛ وسجل مين فتحو طالما الحساب موجود. سجل المكالمات (الوقت والحالة والمدة بس، بدون تسجيل صوت): 12 شهر. رقم تعريف الإشعارات: لحد ما تسجّل خروج أو تحذف التطبيق أو الحساب. المسودات: على موبايلك بس، لحد ما تبعتها أو تمحيها. الفواتير وإثباتات الدفع: 10 سنين (§ 147 AO، § 257 HGB)."
+    },
+    {
+     "t": "p",
+     "x": "**8. صلاحيات الموبايل**\nالمايك (رسائل صوتية ومكالمات)، الكاميرا والصور (بعت الأوراق)، الإشعارات، البصمة أو الوجه (لفتح المحفظة؛ البصمة نفسها ما بتطلع من موبايلك أبداً). كلهن بس بموافقتك، وفيك تسكّرهن من إعدادات الموبايل."
+    },
+    {
+     "t": "p",
+     "x": "**9. الحماية**\nتشفير بالنقل والتخزين، كل موظف بيشوف بس اللي بيخص شغلو، الدخول برمز لمرة وحدة بيوصل عالإيميل، رمز وبصمة للمحفظة، وقفل تلقائي."
+    },
+    {
+     "t": "p",
+     "x": "**10. حقوقك**\nتعرف شو عنا عنك، تصحّح، تحذف، توقف المعالجة، تاخد نسخة (التصدير والحذف مباشرة من «حسابي»)، وتعترض على المعالجة حسب 6(1)(f). **فيك تسحب أي موافقة بأي وقت من حسابي ← موافقاتي**؛ اللي صار قبل السحب بيضل قانوني. السحب بيوقف معالجة البيانات الحساسة من هلق ورايح، وبيمحي البيانات المرتبطة فيها من موبايلك (المحفظة، العيلة، الأوراق، الرسائل الصوتية)؛ أما البيانات اللي وصلت للمكتب قبل، فمنحذفها إذا طلبت (إيميل لـ datenschutz@hulul.de) أو مع حذف الحساب. الفواتير وإثباتات الدفع منحفظها 10 سنين لأنو القانون بيطلب."
+    },
+    {
+     "t": "p",
+     "x": "**11. الشكوى**\nفيك تشتكي عند أي هيئة حماية بيانات، مثلاً: Die Sächsische Datenschutz- und Transparenzbeauftragte, Devrientstraße 5, 01067 Dresden."
+    },
+    {
+     "t": "p",
+     "x": "**12. العمر**\nالتطبيق للكبار من 18 سنة."
+    },
+    {
+     "t": "p",
+     "x": "**13. التغييرات**\nمنحدّث السياسة إذا تغيّرت الخدمات أو القانون، ومنخبّرك بالتطبيق بالتغييرات المهمة."
+    }
+   ]
+  },
+  "widerruf": {
+   "de": [
+    {
+     "t": "h",
+     "x": "Widerrufsrecht"
+    },
+    {
+     "t": "p",
+     "x": "Fassung 1.4 – 11.12.2026"
+    },
+    {
+     "t": "p",
+     "x": "**11. Widerrufsrecht**\nVerbraucher haben ein Widerrufsrecht nach der folgenden Widerrufsbelehrung. Verlangt der Nutzer beim Abschluss den sofortigen Beginn (Abo, Beratung, Einmal-Auftrag), wird bei einem Widerruf der Wert der bis dahin erbrachten Leistungen angerechnet; als Wert gelten die Einzelpreise nach Ziffer 5 (z. B. Beratung 15 €/25 €, je bearbeitetem Schreiben oder Antrag 15 €), höchstens der gezahlte Betrag. Den sofortigen Beginn verlangt der Nutzer ausdrücklich durch ein Häkchen vor der Zahlung bzw. dem Abschluss. Jede erbrachte Leistung wird in der App protokolliert."
+    },
+    {
+     "t": "p",
+     "x": "**Widerrufsbelehrung**\n**Widerrufsrecht:** Sie haben das Recht, binnen vierzehn Tagen ohne Angabe von Gründen diesen Vertrag zu widerrufen. Die Widerrufsfrist beträgt vierzehn Tage ab dem Tag des Vertragsabschlusses. Um Ihr Widerrufsrecht auszuüben, müssen Sie uns (Hulul – Inhaber Malek Alabdulah, Eisenbahnstr. 106, 04315 Leipzig, Deutschland, E-Mail info@hulul.de) mittels einer eindeutigen Erklärung (z. B. per E-Mail an info@hulul.de) über Ihren Entschluss informieren. Sie können dafür das Muster-Widerrufsformular verwenden, das jedoch nicht vorgeschrieben ist. Zur Wahrung der Frist reicht es aus, dass Sie die Mitteilung vor Ablauf der Frist absenden.\n\n**Folgen des Widerrufs:** Wenn Sie diesen Vertrag widerrufen, haben wir Ihnen alle Zahlungen unverzüglich und spätestens binnen vierzehn Tagen ab dem Tag zurückzuzahlen, an dem die Mitteilung über Ihren Widerruf bei uns eingegangen ist. Für diese Rückzahlung verwenden wir dasselbe Zahlungsmittel, das Sie bei der ursprünglichen Transaktion eingesetzt haben, es sei denn, mit Ihnen wurde ausdrücklich etwas anderes vereinbart; Entgelte werden wegen dieser Rückzahlung nicht berechnet. Haben Sie verlangt, dass die Dienstleistung während der Widerrufsfrist beginnen soll, so haben Sie uns einen angemessenen Betrag zu zahlen, der dem Anteil der bis zum Widerruf bereits erbrachten Dienstleistungen im Vergleich zum Gesamtumfang entspricht.\n\n**Erlöschen:** Das Widerrufsrecht erlischt bei einem Vertrag über Dienstleistungen, wenn wir die Dienstleistung vollständig erbracht haben und mit der Ausführung erst begonnen haben, nachdem Sie dazu Ihre ausdrückliche Zustimmung gegeben und gleichzeitig Ihre Kenntnis davon bestätigt haben, dass Sie Ihr Widerrufsrecht bei vollständiger Vertragserfüllung verlieren.\n\n**Muster-Widerrufsformular:** An Hulul – Inhaber Malek Alabdulah, Eisenbahnstr. 106, 04315 Leipzig, Deutschland, info@hulul.de: Hiermit widerrufe(n) ich/wir den von mir/uns abgeschlossenen Vertrag über die Erbringung der folgenden Dienstleistung (*) – Bestellt am – Name – Anschrift – Datum. (*) Unzutreffendes streichen."
+    }
+   ],
+   "ar": [
+    {
+     "t": "h",
+     "x": "حق التراجع (Widerruf)"
+    },
+    {
+     "t": "p",
+     "x": "النسخة 1.4 – 11.12.2026. هي ترجمة؛ النسخة الألمانية هي الملزمة."
+    },
+    {
+     "t": "p",
+     "x": "**11. حق التراجع (Widerruf)**\nإذا كنت مستهلك، إلك حق تتراجع عن العقد خلال 14 يوم من يوم العقد بدون ما تقول السبب. إذا طلبت عند الاشتراك أو الحجز إنو نبلّش فوراً وتراجعت، منخصم قيمة الخدمات اللي انعملت بسعرها العادي (استشارة 15 أو 25 يورو، كل بوست أو طلب 15 يورو)، ومنرجّع الباقي. طلب البدء الفوري بتأكده بوضع علامة صح قبل الدفع. كل خدمة بتنسجّل بالتطبيق. بتبعتلنا رسالة واضحة (إيميل info@hulul.de أو نموذج التراجع الموجود بهالصفحة). منرجّعلك كل المصاري خلال 14 يوم بنفس طريقة الدفع وبدون رسوم. إذا طلبت إنو الخدمة تبلّش قبل ما تخلص المهلة، بتدفع حق الجزء اللي انعمل لحد ما تراجعت. حق التراجع بيخلص لما الخدمة تنعمل كاملة، إذا كنت طلبت صراحةً نبلّش وعرفت إنك بتخسر حق التراجع بعد ما تكمل الخدمة."
+    }
+   ]
+  }
+ }
+}
