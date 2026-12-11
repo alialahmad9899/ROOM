@@ -406,10 +406,10 @@ class _HeadState extends ConsumerState<_Head> {
                     text: bookingStatusText(t, b),
                     bg: cancelled
                         ? AppColors.surface
-                        : (waiting ? AppColors.goldSoft : AppColors.okSoft),
+                        : (waiting ? AppColors.warningSoft : AppColors.okSoft),
                     fg: cancelled
                         ? AppColors.muted
-                        : (waiting ? AppColors.goldText : AppColors.ok),
+                        : (waiting ? AppColors.warning : AppColors.ok),
                   ),
                 ),
                 if (!cancelled && call && !callNow && now.isBefore(b.end)) ...[
