@@ -668,7 +668,10 @@ class _StartCard extends StatelessWidget {
                             color: AppColors.muted, fontSize: AppText.s, height: 1.4)),
                   ]),
                 ),
-                const Icon(Icons.chevron_right, color: AppColors.muted),
+                Icon(
+                  Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right,
+                  color: AppColors.muted,
+                ),
               ]),
             ),
           ),
