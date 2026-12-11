@@ -134,7 +134,28 @@ class _ShareSheetState extends State<_ShareSheet> {
       ),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Text(t.shareNote, style: const TextStyle(color: AppColors.muted, height: 1.5)),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppColors.softBlue,
+            borderRadius: BorderRadius.circular(AppRadius.tile),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.shield_outlined, color: AppColors.primary, size: 19),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  t.shareNote,
+                  style: const TextStyle(color: AppColors.ink, height: 1.5, fontSize: AppText.s),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
       Flexible(
         child: ListView(shrinkWrap: true, children: [
@@ -165,8 +186,12 @@ class _ShareSheetState extends State<_ShareSheet> {
             ),
         ]),
       ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+      Container(
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+        decoration: const BoxDecoration(
+          color: AppColors.card,
+          border: Border(top: BorderSide(color: AppColors.line)),
+        ),
         child: SizedBox(
           width: double.infinity,
           child: FilledButton.icon(
