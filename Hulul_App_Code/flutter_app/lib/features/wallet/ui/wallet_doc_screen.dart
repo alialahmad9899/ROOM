@@ -163,7 +163,27 @@ class _WalletDocScreenState extends ConsumerState<WalletDocScreen> {
     final t = AppLocalizations.of(context);
     final label = Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700);
     Widget head(String s) => Padding(
-        padding: const EdgeInsets.only(top: 16, bottom: 8), child: Text(s, style: label));
+          padding: const EdgeInsets.only(top: 18, bottom: 9),
+          child: Row(
+            children: [
+              Container(
+                width: 4,
+                height: 21,
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  s,
+                  style: label?.copyWith(fontSize: AppText.m, color: AppColors.ink),
+                ),
+              ),
+            ],
+          ),
+        );
     final family = ref.watch(familyProvider).value ?? const <FamilyMember>[];
     final owner = _ownerOf(family);
 
@@ -182,16 +202,29 @@ class _WalletDocScreenState extends ConsumerState<WalletDocScreen> {
       body: ListView(padding: const EdgeInsets.all(AppSpace.m), children: [
         // Owner round 14: photo / file first, then the name (preset or own).
         head(t.wdFiles),
-        for (final a in _kept)
-          Row(children: [
-            Expanded(child: AttachmentsList(files: [a])),
-            IconButton(
-              tooltip: t.attRemove,
-              onPressed: () => setState(() => _kept = [..._kept]..remove(a)),
-              icon: const Icon(Icons.close, color: AppColors.muted),
-            ),
-          ]),
-        AttachmentsPicker(files: _new, onChanged: (f) => setState(() => _new = f)),
+        AppCard(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final a in _kept)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    children: [
+                      Expanded(child: AttachmentsList(files: [a])),
+                      IconButton(
+                        tooltip: t.attRemove,
+                        onPressed: () => setState(() => _kept = [..._kept]..remove(a)),
+                        icon: const Icon(Icons.close, color: AppColors.muted),
+                      ),
+                    ],
+                  ),
+                ),
+              AttachmentsPicker(files: _new, onChanged: (f) => setState(() => _new = f)),
+            ],
+          ),
+        ),
         head(t.wdType),
         PickField<WalletDocType>(
           key: const Key('wd-type'),
@@ -261,24 +294,35 @@ class _WalletDocScreenState extends ConsumerState<WalletDocScreen> {
         ],
         if (docExpiryLabel(t, _type) case final expiryLabel?) ...[
         head(expiryLabel),
-        Row(children: [
-          Expanded(
-            child: OutlinedButton.icon(
-              key: const Key('wd-expiry'),
-              onPressed: _pickExpiry,
-              icon: const Icon(Icons.event),
-              label: Text(_expiry == null ? t.wdExpiryPick : fmtDate(context, numericDate, _expiry!)),
-            ),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(AppRadius.tile),
+            border: Border.all(color: AppColors.line),
           ),
-          if (_expiry != null)
-            IconButton(
-              tooltip: t.attRemove,
-              onPressed: () => setState(() => _expiry = null),
-              icon: const Icon(Icons.close, color: AppColors.muted),
+          child: Row(children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                key: const Key('wd-expiry'),
+                onPressed: _pickExpiry,
+                icon: const Icon(Icons.event_outlined),
+                label: Text(_expiry == null ? t.wdExpiryPick : fmtDate(context, numericDate, _expiry!)),
+              ),
             ),
-        ]),
-        const SizedBox(height: 4),
-        Text(t.wdExpiryNote, style: const TextStyle(fontSize: AppText.s, color: AppColors.muted)),
+            if (_expiry != null)
+              IconButton(
+                tooltip: t.attRemove,
+                onPressed: () => setState(() => _expiry = null),
+                icon: const Icon(Icons.close, color: AppColors.muted),
+              ),
+          ]),
+        ),
+        const SizedBox(height: 7),
+        Text(
+          t.wdExpiryNote,
+          style: const TextStyle(fontSize: AppText.s, color: AppColors.muted, height: 1.4),
+        ),
         ],
         const SizedBox(height: AppSpace.l),
         FilledButton(
