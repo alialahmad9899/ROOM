@@ -250,8 +250,8 @@ class _FileRow extends StatelessWidget {
     return Container(
       padding: const EdgeInsetsDirectional.only(start: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(AppRadius.button),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.tile),
         border: Border.all(color: AppColors.line),
       ),
       child: Row(children: [
