@@ -335,19 +335,33 @@ class _Shell extends ConsumerWidget {
       },
       child: LiveRefresh(child: Scaffold(
       body: shell,
-      // UI/UX phase 4 (2026-11-26): a thin top line instead of a shadow.
-      bottomNavigationBar: DecoratedBox(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.line)),
+      // Shared Ice navigation surface for both client and admin flavors.
+      // Keep the existing destinations, tab indexes, badges and route selection.
+      bottomNavigationBar: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 12, 4),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: AppColors.card,
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            border: Border.all(color: AppColors.line),
+            boxShadow: appShadow,
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            child: NavigationBar(
+              height: 72,
+              backgroundColor: AppColors.card,
+              surfaceTintColor: Colors.transparent,
+              labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+              // Admin app (owner 2026-12-01): no "أوراقي" tab.
+              selectedIndex: _tabs.contains(shell.currentIndex) ? _tabs.indexOf(shell.currentIndex) : 0,
+              onDestinationSelected: (i) => _select(context, _tabs[i]),
+              destinations: [
+                for (final i in _tabs) _dest(t, i, reqN: reqN, chatN: chatN),
+              ],
+            ),
+          ),
         ),
-        child: NavigationBar(
-        // Admin app (owner 2026-12-01): no "أوراقي" tab.
-        selectedIndex: _tabs.contains(shell.currentIndex) ? _tabs.indexOf(shell.currentIndex) : 0,
-        onDestinationSelected: (i) => _select(context, _tabs[i]),
-        destinations: [
-          for (final i in _tabs) _dest(t, i, reqN: reqN, chatN: chatN),
-        ],
-      ),
       ),
     )),
     );
