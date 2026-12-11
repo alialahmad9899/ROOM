@@ -356,16 +356,60 @@ class _VollmachtScreenState extends ConsumerState<VollmachtScreen> {
     final p = ref.watch(profileProvider).value;
     final card = ref.watch(myCardProvider).value;
     if (p != null && card != null) _prefill(p, card);
-    final label = Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700);
-    Widget head(String s) => Padding(
-        padding: const EdgeInsets.only(top: 16, bottom: 8), child: Text(s, style: label));
+    final label = Theme.of(context).textTheme.titleSmall?.copyWith(
+      fontWeight: FontWeight.w800,
+      fontSize: AppText.m,
+      color: AppColors.ink,
+    );
+    Widget head(String value) => Padding(
+          padding: const EdgeInsets.only(top: 18, bottom: 9),
+          child: Row(
+            children: [
+              Container(
+                width: 4,
+                height: 20,
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+              const SizedBox(width: 9),
+              Expanded(child: Text(value, style: label)),
+            ],
+          ),
+        );
     return Scaffold(
       appBar: AppBar(title: Text(t.vmTitle)),
       body: ListView(
           physics: _signing ? const NeverScrollableScrollPhysics() : null,
           padding: const EdgeInsets.all(AppSpace.m),
           children: [
-        Text(t.vmIntro, style: const TextStyle(color: AppColors.muted, height: 1.5)),
+        Container(
+          padding: const EdgeInsets.all(13),
+          decoration: BoxDecoration(
+            color: AppColors.softBlue,
+            borderRadius: BorderRadius.circular(AppRadius.tile),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.assignment_ind_outlined, color: AppColors.primary, size: 21),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  t.vmIntro,
+                  style: const TextStyle(
+                    color: AppColors.ink,
+                    height: 1.5,
+                    fontSize: AppText.s,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 4),
         Container(key: _topKey),
         head(t.vmName),
         TextField(
@@ -376,17 +420,30 @@ class _VollmachtScreenState extends ConsumerState<VollmachtScreen> {
               errorText: _showErrors && _missing.contains('name') ? t.vmNameErr : null),
         ),
         head(t.vmBirth),
-        OutlinedButton.icon(
-          key: const Key('vm-birth'),
-          style: OutlinedButton.styleFrom(
-            alignment: AlignmentDirectional.centerStart,
-            side: BorderSide(
-                color: _showErrors && _birth == null ? AppColors.error : AppColors.line,
-                width: _showErrors && _birth == null ? 1.5 : 1),
+        Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(AppRadius.tile),
+            border: Border.all(
+              color: _showErrors && _birth == null ? AppColors.error : AppColors.line,
+              width: _showErrors && _birth == null ? 1.5 : 1,
+            ),
           ),
-          onPressed: _pickBirth,
-          icon: const Icon(Icons.cake_outlined),
-          label: Text(_birth == null ? t.pickDate : DateFormat('dd.MM.yyyy').format(_birth!)),
+          child: SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              key: const Key('vm-birth'),
+              style: OutlinedButton.styleFrom(
+                alignment: AlignmentDirectional.centerStart,
+                side: BorderSide.none,
+                backgroundColor: AppColors.card,
+              ),
+              onPressed: _pickBirth,
+              icon: const Icon(Icons.cake_outlined),
+              label: Text(_birth == null ? t.pickDate : DateFormat('dd.MM.yyyy').format(_birth!)),
+            ),
+          ),
         ),
         if (_showErrors && _birth == null)
           Padding(
@@ -441,20 +498,37 @@ class _VollmachtScreenState extends ConsumerState<VollmachtScreen> {
           key: const Key('vm-scope-all'),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: AppColors.goldSoft,
+            color: AppColors.softBlue,
             borderRadius: BorderRadius.circular(AppRadius.tile),
+            border: Border.all(color: AppColors.line),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              const Icon(Icons.public, color: AppColors.navy),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(t.vmScopeAll,
-                    style: const TextStyle(fontWeight: FontWeight.w700, height: 1.4)),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.public_outlined, color: AppColors.primary, size: 21),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Text(
+                    t.vmScopeAll,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      height: 1.4,
+                      color: AppColors.primaryStrong,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              t.vmScopeAllText,
+              style: const TextStyle(
+                height: 1.6,
+                fontSize: AppText.s,
+                color: AppColors.ink,
               ),
-            ]),
-            const SizedBox(height: 6),
-            Text(t.vmScopeAllText, style: const TextStyle(height: 1.6, fontSize: AppText.s)),
+            ),
           ]),
         ),
         head(t.vmPlace),
