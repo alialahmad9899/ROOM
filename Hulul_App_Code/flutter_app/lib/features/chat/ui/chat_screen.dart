@@ -782,7 +782,7 @@ class ChatBubble extends ConsumerWidget {
     final booking = termin == null
         ? null
         : ref.watch(bookingsProvider).value?.where((b) => b.id == termin).firstOrNull;
-    const r = Radius.circular(16);
+    const r = Radius.circular(18);
     final photos = [
       for (final f in message.files)
         if (!f.isPdf) f,
@@ -794,13 +794,14 @@ class ChatBubble extends ConsumerWidget {
     return Align(
       alignment: me ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
       child: Container(
-        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .72),
+        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .76),
         margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.fromLTRB(10, 8, 10, 7),
+        padding: const EdgeInsets.fromLTRB(12, 9, 12, 7),
         decoration: BoxDecoration(
-          color: me ? AppColors.primaryStrong : AppColors.card,
+          color: me ? null : AppColors.card,
+          gradient: me ? navyGradient : null,
           border: me ? null : Border.all(color: AppColors.line),
-          boxShadow: appShadow,
+          boxShadow: me ? null : appShadow,
           borderRadius: BorderRadiusDirectional.only(
             topStart: r,
             topEnd: r,
@@ -816,8 +817,8 @@ class ChatBubble extends ConsumerWidget {
                 padding: const EdgeInsets.fromLTRB(4, 0, 4, 2),
                 child: Text(
                   t.officeName,
-                  style: const TextStyle(
-                    color: AppColors.gold,
+                  style: TextStyle(
+                    color: me ? AppColors.ice : AppColors.primaryStrong,
                     fontWeight: FontWeight.w700,
                     fontSize: AppText.s,
                   ),
@@ -830,15 +831,22 @@ class ChatBubble extends ConsumerWidget {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.event_outlined, size: 14, color: AppColors.gold),
+                    Icon(
+                      Icons.event_outlined,
+                      size: 14,
+                      color: me ? AppColors.ice : AppColors.primary,
+                    ),
                     const SizedBox(width: 4),
                     Flexible(
                       child: Text(
                           t.apptTag(booking == null
                               ? ''
                               : westernDigits('${booking.start.day}/${booking.start.month}')),
-                          style: const TextStyle(
-                              color: AppColors.gold, fontSize: AppText.xs, fontWeight: FontWeight.w700)),
+                          style: TextStyle(
+                            color: me ? AppColors.ice : AppColors.primaryStrong,
+                            fontSize: AppText.xs,
+                            fontWeight: FontWeight.w700,
+                          )),
                     ),
                   ]),
                 ),
@@ -873,7 +881,7 @@ class ChatBubble extends ConsumerWidget {
                     hm(context, message.sentAt),
                     style: TextStyle(
                       fontSize: AppText.xs,
-                      color: me ? const Color(0xB3FFFFFF) : AppColors.muted,
+                      color: me ? const Color(0xD9FFFFFF) : AppColors.muted,
                     ),
                   ),
                   if (me) ...[const SizedBox(width: 4), MessageTicks(message: message)],
@@ -905,7 +913,9 @@ class _Quote extends StatelessWidget {
       decoration: BoxDecoration(
         color: onDark ? const Color(0x26FFFFFF) : AppColors.surface,
         borderRadius: BorderRadius.circular(8),
-        border: const BorderDirectional(start: BorderSide(color: AppColors.gold, width: 3)),
+        border: BorderDirectional(
+          start: BorderSide(color: onDark ? AppColors.ice : AppColors.primary, width: 3),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -915,7 +925,7 @@ class _Quote extends StatelessWidget {
             style: const TextStyle(
               fontSize: AppText.xs,
               fontWeight: FontWeight.w700,
-              color: AppColors.gold,
+              color: onDark ? AppColors.ice : AppColors.primaryStrong,
             ),
           ),
           Row(
