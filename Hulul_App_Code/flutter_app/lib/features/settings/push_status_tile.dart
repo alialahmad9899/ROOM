@@ -38,21 +38,42 @@ class PushStatusTile extends ConsumerWidget {
         final failed = on && s.phase == PushPhase.failed;
         return Padding(
           padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
-          child: Row(children: [
-            Expanded(
-              child: Text(text,
-                  key: const Key('push-status'),
-                  style: TextStyle(
-                      fontSize: 12.5,
-                      color: failed ? AppColors.error : AppColors.muted)),
-            ),
-            if (on && s.phase != PushPhase.starting)
-              TextButton(
-                key: const Key('push-retry'),
-                onPressed: p.retry,
-                child: Text(t.pushRetry),
+          child: Container(
+            padding: const EdgeInsetsDirectional.fromSTEB(11, 8, 6, 8),
+            decoration: BoxDecoration(
+              color: failed ? AppColors.errorSoft : AppColors.softBlue,
+              borderRadius: BorderRadius.circular(AppRadius.button),
+              border: Border.all(
+                color: failed ? AppColors.error.withOpacity(.22) : AppColors.line,
               ),
-          ]),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  failed ? Icons.notifications_off_outlined : Icons.notifications_active_outlined,
+                  size: 18,
+                  color: failed ? AppColors.error : AppColors.primary,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    text,
+                    key: const Key('push-status'),
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: failed ? AppColors.error : AppColors.ink,
+                    ),
+                  ),
+                ),
+                if (on && s.phase != PushPhase.starting)
+                  TextButton(
+                    key: const Key('push-retry'),
+                    onPressed: p.retry,
+                    child: Text(t.pushRetry),
+                  ),
+              ],
+            ),
+          ),
         );
       },
     );
