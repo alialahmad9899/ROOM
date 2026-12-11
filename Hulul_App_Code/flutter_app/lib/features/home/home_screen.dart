@@ -96,14 +96,8 @@ class HomeScreen extends ConsumerWidget {
         actions: const [InboxBell(), LanguageButton(), SettingsIconButton()],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpace.m,
-          10,
-          AppSpace.m,
-          AppSpace.l,
-        ),
+        padding: const EdgeInsets.fromLTRB(AppSpace.m, 18, AppSpace.m, AppSpace.xl),
         children: [
-          // Owner round 14: greeting and question on ONE line.
           Text.rich(
             key: const Key('home-greeting'),
             TextSpan(
@@ -121,31 +115,29 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ],
             ),
-            style: const TextStyle(fontSize: AppText.l, height: 1.35),
+            style: const TextStyle(fontSize: AppText.xl, height: 1.35),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           _SearchBox(
             hint: t.homeSearchHint,
             onTap: () => context.push('/directory'),
           ),
-          const SizedBox(height: 16),
-          // Round 19: office news for all clients (holidays, hours ...).
+          const SizedBox(height: 18),
           const AnnouncementCard(),
-          // A paper ends soon: generic note (no details without the PIN).
           if (papersEnding > 0) ...[
             Material(
               color: AppColors.errorSoft,
-              borderRadius: BorderRadius.circular(AppRadius.button),
+              borderRadius: BorderRadius.circular(AppRadius.tile),
               child: InkWell(
                 key: const Key('home-papers-warn'),
-                borderRadius: BorderRadius.circular(AppRadius.button),
+                borderRadius: BorderRadius.circular(AppRadius.tile),
                 onTap: () => context.go('/wallet'),
                 child: Padding(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(14),
                   child: Row(
                     children: [
-                      const Icon(Ph.alarmFill, color: AppColors.error),
-                      const SizedBox(width: 10),
+                      const Icon(Icons.description_outlined, color: AppColors.error),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Text(
                           t.homePapersWarn,
@@ -155,107 +147,283 @@ class HomeScreen extends ConsumerWidget {
                           ),
                         ),
                       ),
-                      const Icon(Icons.chevron_right, color: AppColors.error),
+                      const Icon(Icons.chevron_left, color: AppColors.error),
                     ],
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 18),
           ],
-          // Owner round 14, look 2 "big tiles": the main service in navy on
-          // top, the rest as tiles, everything on one screen.
-          _MainTile(
-            tapKey: const Key('home-letter'),
-            icon: Icons.mail_outline,
-            title: t.homeMainLetter,
-            sub: t.homeHeroSub,
-            onTap: () => context.push('/new-request'),
+          Text(
+            t.homeAllServices,
+            style: const TextStyle(
+              color: AppColors.ink,
+              fontSize: AppText.xl,
+              fontWeight: FontWeight.w800,
+            ),
           ),
-          const SizedBox(height: 10),
-          _TileGrid(
+          const SizedBox(height: 12),
+          _ServiceCategoryCard(
+            icon: Icons.assignment_outlined,
+            title: t.categoryRequests,
+            subtitle: t.categoryRequestsSub,
             children: [
-              _Tile(
-                tapKey: const Key('home-consult'),
-                icon: Icons.headset_mic_outlined,
-                title: t.homeBook,
-                sub: next ?? t.consultSub,
-                subGood: next != null,
-                onTap: () => context.push('/consult'),
+              _ServiceAction(
+                tapKey: const Key('home-letter'),
+                icon: Icons.mail_outline,
+                title: t.homeMainLetter,
+                subtitle: t.homeHeroSub,
+                primary: true,
+                onTap: () => context.push('/new-request'),
               ),
               if (showAuthority)
-                _Tile(
+                _ServiceAction(
                   tapKey: const Key('home-authority'),
                   icon: Icons.account_balance_outlined,
                   title: t.authTile,
-                  sub: t.authTileSub,
+                  subtitle: t.authTileSub,
                   onTap: () => context.push('/authority'),
                 ),
-              _Tile(
+              _ServiceAction(
                 tapKey: const Key('home-lawyer'),
                 icon: Icons.gavel_outlined,
                 title: t.homeLawyer,
-                sub: t.homeLawyerSub,
+                subtitle: t.homeLawyerSub,
                 onTap: () => context.push('/new-request?kind=lawyer'),
-              ),
-              if (showArrangeEntries)
-                _Tile(
-                  tapKey: const Key('home-arrange'),
-                  icon: Icons.event_available_outlined,
-                  title: t.serviceArrange,
-                  sub: t.cardArrangeSub,
-                  onTap: () => context.push('/arrange'),
-                ),
-              if (showAskTranslator)
-                _Tile(
-                  tapKey: const Key('home-interpret'),
-                  icon: Icons.translate,
-                  title: t.serviceInterpret,
-                  sub: t.cardInterpretSub,
-                  onTap: () => context.push('/translators'),
-                ),
-              if (showLetters)
-                _Tile(
-                  tapKey: const Key('home-letters'),
-                  icon: Icons.edit_note,
-                  title: t.lettersTile,
-                  sub: t.homeLettersSub,
-                  onTap: () => context.push('/letters'),
-                ),
-              _Tile(
-                tapKey: const Key('home-directory'),
-                icon: Icons.travel_explore_outlined,
-                title: t.homeDirectorySection,
-                sub: t.homeSearchHint,
-                onTap: () => context.push('/directory'),
-              ),
-              // Emergency numbers stay visible: they matter when it is urgent.
-              _Tile(
-                tapKey: const Key('home-help'),
-                icon: Icons.medical_services_outlined,
-                title: t.homeHelpShort,
-                sub: t.homeHelpShortSub,
-                urgent: true,
-                onTap: () => context.push('/help'),
               ),
             ],
           ),
-          // Round 14: the Vollmacht is no longer on the home; it is asked
-          // where a service needs it (after a request, office request).
-          // Gold only here (owner 2026-12-02): the subscription.
+          _ServiceCategoryCard(
+            icon: Icons.support_agent_outlined,
+            title: t.categoryAdvice,
+            subtitle: t.categoryAdviceSub,
+            children: [
+              _ServiceAction(
+                tapKey: const Key('home-consult'),
+                icon: Icons.headset_mic_outlined,
+                title: t.homeBook,
+                subtitle: next ?? t.consultSub,
+                positive: next != null,
+                onTap: () => context.push('/consult'),
+              ),
+              _ServiceAction(
+                tapKey: const Key('home-help'),
+                icon: Icons.emergency_outlined,
+                title: t.homeHelpShort,
+                subtitle: t.homeHelpShortSub,
+                onTap: () => context.push('/help'),
+              ),
+              if (showArrangeEntries)
+                _ServiceAction(
+                  tapKey: const Key('home-arrange'),
+                  icon: Icons.event_available_outlined,
+                  title: t.serviceArrange,
+                  subtitle: t.cardArrangeSub,
+                  onTap: () => context.push('/arrange'),
+                ),
+              if (showAskTranslator)
+                _ServiceAction(
+                  tapKey: const Key('home-interpret'),
+                  icon: Icons.translate,
+                  title: t.serviceInterpret,
+                  subtitle: t.cardInterpretSub,
+                  onTap: () => context.push('/translators'),
+                ),
+              if (showLetters)
+                _ServiceAction(
+                  tapKey: const Key('home-letters'),
+                  icon: Icons.edit_note,
+                  title: t.lettersTile,
+                  subtitle: t.homeLettersSub,
+                  onTap: () => context.push('/letters'),
+                ),
+            ],
+          ),
+          _ServiceCategoryCard(
+            icon: Icons.location_searching_outlined,
+            title: t.categoryDirectory,
+            subtitle: t.categoryDirectorySub,
+            children: [
+              _ServiceAction(
+                tapKey: const Key('home-directory'),
+                icon: Icons.travel_explore_outlined,
+                title: t.homeDirectorySection,
+                subtitle: t.homeSearchHint,
+                onTap: () => context.push('/directory'),
+              ),
+            ],
+          ),
           if (!ref.watch(isSubscriberProvider)) ...[
-            const SizedBox(height: 14),
-            // Round 19 (owner): "تحسين زر اشترك وكل أوراقك علينا".
+            const SizedBox(height: 4),
             const _PlanCard(),
           ],
-          const SizedBox(height: 22),
-          // Legal line (private office, not an authority): a quiet footnote.
+          const SizedBox(height: 20),
           Text(
             t.socialNote,
             textAlign: TextAlign.center,
             style: note?.copyWith(fontSize: AppText.xs, height: 1.5),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// A category groups related actions so the home screen stays easy to scan.
+class _ServiceCategoryCard extends StatelessWidget {
+  const _ServiceCategoryCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.children,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: AppCard(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: AppColors.softBlue,
+                      borderRadius: BorderRadius.circular(AppRadius.button),
+                    ),
+                    child: Icon(icon, color: AppColors.primary, size: 23),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: const TextStyle(
+                            color: AppColors.ink,
+                            fontSize: AppText.l,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          style: const TextStyle(
+                            color: AppColors.muted,
+                            fontSize: AppText.s,
+                            height: 1.35,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              for (var i = 0; i < children.length; i++) ...[
+                Divider(
+                  height: 1,
+                  color: AppColors.line,
+                  indent: 56,
+                ),
+                children[i],
+              ],
+            ],
+          ),
+        ),
+      );
+}
+
+/// One clear action inside a service category.
+class _ServiceAction extends StatelessWidget {
+  const _ServiceAction({
+    required this.tapKey,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.primary = false,
+    this.positive = false,
+  });
+
+  final Key tapKey;
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  final bool primary;
+  final bool positive;
+
+  @override
+  Widget build(BuildContext context) {
+    final tint = primary ? AppColors.primary : AppColors.softBlue;
+    final iconColor = primary ? Colors.white : AppColors.primary;
+    final arrow = Directionality.of(context) == TextDirection.rtl
+        ? Icons.chevron_left
+        : Icons.chevron_right;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        key: tapKey,
+        borderRadius: BorderRadius.circular(AppRadius.button),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 11),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: tint,
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Icon(icon, color: iconColor, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        color: AppColors.ink,
+                        fontSize: AppText.m,
+                        fontWeight: primary ? FontWeight.w800 : FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: positive ? AppColors.ok : AppColors.muted,
+                        fontSize: AppText.s,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(arrow, color: AppColors.muted, size: 21),
+            ],
+          ),
+        ),
       ),
     );
   }
