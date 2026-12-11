@@ -99,19 +99,32 @@ class _ThreadComposerState extends ConsumerState<ThreadComposer> {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.surface,
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        if (_files.isNotEmpty)
-          Container(
-            color: Colors.white,
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-            child: AttachmentsPicker(
-              files: _files,
-              onChanged: (f) => setState(() => _files = f),
-              single: true,
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.card,
+        border: Border(top: BorderSide(color: AppColors.line)),
+      ),
+      child: Material(
+        color: AppColors.card,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          if (_files.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 2),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppRadius.tile),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: AttachmentsPicker(
+                    files: _files,
+                    onChanged: (f) => setState(() => _files = f),
+                    single: true,
+                  ),
+                ),
+              ),
             ),
-          ),
         ChatComposer(
           field: ChatField(
             controller: _text,
@@ -128,7 +141,8 @@ class _ThreadComposerState extends ConsumerState<ThreadComposer> {
           },
           onVoice: (f, s, w) => _guard(() => widget.onVoice(f, s, w)),
         ),
-      ]),
+        ]),
+      ),
     );
   }
 }
