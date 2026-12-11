@@ -42,7 +42,27 @@ class HelpScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    final h = Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700);
+    final h = Theme.of(context).textTheme.titleMedium?.copyWith(
+      fontWeight: FontWeight.w800,
+      color: AppColors.ink,
+    );
+    Widget sectionTitle(String value) => Padding(
+      padding: const EdgeInsets.only(top: 2, bottom: 1),
+      child: Row(
+        children: [
+          Container(
+            width: 4,
+            height: 20,
+            decoration: BoxDecoration(
+              color: AppColors.primary,
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+          const SizedBox(width: 9),
+          Expanded(child: Text(value, style: h)),
+        ],
+      ),
+    );
     final faq = [
       (t.faqQ1, t.faqA1),
       (t.faqQ2, t.faqA2),
@@ -54,9 +74,20 @@ class HelpScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(t.helpTitle)),
       body: ListView(padding: const EdgeInsets.all(AppSpace.m), children: [
-        Text(t.helpNumbersTitle, style: h),
+        sectionTitle(t.helpNumbersTitle),
         const SizedBox(height: 4),
-        Text(t.helpNumbersSub, style: const TextStyle(color: AppColors.muted, fontSize: AppText.s)),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppColors.softBlue,
+            borderRadius: BorderRadius.circular(AppRadius.tile),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: Text(
+            t.helpNumbersSub,
+            style: const TextStyle(color: AppColors.ink, fontSize: AppText.s, height: 1.45),
+          ),
+        ),
         const SizedBox(height: 10),
         for (final l in HelpLine.values)
           Padding(
@@ -68,9 +99,11 @@ class HelpScreen extends StatelessWidget {
                 onTap: () => _call(context, l),
                 leading: CircleAvatar(
                   backgroundColor:
-                      isUrgentLine(l) ? AppColors.errorSoft : AppColors.goldSoft,
-                  child: Icon(Icons.call,
-                      color: isUrgentLine(l) ? AppColors.error : AppColors.navy),
+                      isUrgentLine(l) ? AppColors.errorSoft : AppColors.softBlue,
+                  child: Icon(
+                    Icons.call_outlined,
+                    color: isUrgentLine(l) ? AppColors.error : AppColors.primary,
+                  ),
                 ),
                 title: Text(helpTitle(t, l), style: const TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -79,7 +112,7 @@ class HelpScreen extends StatelessWidget {
                       style: TextStyle(
                           fontSize: AppText.l,
                           fontWeight: FontWeight.w700,
-                          color: isUrgentLine(l) ? AppColors.error : AppColors.navy)),
+                          color: isUrgentLine(l) ? AppColors.error : AppColors.primaryStrong)),
                   Text(helpSub(t, l), style: const TextStyle(fontSize: AppText.s)),
                 ]),
                 trailing: const Icon(Icons.chevron_right, color: AppColors.muted),
@@ -87,7 +120,7 @@ class HelpScreen extends StatelessWidget {
             ),
           ),
         const SizedBox(height: 14),
-        Text(t.faqTitle, style: h),
+        sectionTitle(t.faqTitle),
         const SizedBox(height: 8),
         AppCard(
           padding: EdgeInsets.zero,
