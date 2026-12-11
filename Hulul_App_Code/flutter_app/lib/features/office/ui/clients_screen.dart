@@ -224,9 +224,39 @@ class OfficeDashboard extends ConsumerWidget {
               ),
             for (final (title, rows) in sections)
               if (rows.isNotEmpty) ...[
-                Text('$title (${westernDigits('${rows.length}')})',
-                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.l)),
-                const SizedBox(height: 8),
+                Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(2, 4, 2, 7),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          title,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: AppText.m,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: AppColors.softBlue,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: AppColors.line),
+                        ),
+                        child: Text(
+                          westernDigits('${rows.length}'),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: AppText.s,
+                            color: AppColors.primaryStrong,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
                 for (final w in rows) ...[w, const SizedBox(height: 8)],
                 const SizedBox(height: 10),
               ],
@@ -248,11 +278,25 @@ class _Line extends StatelessWidget {
   Widget build(BuildContext context) => AppCard(
         padding: EdgeInsets.zero,
         child: ListTile(
-          leading: Icon(icon, color: AppColors.navy),
-          title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w700)),
+          contentPadding: const EdgeInsetsDirectional.fromSTEB(12, 5, 8, 5),
+          leading: Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: AppColors.softBlue,
+              borderRadius: BorderRadius.circular(AppRadius.button),
+            ),
+            alignment: Alignment.center,
+            child: Icon(icon, color: AppColors.primary, size: 21),
+          ),
+          title: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
+          ),
           subtitle: Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis),
-          trailing: const Icon(Icons.chevron_right),
+          trailing: const Icon(Icons.chevron_right, color: AppColors.muted),
           onTap: onTap,
         ),
       );
