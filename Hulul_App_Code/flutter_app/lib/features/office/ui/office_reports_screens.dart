@@ -116,7 +116,9 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
             key: const Key('money-prev'),
             tooltip: t.moneyPrev,
             onPressed: () => setState(() => _month = DateTime(_month.year, _month.month - 1)),
-            icon: const Icon(Icons.chevron_right),
+            icon: Icon(
+              Directionality.of(context) == TextDirection.rtl ? Icons.chevron_right : Icons.chevron_left,
+            ),
           ),
           Expanded(
             child: Text(m(_month),
@@ -128,7 +130,9 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
             key: const Key('money-next'),
             tooltip: t.moneyNext,
             onPressed: isThis ? null : () => setState(() => _month = DateTime(_month.year, _month.month + 1)),
-            icon: const Icon(Icons.chevron_left),
+            icon: Icon(
+              Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right,
+            ),
           ),
         ]),
         _Box(children: [
