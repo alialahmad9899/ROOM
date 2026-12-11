@@ -138,7 +138,27 @@ class _MemberScreenState extends ConsumerState<MemberScreen> {
     final t = AppLocalizations.of(context);
     final label = Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700);
     Widget head(String s) => Padding(
-        padding: const EdgeInsets.only(top: 16, bottom: 8), child: Text(s, style: label));
+          padding: const EdgeInsets.only(top: 18, bottom: 9),
+          child: Row(
+            children: [
+              Container(
+                width: 4,
+                height: 21,
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  s,
+                  style: label?.copyWith(fontSize: AppText.m, color: AppColors.ink),
+                ),
+              ),
+            ],
+          ),
+        );
 
     return Scaffold(
       appBar: AppBar(
@@ -167,24 +187,43 @@ class _MemberScreenState extends ConsumerState<MemberScreen> {
             ),
         ]),
         head(t.famBirth),
-        OutlinedButton.icon(
-          onPressed: _pickBirth,
-          icon: const Icon(Icons.cake_outlined),
-          label: Text(_birth == null ? t.wdExpiryPick : fmtDate(context, numericDate, _birth!)),
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(AppRadius.tile),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: OutlinedButton.icon(
+            onPressed: _pickBirth,
+            icon: const Icon(Icons.cake_outlined),
+            label: Text(_birth == null ? t.wdExpiryPick : fmtDate(context, numericDate, _birth!)),
+          ),
         ),
         // Round 18 (owner, GDPR): an adult's papers reach the office (via
         // "خلّي المكتب يشوف ملفي") only with his own OK; children are
         // covered by the parent's consent.
         if (!_minor) ...[
           const SizedBox(height: AppSpace.m),
-          CheckboxListTile(
-            key: const Key('fam-office-ok'),
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
-            value: _officeOk,
-            onChanged: (v) => setState(() => _officeOk = v ?? false),
-            title: Text(t.famOfficeOk, style: const TextStyle(fontWeight: FontWeight.w600)),
-            subtitle: Text(t.famOfficeOkSub, style: const TextStyle(fontSize: AppText.s)),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: AppColors.softBlue,
+              borderRadius: BorderRadius.circular(AppRadius.tile),
+              border: Border.all(color: AppColors.line),
+            ),
+            child: CheckboxListTile(
+              key: const Key('fam-office-ok'),
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              value: _officeOk,
+              onChanged: (v) => setState(() => _officeOk = v ?? false),
+              title: Text(t.famOfficeOk, style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text(
+                t.famOfficeOkSub,
+                style: const TextStyle(fontSize: AppText.s, color: AppColors.muted, height: 1.4),
+              ),
+            ),
           ),
         ],
         const SizedBox(height: AppSpace.l),
