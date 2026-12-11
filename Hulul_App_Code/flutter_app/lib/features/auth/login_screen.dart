@@ -230,7 +230,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             Text(t.authGateTitle,
                 key: const Key('auth-gate'),
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: AppText.l, fontWeight: FontWeight.w800)),
+                style: const TextStyle(
+                  fontSize: AppText.l,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.primaryStrong,
+                )),
             const SizedBox(height: 14),
           ],
           if (s == _Step.signIn || s == _Step.signUp)
@@ -256,9 +260,38 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
             ])
           else
-            const Icon(Icons.mark_email_read_outlined, size: 56, color: AppColors.gold),
+            Container(
+              width: 58,
+              height: 58,
+              decoration: BoxDecoration(
+                color: AppColors.softBlue,
+                borderRadius: BorderRadius.circular(AppRadius.tile),
+                border: Border.all(color: AppColors.line),
+              ),
+              child: const Icon(
+                Icons.mark_email_read_outlined,
+                size: 28,
+                color: AppColors.primary,
+              ),
+            ),
           const SizedBox(height: 16),
-          Text(intro, textAlign: TextAlign.center, style: const TextStyle(height: 1.55)),
+          Container(
+            padding: const EdgeInsets.all(13),
+            decoration: BoxDecoration(
+              color: AppColors.softBlue,
+              borderRadius: BorderRadius.circular(AppRadius.tile),
+              border: Border.all(color: AppColors.line),
+            ),
+            child: Text(
+              intro,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                height: 1.55,
+                color: AppColors.ink,
+                fontSize: AppText.s,
+              ),
+            ),
+          ),
           const SizedBox(height: 18),
           if (!codeStep)
             TextField(
@@ -290,6 +323,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               contentPadding: EdgeInsets.zero,
               controlAffinity: ListTileControlAffinity.leading,
               value: _terms,
+              tileColor: _terms ? AppColors.softBlue : null,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.button),
+              ),
               onChanged: (v) => setState(() => _terms = v ?? false),
               title: Text(t.authTerms, style: const TextStyle(fontSize: AppText.s)),
             ),
