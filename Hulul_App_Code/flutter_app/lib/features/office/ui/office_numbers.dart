@@ -250,8 +250,32 @@ class _DirectoryReviewScreenState extends ConsumerState<DirectoryReviewScreen> {
           final hits = q.length < 2 ? const <Place>[] : all.where((p) => p.matches(q)).take(40).toList();
           final checked = [for (final m in marks.values) if (byId[m.placeId] != null) byId[m.placeId]!];
           return ListView(padding: const EdgeInsets.all(AppSpace.m), children: [
-            Text(t.dirReviewHint, style: const TextStyle(color: AppColors.muted, height: 1.4)),
-            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(13),
+              decoration: BoxDecoration(
+                color: AppColors.softBlue,
+                borderRadius: BorderRadius.circular(AppRadius.tile),
+                border: Border.all(color: AppColors.line),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.fact_check_outlined, color: AppColors.primary, size: 20),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Text(
+                      t.dirReviewHint,
+                      style: const TextStyle(
+                        color: AppColors.ink,
+                        height: 1.45,
+                        fontSize: AppText.s,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
             TextField(
               key: const Key('dir-review-search'),
               decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: t.dirReviewSearch),
