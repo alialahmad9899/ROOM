@@ -1092,3 +1092,21 @@
 
 **حدود التحقق:** فحص بصري بالكود فقط؛ لم يتم تشغيل Flutter أو التقاط صورة من التطبيق.
 
+### 2026-12-12 — استكمال اتجاه الأسهم ودعم RTL/LTR
+
+**التحديثات المرئية:**
+- جعل سهم فتح ملف العميل، وقائمة المواعيد، وقائمة الطلبات يتبع اتجاه الواجهة تلقائياً.
+- جعل أسهم عناصر الإعدادات تتبع اتجاه العربية أو الألمانية.
+- عكس سهم إجراء إضافة مستند في «أوراقي» عند عرض RTL بدلاً من إبقائه متجهاً لليمين.
+
+**الملفات المعدلة:**
+- `flutter_app/lib/features/office/ui/clients_screen.dart`
+- `flutter_app/lib/features/consult/ui/bookings_screen.dart`
+- `flutter_app/lib/features/settings/settings_screen.dart`
+- `flutter_app/lib/features/wallet/ui/wallet_screen.dart`
+- `flutter_app/lib/features/requests/ui/requests_screen.dart`
+
+**حماية السلوك:** لم تتغير callbacks أو مفاتيح العناصر أو مسارات التنقل أو شروط إظهار العناصر؛ تغير شكل السهم واتجاهه وفق `Directionality` فقط.
+
+**حدود التحقق:** تمت مراجعة مواضع الأسهم بعد التعديل؛ لم يتم تشغيل Flutter analyzer أو الاختبارات أو البناء.
+
