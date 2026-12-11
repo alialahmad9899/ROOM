@@ -498,9 +498,14 @@ class ThreadLine extends StatelessWidget {
           if (name != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 2),
-              child: Text(name!,
-                  style: const TextStyle(
-                      color: AppColors.gold, fontWeight: FontWeight.w700, fontSize: AppText.xs)),
+              child: Text(
+                name!,
+                style: TextStyle(
+                  color: mine ? AppColors.ice : AppColors.primaryStrong,
+                  fontWeight: FontWeight.w700,
+                  fontSize: AppText.xs,
+                ),
+              ),
             ),
           if (quoted != null) LineQuote(entry: quoted!, onDark: mine),
           if (others.isNotEmpty) AttachmentsList(files: others),
