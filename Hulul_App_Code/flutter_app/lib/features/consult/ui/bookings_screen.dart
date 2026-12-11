@@ -152,7 +152,10 @@ class _BookingsScreenState extends ConsumerState<BookingsScreen> {
                           t.unpaidBanner(sorted.where(bookingWaitsPayment).length),
                           style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
                         ),
-                        trailing: const Icon(Icons.chevron_right, color: AppColors.muted),
+                        trailing: Icon(
+                          Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right,
+                          color: AppColors.muted,
+                        ),
                         onTap: () => setState(() => _f =
                             _f == BookingFilter.unpaid ? BookingFilter.upcoming : BookingFilter.unpaid),
                       ),
@@ -286,7 +289,10 @@ class BookingCard extends ConsumerWidget {
                 ),
               ]),
             ),
-            const Icon(Icons.chevron_right, color: AppColors.muted),
+            Icon(
+              Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right,
+              color: AppColors.muted,
+            ),
           ]),
         ),
       ),
