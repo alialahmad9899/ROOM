@@ -25,10 +25,10 @@ class AnnouncementCard extends ConsumerWidget {
       padding: const EdgeInsets.only(bottom: 14),
       child: Material(
         key: const Key('home-announcement'),
-        color: AppColors.navySoft,
+        color: AppColors.softBlue,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.tile),
-          side: const BorderSide(color: AppColors.navy, width: 1),
+          side: const BorderSide(color: AppColors.line, width: 1),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(AppRadius.tile),
@@ -38,7 +38,7 @@ class AnnouncementCard extends ConsumerWidget {
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Padding(
                 padding: EdgeInsets.only(top: 2),
-                child: Icon(Icons.campaign, color: AppColors.navy),
+                child: Icon(Icons.campaign_outlined, color: AppColors.primary),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -47,7 +47,10 @@ class AnnouncementCard extends ConsumerWidget {
                       style: const TextStyle(color: AppColors.muted, fontSize: AppText.xs)),
                   Text(a.title,
                       style: const TextStyle(
-                          color: AppColors.navy, fontWeight: FontWeight.w800, fontSize: AppText.m)),
+                          color: AppColors.primaryStrong,
+                          fontWeight: FontWeight.w800,
+                          fontSize: AppText.m,
+                        )),
                   const SizedBox(height: 2),
                   Text(a.body,
                       maxLines: 3,
