@@ -202,7 +202,7 @@ ThemeData buildTheme() {
       ),
     ),
     chipTheme: base.chipTheme.copyWith(
-      selectedColor: AppColors.primary,
+      selectedColor: AppColors.softBlue,
       backgroundColor: Colors.white,
       side: const BorderSide(color: AppColors.line),
       showCheckmark: false,
@@ -210,7 +210,9 @@ ThemeData buildTheme() {
         fontFamily: appFont,
         fontWeight: FontWeight.w600,
         color: WidgetStateColor.resolveWith(
-          (states) => states.contains(WidgetState.selected) ? Colors.white : AppColors.ink,
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.primaryStrong
+              : AppColors.ink,
         ),
       ),
     ),
@@ -299,10 +301,12 @@ ThemeData buildTheme() {
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
         backgroundColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected) ? AppColors.primary : Colors.white,
+          (states) => states.contains(WidgetState.selected) ? AppColors.softBlue : Colors.white,
         ),
         foregroundColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected) ? Colors.white : AppColors.ink,
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.primaryStrong
+              : AppColors.ink,
         ),
         side: WidgetStateProperty.all(const BorderSide(color: AppColors.line)),
         textStyle: WidgetStateProperty.all(
