@@ -420,7 +420,10 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
                       style: TextStyle(
                           color: c.needsOffice ? AppColors.error : AppColors.muted,
                           fontWeight: c.needsOffice ? FontWeight.w700 : FontWeight.w400)),
-                  trailing: const Icon(Icons.chevron_right, color: AppColors.muted),
+                  trailing: Icon(
+                    Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right,
+                    color: AppColors.muted,
+                  ),
                   onTap: () => context.push('/client/${c.id}'),
                 ),
               ),
