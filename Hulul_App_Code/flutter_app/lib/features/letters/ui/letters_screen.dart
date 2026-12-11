@@ -204,7 +204,9 @@ class LettersScreen extends StatelessWidget {
                     key: ValueKey('letter-${tpl.id.name}'),
                     title: Text(letterTitle(t, tpl.id),
                         style: const TextStyle(fontWeight: FontWeight.w700)),
-                    trailing: const Icon(Icons.chevron_right),
+                    trailing: Icon(
+                      Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right,
+                    ),
                     onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                         builder: (_) => LetterFormScreen(template: tpl))),
                   ),
