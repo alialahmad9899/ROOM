@@ -1039,9 +1039,10 @@ class ChatField extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(26),
-      boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 2)],
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(AppRadius.card),
+      border: Border.all(color: AppColors.line),
+      boxShadow: appShadow,
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.end,
