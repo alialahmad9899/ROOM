@@ -192,19 +192,51 @@ class _FormState extends ConsumerState<_Form> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    final label = Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700);
+    final label = Theme.of(context).textTheme.titleSmall?.copyWith(
+      fontWeight: FontWeight.w800,
+      fontSize: AppText.m,
+      color: AppColors.ink,
+    );
     final p = _tried ? _problems : const <ApplicationProblem>[];
     String? err(ApplicationProblem x, String text) => p.contains(x) ? text : null;
+    Widget sectionTitle(String value) => Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: Row(
+        children: [
+          Container(
+            width: 4,
+            height: 19,
+            decoration: BoxDecoration(
+              color: AppColors.primary,
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+          const SizedBox(width: 9),
+          Expanded(child: Text(value, style: label)),
+        ],
+      ),
+    );
     return ListView(controller: _scroll, padding: const EdgeInsets.all(AppSpace.m), children: [
-      AppCard(
+      Container(
+        padding: const EdgeInsets.all(13),
+        decoration: BoxDecoration(
+          color: AppColors.softBlue,
+          borderRadius: BorderRadius.circular(AppRadius.tile),
+          border: Border.all(color: AppColors.line),
+        ),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Icon(Icons.verified_user_outlined, color: AppColors.gold),
+          const Icon(Icons.verified_user_outlined, color: AppColors.primary, size: 21),
           const SizedBox(width: 10),
-          Expanded(child: Text(t.provIntro, style: const TextStyle(height: 1.5))),
+          Expanded(
+            child: Text(
+              t.provIntro,
+              style: const TextStyle(height: 1.5, color: AppColors.ink, fontSize: AppText.s),
+            ),
+          ),
         ]),
       ),
       const SizedBox(height: AppSpace.m),
-      Text(t.provKind, style: label),
+      sectionTitle(t.provKind),
       const SizedBox(height: AppSpace.s),
       Wrap(spacing: 8, runSpacing: 8, children: [
         for (final k in ProviderKind.values)
@@ -234,7 +266,7 @@ class _FormState extends ConsumerState<_Form> {
             errorText: err(ApplicationProblem.city, t.required)),
       ),
       const SizedBox(height: AppSpace.s),
-      Text(t.provLangs, style: label),
+      sectionTitle(t.provLangs),
       const SizedBox(height: AppSpace.s),
       Wrap(spacing: 8, runSpacing: 8, children: [
         for (final l in providerLanguages)
@@ -295,7 +327,7 @@ class _FormState extends ConsumerState<_Form> {
         decoration: InputDecoration(labelText: t.provAbout, hintText: t.provAboutHint),
       ),
       if (_kind == ProviderKind.translator) ...[
-        Text('${t.provLevel} (${t.optional})', style: label),
+        sectionTitle('${t.provLevel} (${t.optional})'),
         const SizedBox(height: AppSpace.s),
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final l in GermanLevel.values)
@@ -319,17 +351,26 @@ class _FormState extends ConsumerState<_Form> {
           title: Text(t.provSworn, style: const TextStyle(fontWeight: FontWeight.w600)),
           subtitle: Text(t.provSwornSub, style: const TextStyle(fontSize: AppText.s)),
         ),
-      AppCard(
+      Container(
+        padding: const EdgeInsets.all(13),
+        decoration: BoxDecoration(
+          color: AppColors.softBlue,
+          borderRadius: BorderRadius.circular(AppRadius.tile),
+          border: Border.all(color: AppColors.line),
+        ),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Icon(Icons.card_giftcard, color: AppColors.gold),
-          const SizedBox(width: 8),
+          const Icon(Icons.card_giftcard_outlined, color: AppColors.primary, size: 21),
+          const SizedBox(width: 9),
           Expanded(
-              child: Text(t.provFreeOffer,
-                  style: const TextStyle(height: 1.5))),
+            child: Text(
+              t.provFreeOffer,
+              style: const TextStyle(height: 1.5, color: AppColors.ink, fontSize: AppText.s),
+            ),
+          ),
         ]),
       ),
       const SizedBox(height: AppSpace.s),
-      Text(t.provProof, style: label),
+      sectionTitle(t.provProof),
       const SizedBox(height: 4),
       Text(t.provProofHint, style: const TextStyle(fontSize: AppText.s, color: AppColors.muted)),
       const SizedBox(height: AppSpace.s),
@@ -339,27 +380,41 @@ class _FormState extends ConsumerState<_Form> {
         error: p.contains(ApplicationProblem.proof),
       ),
       const SizedBox(height: AppSpace.s),
-      CheckboxListTile(
-        key: const Key('prov-consent'),
-        contentPadding: EdgeInsets.zero,
-        controlAffinity: ListTileControlAffinity.leading,
-        value: _consent,
-        onChanged: (v) => setState(() => _consent = v ?? false),
-        title: Text(t.provConsent,
-            style: TextStyle(
-                fontSize: AppText.s,
-                color: _tried && !_consent ? AppColors.error : AppColors.ink)),
-      ),
-      CheckboxListTile(
-        key: const Key('prov-terms'),
-        contentPadding: EdgeInsets.zero,
-        controlAffinity: ListTileControlAffinity.leading,
-        value: _terms,
-        onChanged: (v) => setState(() => _terms = v ?? false),
-        title: Text(t.provTerms,
-            style: TextStyle(
-                fontSize: AppText.s,
-                color: _tried && !_terms ? AppColors.error : AppColors.ink)),
+      AppCard(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        child: Column(
+          children: [
+            CheckboxListTile(
+              key: const Key('prov-consent'),
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              value: _consent,
+              onChanged: (v) => setState(() => _consent = v ?? false),
+              title: Text(
+                t.provConsent,
+                style: TextStyle(
+                  fontSize: AppText.s,
+                  color: _tried && !_consent ? AppColors.error : AppColors.ink,
+                ),
+              ),
+            ),
+            const Divider(height: 1),
+            CheckboxListTile(
+              key: const Key('prov-terms'),
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              value: _terms,
+              onChanged: (v) => setState(() => _terms = v ?? false),
+              title: Text(
+                t.provTerms,
+                style: TextStyle(
+                  fontSize: AppText.s,
+                  color: _tried && !_terms ? AppColors.error : AppColors.ink,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
       Align(
         alignment: AlignmentDirectional.centerStart,
@@ -412,7 +467,7 @@ class _StatusState extends ConsumerState<_Status> {
     final a = widget.app;
     final (icon, color, title, text) = switch (a.status) {
       ApplicationStatus.pending =>
-        (Icons.hourglass_top, AppColors.goldText, t.provPending, t.provPendingText),
+        (Icons.hourglass_top, AppColors.warning, t.provPending, t.provPendingText),
       ApplicationStatus.approved =>
         (Icons.verified, AppColors.ok, t.provApproved, t.provApprovedText),
       ApplicationStatus.rejected =>
@@ -463,9 +518,9 @@ class _StatusState extends ConsumerState<_Status> {
             margin: const EdgeInsets.only(bottom: 6),
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: AppColors.goldSoft,
+              color: AppColors.softBlue,
               borderRadius: BorderRadius.circular(AppRadius.button),
-              border: Border.all(color: AppColors.gold),
+              border: Border.all(color: AppColors.line),
             ),
             child: Text(n),
           ),
