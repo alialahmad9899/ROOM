@@ -85,11 +85,11 @@ class _OfferCardState extends ConsumerState<OfferCard> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(AppRadius.tile),
-          border: Border.all(color: AppColors.gold, width: 1.5),
+          border: Border.all(color: AppColors.primary, width: 1.5),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            const Icon(Icons.sell_outlined, color: AppColors.gold),
+            const Icon(Icons.sell_outlined, color: AppColors.primary),
             const SizedBox(width: 8),
             Expanded(
               child: Text(t.offerTitle,
@@ -99,7 +99,7 @@ class _OfferCardState extends ConsumerState<OfferCard> {
                 key: ValueKey('offer-amount-${o.id}'),
                 textDirection: TextDirection.ltr,
                 style: const TextStyle(
-                    fontSize: AppText.xl, fontWeight: FontWeight.w800, color: AppColors.navy)),
+                    fontSize: AppText.xl, fontWeight: FontWeight.w800, color: AppColors.primaryStrong)),
           ]),
           if (o.text.isNotEmpty) ...[
             const SizedBox(height: 8),
@@ -121,7 +121,7 @@ class _OfferCardState extends ConsumerState<OfferCard> {
             _Result(icon: Icons.block, color: AppColors.muted, text: t.answerNo)
           else if (answer == OfferAnswer.online)
             widget.office
-                ? _Result(icon: Icons.credit_card, color: AppColors.navy, text: t.answerOnline)
+                ? _Result(icon: Icons.credit_card, color: AppColors.primaryStrong, text: t.answerOnline)
                 : FilledButton.icon(
                     key: ValueKey('offer-paynow-${o.id}'),
                     onPressed: _busy ? null : _pay,
