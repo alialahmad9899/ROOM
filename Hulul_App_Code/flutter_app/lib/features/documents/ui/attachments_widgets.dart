@@ -273,7 +273,7 @@ class _FileRow extends StatelessWidget {
       ),
       child: Row(children: [
         Icon(isPdf ? Icons.picture_as_pdf_outlined : Icons.image_outlined,
-            color: isPdf ? AppColors.error : AppColors.navy),
+            color: isPdf ? AppColors.error : AppColors.primary),
         const SizedBox(width: 10),
         Expanded(
           child: Padding(
