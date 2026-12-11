@@ -88,12 +88,12 @@ class _PapersNeededCardState extends ConsumerState<PapersNeededCard> {
       builder: (c) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(
-            leading: const Icon(Icons.document_scanner_outlined, color: AppColors.gold),
+            leading: const Icon(Icons.document_scanner_outlined, color: AppColors.primary),
             title: Text(t.scanBtn, style: const TextStyle(fontWeight: FontWeight.w700)),
             onTap: () => Navigator.pop(c, 0),
           ),
           ListTile(
-            leading: const Icon(Icons.attach_file, color: AppColors.navy),
+            leading: const Icon(Icons.attach_file, color: AppColors.primary),
             title: Text(t.attAdd, style: const TextStyle(fontWeight: FontWeight.w700)),
             onTap: () => Navigator.pop(c, 1),
           ),
