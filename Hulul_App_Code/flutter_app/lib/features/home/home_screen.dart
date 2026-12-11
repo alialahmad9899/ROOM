@@ -444,14 +444,19 @@ class _PlanCard extends StatelessWidget {
     Widget point(IconData icon, String text) => Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: .12),
-            borderRadius: BorderRadius.circular(20),
+            color: AppColors.card,
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+            border: Border.all(color: AppColors.line),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 16, color: AppColors.goldLight),
+            Icon(icon, size: 16, color: AppColors.primary),
             const SizedBox(width: 6),
             Text(text,
-                style: const TextStyle(color: Colors.white, fontSize: AppText.s, fontWeight: FontWeight.w600)),
+                style: const TextStyle(
+                  color: AppColors.ink,
+                  fontSize: AppText.s,
+                  fontWeight: FontWeight.w600,
+                )),
           ]),
         );
     return Material(
@@ -459,14 +464,9 @@ class _PlanCard extends StatelessWidget {
       child: Ink(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(AppRadius.tile + 4),
-          gradient: const LinearGradient(
-            begin: AlignmentDirectional.topStart,
-            end: AlignmentDirectional.bottomEnd,
-            colors: [AppColors.navyLight, AppColors.navy],
-          ),
-          boxShadow: [
-            BoxShadow(color: AppColors.navy.withValues(alpha: .25), blurRadius: 14, offset: const Offset(0, 6)),
-          ],
+          color: AppColors.softBlue,
+          border: Border.all(color: AppColors.line),
+          boxShadow: appShadow,
         ),
         child: InkWell(
           key: const Key('home-plan'),
@@ -479,22 +479,34 @@ class _PlanCard extends StatelessWidget {
                 Container(
                   width: 44,
                   height: 44,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
+                    color: AppColors.card,
                     shape: BoxShape.circle,
-                    gradient: LinearGradient(colors: [AppColors.goldLight, AppColors.gold]),
+                    border: Border.all(color: AppColors.line),
                   ),
-                  child: const Icon(Icons.workspace_premium, color: AppColors.primary, size: 26),
+                  child: const Icon(
+                    Icons.workspace_premium_outlined,
+                    color: AppColors.primary,
+                    size: 25,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(t.homePlanTitle,
                         style: const TextStyle(
-                            color: Colors.white, fontSize: AppText.l, fontWeight: FontWeight.w800, height: 1.3)),
+                            color: AppColors.ink,
+                            fontSize: AppText.l,
+                            fontWeight: FontWeight.w800,
+                            height: 1.3,
+                          )),
                     const SizedBox(height: 4),
                     Text(t.homePlanBody,
                         style: TextStyle(
-                            color: Colors.white.withValues(alpha: .85), fontSize: AppText.s, height: 1.45)),
+                            color: AppColors.muted,
+                            fontSize: AppText.s,
+                            height: 1.45,
+                          )),
                   ]),
                 ),
               ]),
@@ -511,22 +523,28 @@ class _PlanCard extends StatelessWidget {
                     TextSpan(
                         text: '$basePrice €',
                         style: const TextStyle(
-                            color: AppColors.goldLight, fontSize: AppText.xl, fontWeight: FontWeight.w800)),
+                          color: AppColors.primaryStrong,
+                          fontSize: AppText.xl,
+                          fontWeight: FontWeight.w800,
+                        )),
                     TextSpan(
                         text: ' ${t.homePlanPerMonth}',
-                        style: TextStyle(color: Colors.white.withValues(alpha: .85), fontSize: AppText.s)),
+                        style: const TextStyle(color: AppColors.muted, fontSize: AppText.s)),
                   ])),
                 ),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                  decoration: BoxDecoration(color: AppColors.ice, borderRadius: BorderRadius.circular(24)),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Text(t.homePlanGo,
-                        style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w800)),
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
                     const SizedBox(width: 4),
                     Icon(
                       Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right,
-                      color: AppColors.ink,
+                      color: Colors.white,
                       size: 20,
                     ),
                   ]),
