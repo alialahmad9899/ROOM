@@ -429,7 +429,7 @@ class _NotFound extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.travel_explore, size: 56, color: AppColors.goldText),
+            const Icon(Icons.travel_explore, size: 56, color: AppColors.primary),
             const SizedBox(height: 14),
             Text(t.notFoundText,
                 key: const Key('not-found'),
