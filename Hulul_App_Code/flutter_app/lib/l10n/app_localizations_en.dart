@@ -5466,4 +5466,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get pshareNoAccess =>
       'The server did not allow opening the file. The client may have stopped sharing, or the file was deleted.';
+  @override
+  String get categoryRequests => 'Applications and requests';
+
+  @override
+  String get categoryRequestsSub => 'Letters, requests and case follow-up in one place.';
+
+  @override
+  String get categoryAdvice => 'Consultations and help';
+
+  @override
+  String get categoryAdviceSub => 'Book a consultation or open the help section when needed.';
+
+  @override
+  String get categoryDirectory => 'Service and professional directory';
+
+  @override
+  String get categoryDirectorySub => 'Find doctors, lawyers and interpreters.';
 }
