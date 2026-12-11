@@ -112,21 +112,21 @@ class _PickTarget extends StatelessWidget {
       const SizedBox(height: 10),
       ListTile(
         key: const Key('send-new-request'),
-        leading: const Icon(Icons.add_circle_outline, color: AppColors.navy),
+        leading: const Icon(Icons.add_circle_outline, color: AppColors.primary),
         title: Text(t.sendWhereNew, style: const TextStyle(fontWeight: FontWeight.w700)),
         onTap: () => Navigator.pop(context, const ToNewRequest()),
       ),
       for (final r in requests)
         ListTile(
           key: ValueKey('send-req-${r.id}'),
-          leading: const Icon(Icons.folder_outlined, color: AppColors.navy),
+          leading: const Icon(Icons.folder_outlined, color: AppColors.primary),
           title: Text(r.title, maxLines: 1, overflow: TextOverflow.ellipsis),
           onTap: () => Navigator.pop(context, ToRequest(r.id)),
         ),
       for (final b in bookings)
         ListTile(
           key: ValueKey('send-bk-${b.id}'),
-          leading: const Icon(Icons.event_outlined, color: AppColors.navy),
+          leading: const Icon(Icons.event_outlined, color: AppColors.primary),
           title: Text(t.sendWhereBooking(
               westernDigits('${dayLabel(context, b.start)} ${hm(context, b.start)}'))),
           onTap: () => Navigator.pop(context, ToBooking(b.id)),
