@@ -59,11 +59,11 @@ class _LegalScreenState extends ConsumerState<LegalScreen> {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: AppColors.goldSoft,
+                color: AppColors.softBlue,
                 borderRadius: BorderRadius.circular(AppRadius.button),
               ),
               child: Text(t.legalNote,
-                  style: const TextStyle(fontSize: AppText.s, color: AppColors.goldInk)),
+                  style: const TextStyle(fontSize: AppText.s, color: AppColors.ink)),
             ),
             const SizedBox(height: 12),
             Directionality(
@@ -75,7 +75,7 @@ class _LegalScreenState extends ConsumerState<LegalScreen> {
                     child: b.heading
                         ? Text(b.text,
                             style: const TextStyle(
-                                fontSize: AppText.xl, fontWeight: FontWeight.w700, color: AppColors.navy))
+                                fontSize: AppText.xl, fontWeight: FontWeight.w700, color: AppColors.ink))
                         : Text.rich(
                             TextSpan(children: [
                               for (final (s, bold) in boldParts(b.text))
