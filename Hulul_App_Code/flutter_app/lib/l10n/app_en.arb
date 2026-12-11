@@ -1738,5 +1738,11 @@
   "nmBannerOffice": "Hulul office",
   "nmBannerClient": "a client",
   "nmBannerOpen": "Open",
-  "pshareNoAccess": "The server did not allow opening the file. The client may have stopped sharing, or the file was deleted."
+  "pshareNoAccess": "The server did not allow opening the file. The client may have stopped sharing, or the file was deleted.",
+  "categoryRequests": "Applications and requests",
+  "categoryRequestsSub": "Letters, requests and case follow-up in one place.",
+  "categoryAdvice": "Consultations and help",
+  "categoryAdviceSub": "Book a consultation or open the help section when needed.",
+  "categoryDirectory": "Service and professional directory",
+  "categoryDirectorySub": "Find doctors, lawyers and interpreters."
 }
