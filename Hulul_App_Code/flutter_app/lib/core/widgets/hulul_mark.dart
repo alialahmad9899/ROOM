@@ -35,7 +35,7 @@ class _MarkPainter extends CustomPainter {
     canvas.translate(-HululMark._box.left, -HululMark._box.top);
     final body = inverse ? Colors.white : AppColors.primaryStrong;
     final line = inverse ? AppColors.primary : Colors.white;
-    final ring = inverse ? const Color(0xFF0F2A4A) : Colors.white;
+    final ring = inverse ? AppColors.ink : Colors.white;
     canvas.drawRRect(
         RRect.fromRectAndRadius(const Rect.fromLTWH(18, 46, 150, 104), const Radius.circular(16)),
         Paint()..color = body);
