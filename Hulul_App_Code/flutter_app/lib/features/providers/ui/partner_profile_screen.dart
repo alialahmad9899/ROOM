@@ -75,39 +75,65 @@ class PartnerProfileScreen extends ConsumerWidget {
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: AppColors.navy,
+            color: AppColors.softBlue,
             borderRadius: BorderRadius.circular(AppRadius.card),
+            border: Border.all(color: AppColors.line),
+            boxShadow: appShadow,
           ),
           child: Column(children: [
-            CircleAvatar(
-              radius: 38,
-              backgroundColor: AppColors.gold,
-              child: Text(initials,
-                  style: const TextStyle(
-                      fontSize: AppText.xxl, fontWeight: FontWeight.w800, color: AppColors.navy)),
+            Container(
+              width: 76,
+              height: 76,
+              decoration: BoxDecoration(
+                color: AppColors.card,
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.line),
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                initials,
+                style: const TextStyle(
+                  fontSize: AppText.xxl,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.primaryStrong,
+                ),
+              ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               Flexible(
-                child: Text(p.name,
-                    key: const Key('profile-name'),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                        color: Colors.white, fontSize: AppText.xl, fontWeight: FontWeight.w800)),
+                child: Text(
+                  p.name,
+                  key: const Key('profile-name'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: AppColors.ink,
+                    fontSize: AppText.xl,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
               ),
               const SizedBox(width: 6),
-              const Icon(Icons.verified, color: AppColors.gold, size: 20),
+              const Icon(Icons.verified, color: AppColors.primary, size: 20),
             ]),
-            const SizedBox(height: 4),
-            Text('${providerKindLabel(t, p.kind)} · ${p.city}',
-                style: const TextStyle(color: Color(0xCCFFFFFF))),
-            const SizedBox(height: 10),
-            Wrap(alignment: WrapAlignment.center, spacing: 6, runSpacing: 6, children: [
-              if (p.sworn) _Tag(text: t.intCertifiedTag),
-              if (p.level != null) _Tag(text: t.levelTag(levelLabel(t, p.level!))),
-              if (founding) _Tag(text: t.foundingPartner),
-              _Tag(text: t.profileChecked),
-            ]),
+            const SizedBox(height: 5),
+            Text(
+              '${providerKindLabel(t, p.kind)} · ${p.city}',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppColors.muted),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 7,
+              runSpacing: 7,
+              children: [
+                if (p.sworn) _Tag(text: t.intCertifiedTag),
+                if (p.level != null) _Tag(text: t.levelTag(levelLabel(t, p.level!))),
+                if (founding) _Tag(text: t.foundingPartner),
+                _Tag(text: t.profileChecked),
+              ],
+            ),
           ]),
         ),
         const SizedBox(height: 14),
@@ -126,7 +152,7 @@ class PartnerProfileScreen extends ConsumerWidget {
                     Uri.https('www.google.com', '/maps/search/', {'api': '1', 'query': p.address}),
                     mode: LaunchMode.externalApplication),
                 child: Row(children: [
-                  const Icon(Icons.place_outlined, size: 18, color: AppColors.gold),
+                  const Icon(Icons.place_outlined, size: 18, color: AppColors.primary),
                   const SizedBox(width: 4),
                   Expanded(child: Text(p.address, style: const TextStyle(height: 1.4))),
                 ]),
@@ -190,9 +216,17 @@ class _Tag extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
-          color: const Color(0x26FFFFFF),
+          color: AppColors.card,
           borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AppColors.line),
         ),
-        child: Text(text, style: const TextStyle(color: Colors.white, fontSize: AppText.s)),
+        child: Text(
+          text,
+          style: const TextStyle(
+            color: AppColors.primaryStrong,
+            fontSize: AppText.s,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
       );
 }
