@@ -347,9 +347,14 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
                 child: ListTile(
                   key: ValueKey('client-${c.id}'),
                   leading: CircleAvatar(
-                    backgroundColor: AppColors.goldSoft,
-                    child: Text(c.name.isEmpty ? '?' : c.name.characters.first,
-                        style: const TextStyle(color: AppColors.navy, fontWeight: FontWeight.w800)),
+                    backgroundColor: AppColors.softBlue,
+                    child: Text(
+                      c.name.isEmpty ? '?' : c.name.characters.first,
+                      style: const TextStyle(
+                        color: AppColors.primaryStrong,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
                   title: Text(c.name.isEmpty ? t.callClient : c.name,
                       style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -357,7 +362,7 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
                       style: TextStyle(
                           color: c.needsOffice ? AppColors.error : AppColors.muted,
                           fontWeight: c.needsOffice ? FontWeight.w700 : FontWeight.w400)),
-                  trailing: const Icon(Icons.chevron_right),
+                  trailing: const Icon(Icons.chevron_right, color: AppColors.muted),
                   onTap: () => context.push('/client/${c.id}'),
                 ),
               ),
