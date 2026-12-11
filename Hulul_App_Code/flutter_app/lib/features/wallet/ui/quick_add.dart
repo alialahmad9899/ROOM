@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/choice_pill.dart';
 import '../../requests/ui/request_widgets.dart' show formatDate;
 import '../../../core/vault.dart';
 import '../../../l10n/app_localizations.dart';
@@ -137,10 +138,11 @@ class _NamePaperState extends ConsumerState<_NamePaper> {
             const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 6, children: [
               for (final d in _quickTypes)
-                ActionChip(
+                ChoicePill(
                   key: ValueKey('name-${d.name}'),
-                  label: Text(docTypeLabel(t, d)),
-                  onPressed: () => setState(() {
+                  label: docTypeLabel(t, d),
+                  selected: _type == d,
+                  onTap: () => setState(() {
                     _type = d;
                     _name.text = docTypeLabel(t, d);
                   }),
