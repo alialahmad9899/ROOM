@@ -130,12 +130,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.document_scanner_outlined, color: AppColors.gold),
+              leading: const Icon(Icons.document_scanner_outlined, color: AppColors.primary),
               title: Text(t.scanBtn, style: const TextStyle(fontWeight: FontWeight.w700)),
               onTap: () => Navigator.pop(c, 0),
             ),
             ListTile(
-              leading: const Icon(Icons.attach_file, color: AppColors.navy),
+              leading: const Icon(Icons.attach_file, color: AppColors.primary),
               title: Text(t.attAdd, style: const TextStyle(fontWeight: FontWeight.w700)),
               onTap: () => Navigator.pop(c, 1),
             ),
@@ -145,19 +145,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               const Divider(height: 1),
               ListTile(
                 key: const Key('chat-new-request'),
-                leading: const Icon(Icons.assignment_outlined, color: AppColors.navy),
+                leading: const Icon(Icons.assignment_outlined, color: AppColors.primary),
                 title: Text(t.caseNewRequest, style: const TextStyle(fontWeight: FontWeight.w700)),
                 onTap: () => Navigator.pop(c, 2),
               ),
               ListTile(
                 key: const Key('chat-new-booking'),
-                leading: const Icon(Icons.event_outlined, color: AppColors.navy),
+                leading: const Icon(Icons.event_outlined, color: AppColors.primary),
                 title: Text(t.caseBooking, style: const TextStyle(fontWeight: FontWeight.w700)),
                 onTap: () => Navigator.pop(c, 3),
               ),
               ListTile(
                 key: const Key('chat-new-lawyer-case'),
-                leading: const Icon(Icons.gavel_outlined, color: AppColors.navy),
+                leading: const Icon(Icons.gavel_outlined, color: AppColors.primary),
                 title: Text(t.lawFromChat, style: const TextStyle(fontWeight: FontWeight.w700)),
                 onTap: () => Navigator.pop(c, 4),
               ),
@@ -196,8 +196,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             children: [
               const CircleAvatar(
                 radius: 28,
-                backgroundColor: AppColors.navy,
-                child: Icon(Icons.mic, color: AppColors.gold, size: 30),
+                backgroundColor: AppColors.primary,
+                child: Icon(Icons.mic, color: Colors.white, size: 30),
               ),
               const SizedBox(height: 12),
               Text(
@@ -271,14 +271,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           children: [
             ListTile(
               key: const Key('msg-reply'),
-              leading: const Icon(Icons.reply, color: AppColors.navy),
+              leading: const Icon(Icons.reply, color: AppColors.primary),
               title: Text(t.chatReply),
               onTap: () => Navigator.pop(c, 0),
             ),
             if (m.shown.isNotEmpty)
               ListTile(
                 key: const Key('msg-copy'),
-                leading: const Icon(Icons.copy, color: AppColors.navy),
+                leading: const Icon(Icons.copy, color: AppColors.primary),
                 title: Text(t.chatCopy),
                 onTap: () => Navigator.pop(c, 1),
               ),
@@ -287,7 +287,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             if (_office && serverConfigured && ref.read(officeChatClientProvider) != null)
               ListTile(
                 key: const Key('msg-file'),
-                leading: const Icon(Icons.drive_file_move_outline, color: AppColors.navy),
+                leading: const Icon(Icons.drive_file_move_outline, color: AppColors.primary),
                 title: Text(t.fileIntoRequest),
                 onTap: () => Navigator.pop(c, 3),
               ),
@@ -377,8 +377,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               const SizedBox(width: 12),
               const CircleAvatar(
                 radius: 19,
-                backgroundColor: AppColors.navySoft,
-                child: Icon(Icons.support_agent, color: AppColors.navy),
+                backgroundColor: AppColors.softBlue,
+                child: Icon(Icons.support_agent, color: AppColors.primary),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -400,7 +400,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                               style: const TextStyle(
                                 fontSize: AppText.s,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.gold,
+                                color: AppColors.primary,
                               ),
                             )
                           : Text(
@@ -459,12 +459,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             else if (!serverConfigured)
               Container(
                 width: double.infinity,
-                color: AppColors.goldSoft,
+                color: AppColors.softBlue,
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 child: Text(
                   t.chatLocalNote,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: AppText.xs, color: AppColors.goldInk),
+                  style: const TextStyle(fontSize: AppText.xs, color: AppColors.ink),
                 ),
               ),
             Expanded(
@@ -624,7 +624,7 @@ class _SwipeToReplyState extends State<SwipeToReply> {
             opacity: (_dx / _trigger).clamp(0, 1),
             child: const Padding(
               padding: EdgeInsetsDirectional.only(start: 6),
-              child: Icon(Icons.reply, color: AppColors.navy),
+              child: Icon(Icons.reply, color: AppColors.primary),
             ),
           ),
           Transform.translate(offset: Offset(rtl ? -_dx : _dx, 0), child: widget.child),
@@ -651,8 +651,8 @@ class _Empty extends StatelessWidget {
           Container(
             width: 72,
             height: 72,
-            decoration: const BoxDecoration(color: AppColors.navy, shape: BoxShape.circle),
-            child: const Icon(Icons.forum_outlined, color: AppColors.gold, size: 34),
+            decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
+            child: const Icon(Icons.forum_outlined, color: Colors.white, size: 34),
           ),
           const SizedBox(height: 14),
           Text(
@@ -1184,8 +1184,8 @@ class _OfficeInbox extends ConsumerWidget {
                       child: ListTile(
                         key: ValueKey('conv-${c.clientId}'),
                         leading: CircleAvatar(
-                          backgroundColor: c.fromClient ? AppColors.gold : AppColors.goldSoft,
-                          child: const Icon(Icons.person_outline, color: AppColors.navy),
+                          backgroundColor: c.fromClient ? AppColors.primary : AppColors.softBlue,
+                          child: Icon(Icons.person_outline, color: c.fromClient ? Colors.white : AppColors.primaryStrong),
                         ),
                         title: Text(
                           c.name.isEmpty ? t.chatUnknownClient : c.name,
