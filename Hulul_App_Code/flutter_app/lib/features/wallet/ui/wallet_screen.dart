@@ -119,7 +119,14 @@ class _WalletScreenState extends ConsumerState<WalletScreen> with WidgetsBinding
             if (open)
               TextButton.icon(
                 key: const Key('wallet-lock'),
-                style: TextButton.styleFrom(foregroundColor: Colors.white),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.primary,
+                  backgroundColor: AppColors.softBlue,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.button),
+                  ),
+                ),
                 onPressed: _close,
                 icon: const Icon(Icons.lock_outline),
                 label: Text(t.walletLock),
@@ -189,8 +196,12 @@ class _Intro extends StatelessWidget {
         Container(
           width: 76,
           height: 76,
-          decoration: const BoxDecoration(color: AppColors.navy, shape: BoxShape.circle),
-          child: const Icon(Icons.lock, color: AppColors.gold, size: 36),
+          decoration: BoxDecoration(
+            color: AppColors.softBlue,
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: const Icon(Icons.lock_outline_rounded, color: AppColors.primary, size: 36),
         ),
         const SizedBox(height: 12),
         Text(AppLocalizations.of(context).walletNote,
@@ -848,9 +859,12 @@ class _PersonCard extends StatelessWidget {
         Row(children: [
           CircleAvatar(
             radius: 20,
-            backgroundColor: id.isEmpty ? AppColors.navy : AppColors.goldSoft,
-            child: Icon(id.isEmpty ? Icons.person : Icons.person_outline,
-                color: id.isEmpty ? AppColors.gold : AppColors.navy, size: 22),
+            backgroundColor: AppColors.softBlue,
+            child: Icon(
+              id.isEmpty ? Icons.person : Icons.person_outline,
+              color: AppColors.primary,
+              size: 22,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
