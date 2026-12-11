@@ -109,8 +109,32 @@ class _TranslatorsScreenState extends ConsumerState<TranslatorsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(t.trTitle)),
       body: ListView(padding: const EdgeInsets.all(AppSpace.m), children: [
-        Text(t.trIntro, style: const TextStyle(height: 1.6, color: AppColors.muted)),
-        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(13),
+          decoration: BoxDecoration(
+            color: AppColors.softBlue,
+            borderRadius: BorderRadius.circular(AppRadius.tile),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.translate, color: AppColors.primary, size: 21),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  t.trIntro,
+                  style: const TextStyle(
+                    height: 1.5,
+                    color: AppColors.ink,
+                    fontSize: AppText.s,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
         TextField(
           key: const Key('tr-search'),
           controller: _search,
@@ -194,9 +218,10 @@ class OpenOfficeCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.card),
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(AppRadius.tile),
         border: Border.all(color: AppColors.line),
+        boxShadow: appShadow,
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
@@ -215,11 +240,14 @@ class OpenOfficeCard extends StatelessWidget {
                 )),
             child: Text(o.name,
                 style: const TextStyle(
-                    fontSize: AppText.l,
-                    fontWeight: FontWeight.w700,
-                    decoration: TextDecoration.underline)),
+                  fontSize: AppText.l,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primaryStrong,
+                  decoration: TextDecoration.underline,
+                  decorationColor: AppColors.primary,
+                )),
           )),
-          Pill(text: t.trUnchecked, bg: AppColors.surface, fg: AppColors.muted),
+          Pill(text: t.trUnchecked, bg: AppColors.warningSoft, fg: AppColors.warning),
         ]),
         const SizedBox(height: 4),
         Text(o.addr, textDirection: TextDirection.ltr, style: const TextStyle(color: AppColors.muted)),
@@ -250,7 +278,7 @@ class _Note extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AppCard(
         child: Row(children: [
-          const Icon(Icons.info_outline, color: AppColors.navy),
+          const Icon(Icons.info_outline, color: AppColors.primary),
           const SizedBox(width: 10),
           Expanded(child: Text(text, style: const TextStyle(height: 1.5))),
         ]),
@@ -276,18 +304,29 @@ class TranslatorCard extends StatelessWidget {
           child: Row(children: [
             CircleAvatar(
               radius: 22,
-              backgroundColor: AppColors.goldSoft,
-              child: Text(p.name.trim().isEmpty ? '?' : p.name.trim()[0].toUpperCase(),
-                  style: const TextStyle(
-                      fontSize: AppText.l, fontWeight: FontWeight.w800, color: AppColors.navy)),
+              backgroundColor: AppColors.softBlue,
+              child: Text(
+                p.name.trim().isEmpty ? '?' : p.name.trim()[0].toUpperCase(),
+                style: const TextStyle(
+                  fontSize: AppText.l,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.primaryStrong,
+                ),
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
                   Flexible(
-                    child: Text(p.name,
-                        style: const TextStyle(fontSize: AppText.l, fontWeight: FontWeight.w700)),
+                    child: Text(
+                      p.name,
+                      style: const TextStyle(
+                        fontSize: AppText.l,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.ink,
+                      ),
+                    ),
                   ),
                   const SizedBox(width: 4),
                   const Icon(Icons.verified, color: AppColors.ok, size: 18),
@@ -298,7 +337,7 @@ class TranslatorCard extends StatelessWidget {
                     style: const TextStyle(color: AppColors.muted)),
               ]),
             ),
-            const Icon(Icons.chevron_left, color: AppColors.muted),
+            const Icon(Icons.chevron_left, color: AppColors.primary),
           ]),
         ),
         const SizedBox(height: 10),
@@ -307,12 +346,13 @@ class TranslatorCard extends StatelessWidget {
         if (p.sworn || p.level != null) ...[
           const SizedBox(height: 6),
           Wrap(spacing: 6, runSpacing: 6, children: [
-            if (p.sworn) Pill(text: t.intCertifiedTag, bg: AppColors.goldSoft, fg: AppColors.navy),
+            if (p.sworn)
+              Pill(text: t.intCertifiedTag, bg: AppColors.softBlue, fg: AppColors.primaryStrong),
             if (p.level != null)
               Pill(
                   text: t.levelTag(levelLabel(t, p.level!)),
                   bg: AppColors.surface,
-                  fg: AppColors.navy),
+                  fg: AppColors.primaryStrong),
           ]),
         ],
         const SizedBox(height: 12),
