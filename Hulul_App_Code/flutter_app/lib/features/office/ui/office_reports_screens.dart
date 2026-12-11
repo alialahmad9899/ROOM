@@ -351,9 +351,10 @@ class _Box extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.card,
           borderRadius: BorderRadius.circular(AppRadius.card),
           border: Border.all(color: AppColors.line),
+          boxShadow: appShadow,
         ),
         child: Column(children: children),
       );
@@ -370,15 +371,34 @@ class _Row extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Row(children: [
-          Icon(icon, color: color ?? AppColors.navy, size: 22),
-          const SizedBox(width: 10),
-          Expanded(child: Text(label, style: const TextStyle(color: AppColors.ink))),
-          Text(value,
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: color == null ? AppColors.softBlue : color!.withOpacity(.10),
+                borderRadius: BorderRadius.circular(AppRadius.button),
+              ),
+              alignment: Alignment.center,
+              child: Icon(icon, color: color ?? AppColors.primary, size: 20),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                label,
+                style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w600),
+              ),
+            ),
+            Text(
+              value,
               style: TextStyle(
-                  color: color ?? AppColors.ink,
-                  fontWeight: FontWeight.w800,
-                  fontSize: big ? AppText.xl : AppText.m)),
-        ]),
+                color: color ?? AppColors.ink,
+                fontWeight: FontWeight.w800,
+                fontSize: big ? AppText.xl : AppText.m,
+              ),
+            ),
+          ],
+        ),
       );
 }
