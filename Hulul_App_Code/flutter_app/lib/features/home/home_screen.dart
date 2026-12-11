@@ -88,7 +88,7 @@ class HomeScreen extends ConsumerWidget {
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             const HululMark(key: Key('home-logo'), height: 28),
             const SizedBox(width: 8),
-            BrandTitle(a: t.brandA, b: t.brandB, color: AppColors.navy),
+            BrandTitle(a: t.brandA, b: t.brandB, color: AppColors.primary),
           ]),
         ),
         // Round 11: "حسابي" moved from the bottom bar to this round icon.
@@ -588,7 +588,7 @@ class _SearchBox extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  color: Color(0xFF8E97A6),
+                  color: AppColors.muted,
                   fontSize: AppText.m,
                 ),
               ),
