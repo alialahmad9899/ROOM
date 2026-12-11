@@ -128,16 +128,20 @@ class CaseEventCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 24),
       child: Material(
-        color: e.highlight ? AppColors.goldSoft : const Color(0xFFF3F5F9),
-        borderRadius: BorderRadius.circular(12),
+        color: e.highlight ? AppColors.softBlue : AppColors.card,
+        borderRadius: BorderRadius.circular(AppRadius.tile),
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.tile),
           onTap: () => context.push(e.route),
           child: Container(
-            padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
+            padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: e.highlight ? AppColors.gold : AppColors.line),
+              borderRadius: BorderRadius.circular(AppRadius.tile),
+              border: Border.all(
+                color: e.highlight ? AppColors.primary : AppColors.line,
+                width: e.highlight ? 1.4 : 1,
+              ),
+              boxShadow: appShadow,
             ),
             child: Row(children: [
               Icon(e.icon, size: 20, color: AppColors.navy),
