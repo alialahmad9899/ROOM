@@ -41,7 +41,7 @@ import '../../call/domain/call_rules.dart';
 import 'chat_locked.dart';
 
 /// WhatsApp-like chat background.
-const _wall = Color(0xFFEFEAE2);
+const _wall = AppColors.background;
 
 /// "الرسائل": chat with the Hulul office, built like WhatsApp
 /// (owner 2026-11-23): swipe or long-press to reply, copy, delete,
