@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/format.dart' show westernDigits;
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../../core/widgets/choice_pill.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../consult/data/booking.dart';
 import '../../consult/data/bookings_repository.dart';
@@ -318,26 +319,42 @@ class _MarkTile extends ConsumerWidget {
               icon: const Icon(Icons.open_in_new, size: 16),
               label: Text(site, maxLines: 1, overflow: TextOverflow.ellipsis, textDirection: TextDirection.ltr),
             ),
-          Wrap(spacing: 8, runSpacing: 6, children: [
-            FilterChip(
-              key: ValueKey('mark-ok-${place.id}'),
-              selected: m.hululOk,
-              label: Text(t.dirHululOk),
-              onSelected: (v) => _save(ref, context, m.copyWith(hululOk: v)),
-            ),
-            ChoiceChip(
-              key: ValueKey('mark-ar-yes-${place.id}'),
-              selected: m.arabic == true,
-              label: Text(t.dirArabicYes),
-              onSelected: (v) => _save(ref, context, m.copyWith(arabic: () => v ? true : null)),
-            ),
-            ChoiceChip(
-              key: ValueKey('mark-ar-no-${place.id}'),
-              selected: m.arabic == false,
-              label: Text(t.dirArabicNo),
-              onSelected: (v) => _save(ref, context, m.copyWith(arabic: () => v ? false : null)),
-            ),
-          ]),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              ChoicePill(
+                key: ValueKey('mark-ok-${place.id}'),
+                icon: Icons.verified_outlined,
+                label: t.dirHululOk,
+                selected: m.hululOk,
+                onTap: () => _save(ref, context, m.copyWith(hululOk: !m.hululOk)),
+              ),
+              ChoicePill(
+                key: ValueKey('mark-ar-yes-${place.id}'),
+                icon: Icons.check_circle_outline,
+                label: t.dirArabicYes,
+                selected: m.arabic == true,
+                onTap: () => _save(
+                  ref,
+                  context,
+                  m.copyWith(arabic: () => m.arabic == true ? null : true),
+                ),
+              ),
+              ChoicePill(
+                key: ValueKey('mark-ar-no-${place.id}'),
+                icon: Icons.cancel_outlined,
+                label: t.dirArabicNo,
+                selected: m.arabic == false,
+                onTap: () => _save(
+                  ref,
+                  context,
+                  m.copyWith(arabic: () => m.arabic == false ? null : false),
+                ),
+              ),
+            ],
+          ),
         ]),
       ),
     );
