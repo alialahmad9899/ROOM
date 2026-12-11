@@ -258,45 +258,162 @@ class _Header extends StatelessWidget {
     final t = AppLocalizations.of(context);
     final r = request;
     return AppCard(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Wrap(spacing: 8, runSpacing: 6, children: [
-          Pill(text: agencyLabel(t, r.agency), bg: AppColors.navySoft, fg: AppColors.navy),
-          Pill(text: kindLabel(t, r.kind), bg: AppColors.surface, fg: AppColors.muted),
-          if (r.urgent) Pill(text: t.urgentTag, bg: AppColors.errorSoft, fg: AppColors.error),
-          DeadlineChip(deadline: r.deadline, now: DateTime.now()),
-        ]),
-        const SizedBox(height: 8),
-        Text(r.title, style: const TextStyle(fontSize: AppText.l, fontWeight: FontWeight.w700)),
-        // Office board on the server: whose request this is.
-        if (office && r.clientName.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Row(children: [
-            const Icon(Icons.person_outline, size: 18, color: AppColors.navy),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                  [r.clientName, if (r.clientPhone.isNotEmpty) ltrIsolate(r.clientPhone)].join(' · '),
-                  key: const Key('req-client'),
-                  style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.navy)),
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(AppSpace.m),
+            decoration: const BoxDecoration(
+              color: AppColors.softBlue,
+              borderRadius: BorderRadius.vertical(
+                top: Radius.circular(AppRadius.card),
+              ),
             ),
-          ]),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    color: AppColors.card,
+                    borderRadius: BorderRadius.circular(AppRadius.tile),
+                  ),
+                  child: Icon(agencyIcon(r.agency), color: AppColors.primary, size: 24),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          Pill(
+                            text: agencyLabel(t, r.agency),
+                            bg: AppColors.card,
+                            fg: AppColors.primaryStrong,
+                          ),
+                          Pill(
+                            text: kindLabel(t, r.kind),
+                            bg: AppColors.card,
+                            fg: AppColors.muted,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        r.title,
+                        style: const TextStyle(
+                          fontSize: AppText.l,
+                          height: 1.3,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(AppSpace.m),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (office && r.clientName.isNotEmpty) ...[
+                  Row(
+                    children: [
+                      const Icon(Icons.person_outline, size: 18, color: AppColors.primary),
+                      const SizedBox(width: 7),
+                      Expanded(
+                        child: Text(
+                          [
+                            r.clientName,
+                            if (r.clientPhone.isNotEmpty) ltrIsolate(r.clientPhone),
+                          ].join(' · '),
+                          key: const Key('req-client'),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                if (r.urgent || r.deadline != null)
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      if (r.urgent)
+                        Pill(
+                          text: t.urgentTag,
+                          bg: AppColors.errorSoft,
+                          fg: AppColors.error,
+                          icon: Icons.priority_high,
+                        ),
+                      DeadlineChip(deadline: r.deadline, now: DateTime.now()),
+                    ],
+                  ),
+                if (r.deadline != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    t.deadlineLabel(formatDate(context, r.deadline!)),
+                    style: const TextStyle(fontSize: AppText.s, color: AppColors.muted),
+                  ),
+                ],
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 14),
+                  child: Divider(height: 1),
+                ),
+                StatusTracker(status: r.status),
+                if (r.status != RequestStatus.done &&
+                    r.clientEntries.every((e) => e.by != EntryBy.office)) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(AppRadius.button),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.schedule_outlined, size: 17, color: AppColors.muted),
+                        const SizedBox(width: 7),
+                        Expanded(
+                          child: Text(
+                            t.replyBy(
+                              formatDate(
+                                context,
+                                replyPromise(r.createdAt, urgent: r.urgent),
+                                time: true,
+                              ),
+                            ),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: AppText.s,
+                              color: AppColors.ink,
+                              height: 1.35,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ],
-        if (r.deadline != null) ...[
-          const SizedBox(height: 4),
-          Text(t.deadlineLabel(formatDate(context, r.deadline!))),
-        ],
-        const SizedBox(height: 14),
-        StatusTracker(status: r.status),
-        // The promise only until the office has answered.
-        if (r.status != RequestStatus.done &&
-            r.clientEntries.every((e) => e.by != EntryBy.office)) ...[
-          const SizedBox(height: 10),
-          Text(
-              t.replyBy(formatDate(context, replyPromise(r.createdAt, urgent: r.urgent),
-                  time: true)),
-              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: AppText.s)),
-        ],
-      ]),
+      ),
     );
   }
 }
