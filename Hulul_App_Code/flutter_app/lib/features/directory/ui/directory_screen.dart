@@ -215,7 +215,7 @@ class _DirectoryScreenState extends ConsumerState<DirectoryScreen> {
                             margin: const EdgeInsets.only(bottom: AppSpace.s),
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                                color: AppColors.goldSoft, borderRadius: BorderRadius.circular(AppRadius.button)),
+                                color: AppColors.warningSoft, borderRadius: BorderRadius.circular(AppRadius.button)),
                             child: Text(t.jobsNote, style: const TextStyle(fontSize: AppText.s, height: 1.4)),
                           ),
                         Text(t.directoryCount(list.length),
@@ -464,14 +464,14 @@ class OfficialBadge extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColors.navy),
+          border: Border.all(color: AppColors.primary),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.verified_outlined, size: 15, color: AppColors.navy),
+          const Icon(Icons.verified_outlined, size: 15, color: AppColors.primary),
           const SizedBox(width: 4),
           Text(AppLocalizations.of(context).dirOfficial,
               style: const TextStyle(
-                  fontSize: AppText.s, fontWeight: FontWeight.w700, color: AppColors.navy)),
+                  fontSize: AppText.s, fontWeight: FontWeight.w700, color: AppColors.primaryStrong)),
         ]),
       );
 }
@@ -485,15 +485,15 @@ class HululOkBadge extends StatelessWidget {
         key: const Key('hulul-ok-badge'),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(
-          color: AppColors.goldSoft,
+          color: AppColors.softBlue,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColors.gold),
+          border: Border.all(color: AppColors.primary),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.workspace_premium_outlined, size: 15, color: AppColors.goldText),
+          const Icon(Icons.workspace_premium_outlined, size: 15, color: AppColors.primaryStrong),
           const SizedBox(width: 4),
           Text(AppLocalizations.of(context).dirHululOk,
-              style: const TextStyle(fontSize: AppText.s, fontWeight: FontWeight.w700, color: AppColors.goldText)),
+              style: const TextStyle(fontSize: AppText.s, fontWeight: FontWeight.w700, color: AppColors.primaryStrong)),
         ]),
       );
 }
