@@ -372,7 +372,7 @@ class _CallScreenState extends ConsumerState<CallScreen> {
               if (over)
                 _RoundButton(
                   key: const Key('call-back'),
-                  icon: Icons.arrow_back,
+                  icon: Directionality.of(context) == TextDirection.rtl ? Icons.arrow_forward : Icons.arrow_back,
                   label: t.callBack,
                   color: Colors.white24,
                   onTap: _leave,
