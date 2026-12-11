@@ -54,8 +54,24 @@ class _MessageDialogState extends State<_MessageDialog> {
     return AlertDialog(
       title: Text(t.officeMsgTitle),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text(t.officeMsgNote),
-        const SizedBox(height: 8),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(11),
+          decoration: BoxDecoration(
+            color: AppColors.softBlue,
+            borderRadius: BorderRadius.circular(AppRadius.button),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: Text(
+            t.officeMsgNote,
+            style: const TextStyle(
+              color: AppColors.ink,
+              fontSize: AppText.s,
+              height: 1.45,
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
         TextField(
           key: const Key('office-msg-text'),
           controller: _text,
@@ -63,6 +79,11 @@ class _MessageDialogState extends State<_MessageDialog> {
           maxLines: 6,
           maxLength: 1000,
           autofocus: true,
+          decoration: InputDecoration(
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(AppRadius.button),
+            ),
+          ),
         ),
       ]),
       actions: [
