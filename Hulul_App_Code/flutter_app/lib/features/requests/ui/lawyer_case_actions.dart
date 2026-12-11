@@ -138,9 +138,9 @@ class LawyerConsentCard extends ConsumerWidget {
       margin: const EdgeInsets.symmetric(vertical: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.goldSoft,
+        color: AppColors.warningSoft,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.gold),
+        border: Border.all(color: AppColors.warning),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(t.lawNote, style: const TextStyle(height: 1.45)),
