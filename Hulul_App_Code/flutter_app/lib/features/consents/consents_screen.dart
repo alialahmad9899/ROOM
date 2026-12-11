@@ -119,7 +119,7 @@ class ConsentsScreen extends ConsumerWidget {
         AppCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              const Icon(Icons.shield_outlined, color: AppColors.navy),
+              const Icon(Icons.shield_outlined, color: AppColors.primary),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(t.consentSensitive,
