@@ -163,7 +163,7 @@ class _ShareSheetState extends State<_ShareSheet> {
             CheckboxListTile(
               key: ValueKey('share-${d.id}'),
               value: _docs.contains(d.id),
-              secondary: Icon(docTypeIcon(d.type), color: AppColors.navy),
+              secondary: Icon(docTypeIcon(d.type), color: AppColors.primary),
               title: Text(docLabel(t, d)),
               subtitle: d.number.isEmpty ? null : Text(d.number, textDirection: TextDirection.ltr),
               onChanged: (v) => setState(() => v! ? _docs.add(d.id) : _docs.remove(d.id)),
@@ -172,7 +172,7 @@ class _ShareSheetState extends State<_ShareSheet> {
             CheckboxListTile(
               key: const Key('share-numbers'),
               value: _numbers,
-              secondary: const Icon(Icons.pin_outlined, color: AppColors.navy),
+              secondary: const Icon(Icons.pin_outlined, color: AppColors.primary),
               title: Text(t.shareNumbers),
               onChanged: (v) => setState(() => _numbers = v!),
             ),
@@ -180,7 +180,7 @@ class _ShareSheetState extends State<_ShareSheet> {
             SwitchListTile(
               key: const Key('share-photos'),
               value: _photos,
-              secondary: const Icon(Icons.photo_library_outlined, color: AppColors.navy),
+              secondary: const Icon(Icons.photo_library_outlined, color: AppColors.primary),
               title: Text(t.sharePhotos),
               onChanged: (v) => setState(() => _photos = v),
             ),
