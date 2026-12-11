@@ -357,11 +357,11 @@ class ThreadLine extends StatelessWidget {
     return Align(
       alignment: mine ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
       child: Container(
-        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .76),
-        margin: const EdgeInsets.only(bottom: 6),
-        padding: const EdgeInsets.fromLTRB(10, 6, 10, 5),
+        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .78),
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
         decoration: BoxDecoration(
-          color: mine ? AppColors.navy : Colors.white,
+          color: mine ? AppColors.primaryStrong : AppColors.card,
           border: mine ? null : Border.all(color: AppColors.line),
           borderRadius: BorderRadiusDirectional.only(
             topStart: r,
