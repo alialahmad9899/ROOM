@@ -295,8 +295,28 @@ class _MyCardScreenState extends ConsumerState<MyCardScreen> {
     final filled = [for (final x in groups) if (x.$2.isNotEmpty) x];
     final empty = [for (final x in groups) if (x.$2.isEmpty) x.$1];
     return ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 32), children: [
-      Text(t.cardNote, style: const TextStyle(color: AppColors.muted, height: 1.5)),
-      const SizedBox(height: 12),
+      Container(
+        padding: const EdgeInsets.all(13),
+        decoration: BoxDecoration(
+          color: AppColors.softBlue,
+          borderRadius: BorderRadius.circular(AppRadius.tile),
+          border: Border.all(color: AppColors.line),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Icons.info_outline_rounded, color: AppColors.primary, size: 20),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Text(
+                t.cardNote,
+                style: const TextStyle(color: AppColors.ink, height: 1.5, fontSize: AppText.s),
+              ),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 14),
       FilledButton.icon(
         key: const Key('card-edit'),
         style: FilledButton.styleFrom(),
@@ -398,14 +418,29 @@ class _MyCardScreenState extends ConsumerState<MyCardScreen> {
           Padding(
             padding: const EdgeInsets.only(top: 6, bottom: 10),
             child: Row(children: [
-              Icon(cardGroupIcon(g), color: AppColors.navy, size: 22),
-              const SizedBox(width: 8),
-              Text(cardGroupLabel(t, g), style: label),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(cardGroupGerman[g]!,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: AppColors.softBlue,
+                  borderRadius: BorderRadius.circular(AppRadius.button),
+                  border: Border.all(color: AppColors.line),
+                ),
+                child: Icon(cardGroupIcon(g), color: AppColors.primary, size: 20),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(cardGroupLabel(t, g), style: label),
+                    Text(
+                      cardGroupGerman[g]!,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: AppText.xs, color: AppColors.muted),
+                    ),
+                  ],
+                ),
               ),
             ]),
           ),
@@ -477,11 +512,26 @@ class _GroupCard extends StatelessWidget {
       padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 6, 10),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Icon(cardGroupIcon(group), color: AppColors.navy, size: 22),
-          const SizedBox(width: 8),
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: AppColors.softBlue,
+              borderRadius: BorderRadius.circular(AppRadius.button),
+              border: Border.all(color: AppColors.line),
+            ),
+            child: Icon(cardGroupIcon(group), color: AppColors.primary, size: 20),
+          ),
+          const SizedBox(width: 10),
           Expanded(
-            child: Text(cardGroupLabel(t, group),
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.m)),
+            child: Text(
+              cardGroupLabel(t, group),
+              style: const TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: AppText.m,
+                color: AppColors.ink,
+              ),
+            ),
           ),
           IconButton(
             tooltip: t.cardCopyGroup,
@@ -532,14 +582,17 @@ class _GroupCard extends StatelessWidget {
             child: Container(
               margin: const EdgeInsetsDirectional.only(top: 4, end: 8),
               padding: const EdgeInsets.all(10),
-              decoration:
-                  BoxDecoration(color: AppColors.goldSoft, borderRadius: BorderRadius.circular(AppRadius.button)),
+              decoration: BoxDecoration(
+                color: AppColors.warningSoft,
+                borderRadius: BorderRadius.circular(AppRadius.button),
+                border: Border.all(color: AppColors.warning.withOpacity(.18)),
+              ),
               child: Row(children: [
-                const Icon(Icons.info_outline, size: 18, color: AppColors.goldText),
+                const Icon(Icons.info_outline, size: 18, color: AppColors.warning),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(t.cardMissingName(missing.join('، ')),
-                      style: const TextStyle(fontSize: AppText.s, color: AppColors.goldInk)),
+                      style: const TextStyle(fontSize: AppText.s, color: AppColors.warning, height: 1.4)),
                 ),
               ]),
             ),
