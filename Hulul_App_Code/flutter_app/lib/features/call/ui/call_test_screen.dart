@@ -140,7 +140,7 @@ class _CallTestScreenState extends State<CallTestScreen> {
             child: Column(children: [
               CircleAvatar(
                 radius: 42,
-                backgroundColor: _step == _Step.recording ? AppColors.error : AppColors.navy,
+                backgroundColor: _step == _Step.recording ? AppColors.error : AppColors.primary,
                 child: Icon(
                   _step == _Step.playing ? Icons.volume_up : Icons.mic,
                   size: 40,
