@@ -130,30 +130,58 @@ class OfficeNumbersPanel extends ConsumerWidget {
             SizedBox(
               width: w,
               child: Material(
-                color: Colors.white,
+                color: AppColors.card,
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.card),
-                    side: const BorderSide(color: AppColors.line)),
+                  borderRadius: BorderRadius.circular(AppRadius.tile),
+                  side: const BorderSide(color: AppColors.line),
+                ),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
-                  onTap: to == null ? null : () => to.startsWith('/office-') ? context.push(to) : context.go(to),
+                  onTap: to == null
+                      ? null
+                      : () => to.startsWith('/office-') ? context.push(to) : context.go(to),
                   child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Row(children: [
-                      Icon(icon, color: AppColors.navy),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(value,
-                              style: const TextStyle(
-                                  fontSize: AppText.xl, fontWeight: FontWeight.w800, color: AppColors.ink)),
-                          Text(label,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: AppText.s, color: AppColors.muted)),
-                        ]),
-                      ),
-                    ]),
+                    padding: const EdgeInsets.all(11),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: AppColors.softBlue,
+                            borderRadius: BorderRadius.circular(AppRadius.button),
+                          ),
+                          alignment: Alignment.center,
+                          child: Icon(icon, color: AppColors.primary, size: 20),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                value,
+                                style: const TextStyle(
+                                  fontSize: AppText.xl,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.ink,
+                                ),
+                              ),
+                              Text(
+                                label,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: AppText.s,
+                                  color: AppColors.muted,
+                                  height: 1.25,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
