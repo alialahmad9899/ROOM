@@ -267,89 +267,160 @@ class _PlaceCard extends StatelessWidget {
     final t = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final web = Uri.tryParse(place.website);
-    // Compact (owner review 2026-11-24): name, address, category, then ONE
-    // row of small actions. Gold only as the text of the main action.
+    final canArrange = showArrangeEntries && bookablePlaces.contains(place.category);
     return AppCard(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+      padding: EdgeInsets.zero,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Names and addresses are German: keep them left-to-right.
-          // Tap the name -> the place's own page (owner round 9).
-          InkWell(
-            key: ValueKey('place-${place.id}'),
-            onTap: () => context.push('/place',
-                extra: PlaceInfo(
-                  name: place.name,
-                  kind: categoryLabel(t, place.category),
-                  address: place.address,
-                  mapsUri: place.mapsUri,
-                  website: place.website,
-                  phone: place.phone,
-                  arabic: place.arabic,
-                  actionLabel: showArrangeEntries && bookablePlaces.contains(place.category) ? t.bookViaHulul : null,
-                  actionRoute: showArrangeEntries && bookablePlaces.contains(place.category) ? '/arrange' : null,
-                  actionExtra: place,
-                )),
-            child: Directionality(
-            textDirection: TextDirection.ltr,
+          Container(
+            padding: const EdgeInsets.all(AppSpace.m),
+            decoration: const BoxDecoration(
+              color: AppColors.softBlue,
+              borderRadius: BorderRadius.vertical(
+                top: Radius.circular(AppRadius.card),
+              ),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(place.name,
-                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                if (place.address.isNotEmpty)
-                  Text(place.address,
-                      style: theme.textTheme.bodySmall?.copyWith(color: AppColors.muted)),
+                InkWell(
+                  key: ValueKey('place-${place.id}'),
+                  borderRadius: BorderRadius.circular(AppRadius.button),
+                  onTap: () => context.push(
+                    '/place',
+                    extra: PlaceInfo(
+                      name: place.name,
+                      kind: categoryLabel(t, place.category),
+                      address: place.address,
+                      mapsUri: place.mapsUri,
+                      website: place.website,
+                      phone: place.phone,
+                      arabic: place.arabic,
+                      actionLabel: canArrange ? t.bookViaHulul : null,
+                      actionRoute: canArrange ? '/arrange' : null,
+                      actionExtra: place,
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            place.name,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.ink,
+                            ),
+                          ),
+                          if (place.address.isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              place.address,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: AppColors.muted,
+                                height: 1.4,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 7,
+                  runSpacing: 7,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Pill(
+                      text: categoryLabel(t, place.category),
+                      bg: AppColors.card,
+                      fg: AppColors.primaryStrong,
+                    ),
+                    if (place.arabic) const ArabicBadge(),
+                    if (place.official.isNotEmpty) const OfficialBadge(),
+                    if (place.hululOk) const HululOkBadge(),
+                  ],
+                ),
               ],
             ),
-          )),
-          const SizedBox(height: 4),
-          Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            Text(categoryLabel(t, place.category),
-                style: theme.textTheme.labelMedium?.copyWith(color: AppColors.muted)),
-            if (place.arabic) const ArabicBadge(),
-            if (place.official.isNotEmpty) const OfficialBadge(),
-            if (place.hululOk) const HululOkBadge(),
-          ]),
-          if (place.officialNames.isNotEmpty)
-            Directionality(
-              textDirection: TextDirection.ltr,
-              child: Text(
-                  '${place.category == PlaceCategory.lawyer ? 'Fachanwalt: ' : ''}'
-                  '${place.officialNames.take(4).map(_displayName).join(', ')}'
-                  '${place.officialNames.length > 4 ? ' …' : ''}',
-                  maxLines: 2, overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(color: AppColors.muted)),
-            ),
-          const Divider(height: 18),
-          Row(children: [
-            if (!showArrangeEntries || !bookablePlaces.contains(place.category)) const Spacer() else
-            Expanded(
-              child: TextButton.icon(
-                key: ValueKey('book-${place.id}'),
-                style: TextButton.styleFrom(
-                  foregroundColor: AppColors.goldText,
-                  alignment: AlignmentDirectional.centerStart,
-                  padding: EdgeInsets.zero,
+          ),
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 10, 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (place.officialNames.isNotEmpty)
+                  Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(
+                          Icons.verified_outlined,
+                          color: AppColors.primary,
+                          size: 17,
+                        ),
+                        const SizedBox(width: 7),
+                        Expanded(
+                          child: Text(
+                            '${place.category == PlaceCategory.lawyer ? 'Fachanwalt: ' : ''}'
+                            '${place.officialNames.take(4).map(_displayName).join(', ')}'
+                            '${place.officialNames.length > 4 ? ' …' : ''}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: AppColors.muted,
+                              height: 1.4,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                const Divider(height: 18),
+                Row(
+                  children: [
+                    if (canArrange)
+                      Expanded(
+                        child: TextButton.icon(
+                          key: ValueKey('book-${place.id}'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppColors.primary,
+                            alignment: AlignmentDirectional.centerStart,
+                            padding: EdgeInsets.zero,
+                          ),
+                          onPressed: () => context.push('/arrange', extra: place),
+                          icon: const Icon(Icons.event_available, size: 20),
+                          label: Text(
+                            t.bookViaHulul,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      )
+                    else
+                      const Spacer(),
+                    IconButton(
+                      tooltip: t.openInMaps,
+                      onPressed: () => _open(context, place.mapsUri),
+                      icon: const Icon(Icons.map_outlined, color: AppColors.primary),
+                    ),
+                    if (web != null && web.hasScheme)
+                      IconButton(
+                        tooltip: t.website,
+                        onPressed: () => _open(context, web),
+                        icon: const Icon(Icons.language, color: AppColors.primary),
+                      ),
+                  ],
                 ),
-                onPressed: () => context.push('/arrange', extra: place),
-                icon: const Icon(Icons.event_available, size: 20),
-                label: Text(t.bookViaHulul, style: const TextStyle(fontWeight: FontWeight.w700)),
-              ),
+              ],
             ),
-            IconButton(
-              tooltip: t.openInMaps,
-              onPressed: () => _open(context, place.mapsUri),
-              icon: const Icon(Icons.map_outlined, color: AppColors.navy),
-            ),
-            if (web != null && web.hasScheme)
-              IconButton(
-                tooltip: t.website,
-                onPressed: () => _open(context, web),
-                icon: const Icon(Icons.language, color: AppColors.navy),
-              ),
-          ]),
+          ),
         ],
       ),
     );
