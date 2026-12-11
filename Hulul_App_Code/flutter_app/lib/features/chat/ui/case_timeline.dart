@@ -144,7 +144,7 @@ class CaseEventCard extends StatelessWidget {
               boxShadow: appShadow,
             ),
             child: Row(children: [
-              Icon(e.icon, size: 20, color: AppColors.navy),
+              Icon(e.icon, size: 20, color: AppColors.primary),
               const SizedBox(width: 8),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
