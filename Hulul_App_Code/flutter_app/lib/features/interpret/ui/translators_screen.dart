@@ -337,7 +337,10 @@ class TranslatorCard extends StatelessWidget {
                     style: const TextStyle(color: AppColors.muted)),
               ]),
             ),
-            const Icon(Icons.chevron_left, color: AppColors.primary),
+            Icon(
+              Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right,
+              color: AppColors.primary,
+            ),
           ]),
         ),
         const SizedBox(height: 10),
