@@ -479,7 +479,7 @@ class InterpretCard extends ConsumerWidget {
           padding: const EdgeInsets.all(14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Icon(interpretKindIcon(r.kind), color: AppColors.navy),
+              Icon(interpretKindIcon(r.kind), color: AppColors.primary),
               const SizedBox(width: 8),
               Expanded(
                 child: Text('${interpretKindLabel(t, r.kind)} · ${languageLabel(t, r.language)}',
@@ -496,7 +496,7 @@ class InterpretCard extends ConsumerWidget {
               if (r.medical)
                 Pill(text: t.intMedicalTag, bg: AppColors.errorSoft, fg: AppColors.error),
               if (r.certified)
-                Pill(text: t.intCertifiedTag, bg: AppColors.goldSoft, fg: AppColors.navy),
+                Pill(text: t.intCertifiedTag, bg: AppColors.softBlue, fg: AppColors.primary),
             ]),
             if (r.when != null) ...[
               const SizedBox(height: 6),
@@ -697,11 +697,11 @@ class _InterpretDetailState extends ConsumerState<InterpretDetailScreen> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Wrap(spacing: 8, runSpacing: 6, children: [
                   Pill(text: interpretStatusLabel(t, r.status), bg: bg, fg: fg),
-                  Pill(text: languageLabel(t, r.language), bg: AppColors.navySoft, fg: AppColors.navy),
+                  Pill(text: languageLabel(t, r.language), bg: AppColors.softBlue, fg: AppColors.primary),
                   if (r.medical)
                     Pill(text: t.intMedicalTag, bg: AppColors.errorSoft, fg: AppColors.error),
                   if (r.certified)
-                    Pill(text: t.intCertifiedTag, bg: AppColors.goldSoft, fg: AppColors.navy),
+                    Pill(text: t.intCertifiedTag, bg: AppColors.softBlue, fg: AppColors.primary),
                 ]),
                 if (r.when != null) ...[
                   const SizedBox(height: 8),
@@ -779,7 +779,7 @@ class _InterpretDetailState extends ConsumerState<InterpretDetailScreen> {
               Padding(
                 padding: const EdgeInsets.only(top: 10),
                 child: Text(t.intCertifiedHint,
-                    style: const TextStyle(color: AppColors.goldText, fontWeight: FontWeight.w600)),
+                    style: const TextStyle(color: AppColors.warning, fontWeight: FontWeight.w600)),
               ),
             if ((office || (translatorView && !mineAsTranslator)) &&
                 r.status == InterpretStatus.searching) ...[
@@ -796,7 +796,7 @@ class _InterpretDetailState extends ConsumerState<InterpretDetailScreen> {
               Padding(
                 padding: const EdgeInsets.only(top: 10),
                 child: Text(t.intDeliverHint,
-                    style: const TextStyle(color: AppColors.navy, fontWeight: FontWeight.w600)),
+                    style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
               ),
             if (r.thread.isNotEmpty) ...[
               const SizedBox(height: 16),
