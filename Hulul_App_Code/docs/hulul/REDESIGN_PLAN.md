@@ -1115,3 +1115,24 @@
 - توحيد أيقونة صفحة الرابط غير الموجود مع اللون الأساسي من نظام Ice.
 - لا تغيير في مسارات GoRouter أو معالجة الروابط القديمة أو وجهة العودة إلى الرئيسية.
 
+### 2026-12-12 — استكمال تدقيق اتجاه الأسهم في RTL/LTR
+
+**التحديثات المرئية:**
+- توحيد أسهم فتح خدمات الدوائر والبطاقات داخل التسلسل الزمني للطلبات والخطابات والمترجمين وفق اتجاه اللغة.
+- جعل زر العودة من شاشة المكالمة يعكس اتجاهه مع RTL/LTR.
+- جعل زر الانتقال إلى أرقام الملف الشخصي يعكس اتجاهه بحسب اللغة.
+- تصحيح سهام الشهر السابق والتالي في تقرير الماليات: السابق يتجه إلى الخلف وفق اتجاه القراءة، والتالي إلى الأمام.
+
+**الملفات المعدلة:**
+- `flutter_app/lib/features/authority/ui/authority_screen.dart`
+- `flutter_app/lib/features/call/ui/call_screen.dart`
+- `flutter_app/lib/features/chat/ui/case_timeline.dart`
+- `flutter_app/lib/features/interpret/ui/translators_screen.dart`
+- `flutter_app/lib/features/letters/ui/letters_screen.dart`
+- `flutter_app/lib/features/profile/ui/profile_screen.dart`
+- `flutter_app/lib/features/office/ui/office_reports_screens.dart`
+
+**حماية السلوك:** لم تتغير الأوامر أو قيم الأشهر أو callbacks أو روابط التنقل؛ تغير اتجاه الرسم فقط وفق `Directionality`.
+
+**حدود التحقق:** تمت مراجعة مواضع الأسهم والمعاملات بعد التعديل؛ لم يتم تشغيل Flutter analyzer أو اختبارات أو بناء التطبيق.
+
