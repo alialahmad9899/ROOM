@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
 
-/// The Hulul logo (round 20): envelope with a gold check badge, the same
-/// mark as C:\VideoLab\WEB\hulul_site\logos\mark.svg (navy 1F4E89 + gold).
+/// The Hulul logo: Ice-blue envelope, white fold and a clear blue check badge.
+/// Drawn in code so it is crisp at every size and needs no extra package.
 /// Drawn in code so it is crisp at every size and needs no extra package.
 /// [inverse] = white envelope for dark backgrounds.
 class HululMark extends StatelessWidget {
