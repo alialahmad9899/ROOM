@@ -52,7 +52,7 @@ class BookingDetailScreen extends ConsumerWidget {
     final all = ref.watch(bookingsProvider);
     final b = all.value?.where((e) => e.id == id).firstOrNull;
     return Scaffold(
-      backgroundColor: const Color(0xFFEFEAE2),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         title: Text(t.bookingTitle),
         actions: [if (b != null && b.status != BookingStatus.cancelled) _More(booking: b, office: office)],
@@ -178,7 +178,7 @@ class _BodyState extends ConsumerState<_Body> {
             const SizedBox(height: 14),
             Text(t.apptTitle,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.navy)),
+                style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink)),
             const SizedBox(height: 4),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
