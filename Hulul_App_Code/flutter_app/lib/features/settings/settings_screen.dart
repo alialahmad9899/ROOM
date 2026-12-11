@@ -237,7 +237,7 @@ class _IconDisc extends StatelessWidget {
         width: 40,
         height: 40,
         decoration: BoxDecoration(
-          color: gold ? AppColors.goldSoft : AppColors.softBlue,
+          color: gold ? AppColors.softBlue : AppColors.surface,
           shape: BoxShape.circle,
           border: Border.all(color: AppColors.line),
         ),
@@ -246,7 +246,7 @@ class _IconDisc extends StatelessWidget {
           icon,
           size: 22,
           color: AppColors.primaryStrong,
-          shapeColor: gold ? AppColors.gold : AppColors.primary,
+          shapeColor: AppColors.primary,
           shapeOpacity: gold ? 0.6 : 0.28,
         ),
       );
@@ -315,12 +315,12 @@ class _ProfileHeader extends ConsumerWidget {
                 key: const Key('settings-header-plan'),
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: sub ? AppColors.okSoft : AppColors.goldSoft,
+                  color: sub ? AppColors.okSoft : AppColors.softBlue,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(sub ? t.setSubActive : t.setSubNone,
                     style: TextStyle(
-                        color: sub ? AppColors.okInk : AppColors.goldInk,
+                        color: sub ? AppColors.okInk : AppColors.primaryStrong,
                         fontSize: AppText.s,
                         fontWeight: FontWeight.w700)),
               ),
