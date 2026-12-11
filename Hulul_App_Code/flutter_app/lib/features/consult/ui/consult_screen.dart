@@ -371,8 +371,8 @@ class _ChoiceCard extends StatelessWidget {
       );
 }
 
-/// Day box: short weekday on top, day + month below. Fixed colours so the
-/// text is always readable (selected = navy box, white text).
+/// Day box: short weekday on top, day + month below. The selected day uses
+/// a light Ice surface with a clear blue border and dark readable text.
 class _DayTile extends StatelessWidget {
   const _DayTile({super.key, required this.day, required this.selected, required this.onTap});
 
