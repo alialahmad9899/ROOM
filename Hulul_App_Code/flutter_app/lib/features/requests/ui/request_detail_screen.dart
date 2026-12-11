@@ -465,21 +465,28 @@ class ThreadLine extends StatelessWidget {
     final bold = this.text.startsWith(papersMark) || this.text.startsWith(vollmachtMark) || this.text.startsWith(rejectMark);
     final voices = [for (final f in files) if (isVoiceFile(f.name)) f];
     final others = [for (final f in files) if (!isVoiceFile(f.name)) f];
-    const r = Radius.circular(14);
+    const r = Radius.circular(18);
     final meta = Row(mainAxisSize: MainAxisSize.min, children: [
-      Text(formatTime(context, at),
-          style: TextStyle(fontSize: AppText.xs, color: mine ? const Color(0xB3FFFFFF) : AppColors.muted)),
-      if (tick != null) ...[const SizedBox(width: 3), _Tick(tick: tick!)],
+      Text(
+        formatTime(context, at),
+        style: TextStyle(
+          fontSize: AppText.xs,
+          color: mine ? const Color(0xD9FFFFFF) : AppColors.muted,
+        ),
+      ),
+      if (tick != null) ...[const SizedBox(width: 4), _Tick(tick: tick!)],
     ]);
     return Align(
       alignment: mine ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
       child: Container(
-        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .78),
+        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .82),
         margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+        padding: const EdgeInsets.fromLTRB(12, 9, 12, 7),
         decoration: BoxDecoration(
-          color: mine ? AppColors.primaryStrong : AppColors.card,
+          color: mine ? null : AppColors.card,
+          gradient: mine ? navyGradient : null,
           border: mine ? null : Border.all(color: AppColors.line),
+          boxShadow: mine ? null : appShadow,
           borderRadius: BorderRadiusDirectional.only(
             topStart: r,
             topEnd: r,
@@ -564,11 +571,19 @@ class LineQuote extends StatelessWidget {
       decoration: BoxDecoration(
         color: onDark ? const Color(0x26FFFFFF) : AppColors.surface,
         borderRadius: BorderRadius.circular(8),
-        border: const BorderDirectional(start: BorderSide(color: AppColors.gold, width: 3)),
+        border: BorderDirectional(
+          start: BorderSide(color: onDark ? AppColors.ice : AppColors.primary, width: 3),
+        ),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(entry.by == EntryBy.client ? t.reqClientName : t.officeName,
-            style: const TextStyle(fontSize: AppText.xs, fontWeight: FontWeight.w700, color: AppColors.gold)),
+        Text(
+          entry.by == EntryBy.client ? t.reqClientName : t.officeName,
+          style: TextStyle(
+            fontSize: AppText.xs,
+            fontWeight: FontWeight.w700,
+            color: onDark ? AppColors.ice : AppColors.primaryStrong,
+          ),
+        ),
         Text(summary,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
@@ -749,7 +764,10 @@ class _ReplyBarState extends ConsumerState<_ReplyBar> {
     final t = AppLocalizations.of(context);
     final done = widget.request.status == RequestStatus.done;
     return Container(
-      color: AppColors.surface,
+      decoration: const BoxDecoration(
+        color: AppColors.card,
+        border: Border(top: BorderSide(color: AppColors.line)),
+      ),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         if (widget.office)
           Container(
@@ -836,8 +854,11 @@ class _ReplyBarState extends ConsumerState<_ReplyBar> {
         if (ref.watch(threadReplyProvider) case (final rid, final quoted) when rid == widget.request.id)
           Container(
             key: const Key('reply-preview'),
-            color: Colors.white,
-            padding: const EdgeInsets.fromLTRB(12, 8, 4, 0),
+            color: AppColors.card,
+            padding: const EdgeInsets.fromLTRB(12, 10, 4, 2),
+            decoration: const BoxDecoration(
+              border: Border(top: BorderSide(color: AppColors.line)),
+            ),
             child: Row(children: [
               Expanded(child: LineQuote(entry: quoted, onDark: false)),
               IconButton(
