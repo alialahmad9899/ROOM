@@ -163,7 +163,7 @@ class DialButton extends StatelessWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Text('+${dial.code}',
               textDirection: TextDirection.ltr,
-              style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.navy)),
+              style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.primary)),
           const SizedBox(width: 4),
           Text(dial.iso, style: const TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
           const Icon(Icons.arrow_drop_down, color: AppColors.muted),
