@@ -97,8 +97,8 @@ class RequestDetailScreen extends ConsumerWidget {
                 child: Pill(
                     key: const Key('offer-waiting'),
                     text: t.offerWaitingYou,
-                    bg: AppColors.goldSoft,
-                    fg: AppColors.goldText,
+                    bg: AppColors.warningSoft,
+                    fg: AppColors.warning,
                     icon: Icons.sell_outlined),
               ),
             if (r.status == RequestStatus.done) _Rating(request: r, office: office),
@@ -170,7 +170,7 @@ class OfficeModeButton extends ConsumerWidget {
       tooltip: AppLocalizations.of(context).officeMode,
       onPressed: () => ref.read(officeTestModeProvider.notifier).toggle(),
       icon: Icon(on ? Icons.support_agent : Icons.support_agent_outlined,
-          color: on ? AppColors.gold : null),
+          color: on ? AppColors.primary : null),
     );
   }
 }
@@ -186,10 +186,10 @@ class OfficeModeStrip extends ConsumerWidget {
     return Container(
       key: const Key('office-strip'),
       width: double.infinity,
-      color: AppColors.navy,
+      color: AppColors.primaryStrong,
       padding: const EdgeInsetsDirectional.fromSTEB(14, 4, 6, 4),
       child: Row(children: [
-        const Icon(Icons.admin_panel_settings, color: AppColors.gold, size: 20),
+        const Icon(Icons.admin_panel_settings, color: AppColors.ice, size: 20),
         const SizedBox(width: 8),
         Expanded(
           child: Text(t.officeModeOn,
@@ -199,7 +199,7 @@ class OfficeModeStrip extends ConsumerWidget {
         if (!isAdminApp) Flexible(
           child: TextButton(
             key: const Key('office-strip-client'),
-            style: TextButton.styleFrom(foregroundColor: AppColors.gold),
+            style: TextButton.styleFrom(foregroundColor: AppColors.ice),
             onPressed: () => ref.read(officeTestModeProvider.notifier).set(false),
             child: Text(t.officeSeeAsClient,
                 maxLines: 2,
@@ -639,20 +639,20 @@ class NoteLine extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: AppColors.goldSoft,
+        color: AppColors.softBlue,
         borderRadius: BorderRadius.circular(AppRadius.button),
-        border: Border.all(color: AppColors.gold),
+        border: Border.all(color: AppColors.line),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Icon(Icons.sticky_note_2_outlined, size: 16, color: AppColors.goldInk),
+          const Icon(Icons.sticky_note_2_outlined, size: 16, color: AppColors.primary),
           const SizedBox(width: 6),
           Expanded(
             child: Text(title ?? t.noteTag,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                    fontSize: AppText.xs, fontWeight: FontWeight.w700, color: AppColors.goldInk)),
+                    fontSize: AppText.xs, fontWeight: FontWeight.w700, color: AppColors.ink)),
           ),
           Text(formatDate(context, entry.at, time: true),
               style: const TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
@@ -722,7 +722,7 @@ class _ReplyBarState extends ConsumerState<_ReplyBar> {
                     key: Key('reject-r$i'),
                     contentPadding: EdgeInsets.zero,
                     leading: Icon(picked == i ? Icons.radio_button_checked : Icons.radio_button_off,
-                        color: AppColors.navy),
+                        color: AppColors.primary),
                     title: Text(reasons[i]),
                     onTap: () => set(() => picked = i)),
               TextField(
@@ -833,10 +833,10 @@ class _ReplyBarState extends ConsumerState<_ReplyBar> {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      const Icon(Icons.tune, color: AppColors.navy),
+                      const Icon(Icons.tune, color: AppColors.primary),
                       const SizedBox(width: 6),
                       Text(t.actMenu,
-                          style: const TextStyle(color: AppColors.navy, fontWeight: FontWeight.w700)),
+                          style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700)),
                     ]),
                   ),
                 ),
@@ -932,14 +932,14 @@ class _LineActions extends ConsumerWidget {
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 ListTile(
                   key: const Key('line-reply'),
-                  leading: const Icon(Icons.reply, color: AppColors.navy),
+                  leading: const Icon(Icons.reply, color: AppColors.primary),
                   title: Text(t.chatReply),
                   onTap: () => Navigator.pop(c, 'reply'),
                 ),
                 if (text.isNotEmpty)
                   ListTile(
                     key: const Key('line-copy'),
-                    leading: const Icon(Icons.copy, color: AppColors.navy),
+                    leading: const Icon(Icons.copy, color: AppColors.primary),
                     title: Text(t.chatCopy),
                     onTap: () => Navigator.pop(c, 'copy'),
                   ),
