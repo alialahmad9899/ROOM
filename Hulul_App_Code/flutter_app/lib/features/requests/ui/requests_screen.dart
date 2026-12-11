@@ -463,10 +463,11 @@ class ArrangeCard extends ConsumerWidget {
           width: 46,
           height: 46,
           decoration: BoxDecoration(
-            color: AppColors.navySoft,
-            borderRadius: BorderRadius.circular(AppRadius.button),
+            color: AppColors.softBlue,
+            borderRadius: BorderRadius.circular(AppRadius.tile),
+            border: Border.all(color: AppColors.line),
           ),
-          child: Icon(categoryIcon(a.category), color: AppColors.navy),
+          child: Icon(categoryIcon(a.category), color: AppColors.primary, size: 22),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -494,8 +495,8 @@ class ArrangeCard extends ConsumerWidget {
             Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
               Pill(
                 text: arrangeStatusLabel(t, a.status),
-                bg: waiting ? AppColors.errorSoft : AppColors.goldSoft,
-                fg: waiting ? AppColors.error : AppColors.goldText,
+                bg: waiting ? AppColors.warningSoft : AppColors.softBlue,
+                fg: waiting ? AppColors.warning : AppColors.primaryStrong,
                 icon: waiting ? Icons.description_outlined : Icons.search,
               ),
               Text(a.feeEuro == 0 ? t.inPlan : t.arrFeeOnSuccess(euro(context, a.feeEuro)),
@@ -506,8 +507,9 @@ class ArrangeCard extends ConsumerWidget {
               OutlinedButton.icon(
                 key: ValueKey('ref-upload-${a.id}'),
                 style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.navy,
-                    side: const BorderSide(color: AppColors.gold, width: 1.4)),
+                  foregroundColor: AppColors.primaryStrong,
+                  side: const BorderSide(color: AppColors.line),
+                ),
                 icon: const Icon(Icons.upload_file),
                 label: Text(t.refUpload),
                 onPressed: () => _upload(context, ref),
