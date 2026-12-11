@@ -147,7 +147,12 @@ class HomeScreen extends ConsumerWidget {
                           ),
                         ),
                       ),
-                      const Icon(Icons.chevron_left, color: AppColors.error),
+                      Icon(
+                        Directionality.of(context) == TextDirection.rtl
+                            ? Icons.chevron_left
+                            : Icons.chevron_right,
+                        color: AppColors.error,
+                      ),
                     ],
                   ),
                 ),
@@ -195,7 +200,7 @@ class HomeScreen extends ConsumerWidget {
             ],
           ),
           _ServiceCategoryCard(
-            icon: Icons.support_agent_outlined,
+            icon: Icons.support_agent,
             title: t.categoryAdvice,
             subtitle: t.categoryAdviceSub,
             children: [
@@ -209,7 +214,7 @@ class HomeScreen extends ConsumerWidget {
               ),
               _ServiceAction(
                 tapKey: const Key('home-help'),
-                icon: Icons.emergency_outlined,
+                icon: Icons.medical_services_outlined,
                 title: t.homeHelpShort,
                 subtitle: t.homeHelpShortSub,
                 onTap: () => context.push('/help'),
@@ -241,7 +246,7 @@ class HomeScreen extends ConsumerWidget {
             ],
           ),
           _ServiceCategoryCard(
-            icon: Icons.location_searching_outlined,
+            icon: Icons.location_on_outlined,
             title: t.categoryDirectory,
             subtitle: t.categoryDirectorySub,
             children: [
@@ -480,7 +485,7 @@ class _PlanCard extends StatelessWidget {
                     shape: BoxShape.circle,
                     gradient: LinearGradient(colors: [AppColors.goldLight, AppColors.gold]),
                   ),
-                  child: const Icon(Icons.workspace_premium, color: AppColors.goldInk, size: 26),
+                  child: const Icon(Icons.workspace_premium, color: AppColors.primary, size: 26),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -516,12 +521,16 @@ class _PlanCard extends StatelessWidget {
                 ),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                  decoration: BoxDecoration(color: AppColors.gold, borderRadius: BorderRadius.circular(24)),
+                  decoration: BoxDecoration(color: AppColors.ice, borderRadius: BorderRadius.circular(24)),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Text(t.homePlanGo,
-                        style: const TextStyle(color: AppColors.goldInk, fontWeight: FontWeight.w800)),
+                        style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w800)),
                     const SizedBox(width: 4),
-                    const Icon(Icons.chevron_left, color: AppColors.goldInk, size: 20),
+                    Icon(
+                      Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right,
+                      color: AppColors.ink,
+                      size: 20,
+                    ),
                   ]),
                 ),
               ]),
@@ -575,184 +584,3 @@ class _SearchBox extends StatelessWidget {
   );
 }
 
-/// Look 2 (round 14): the main service, full width, navy.
-class _MainTile extends StatelessWidget {
-  const _MainTile({
-    required this.tapKey,
-    required this.icon,
-    required this.title,
-    required this.sub,
-    required this.onTap,
-  });
-  final Key tapKey;
-  final IconData icon;
-  final String title;
-  final String sub;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: AppColors.navy,
-    borderRadius: BorderRadius.circular(AppRadius.card),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      key: tapKey,
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Container(
-              width: 50,
-              height: 50,
-              decoration: BoxDecoration(
-                color: const Color(0x24FFFFFF),
-                borderRadius: BorderRadius.circular(AppRadius.button),
-              ),
-              child: Icon(icon, color: AppColors.gold, size: 27),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: AppText.l,
-                      fontWeight: FontWeight.w700,
-                      height: 1.3,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    sub,
-                    style: const TextStyle(
-                      color: Color(0xCCFFFFFF),
-                      fontSize: AppText.s,
-                      height: 1.4,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Icon(Icons.chevron_left, color: AppColors.gold),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-/// Two tiles per row; an odd last tile takes the whole row.
-class _TileGrid extends StatelessWidget {
-  const _TileGrid({required this.children});
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final rows = <Widget>[];
-    for (var i = 0; i < children.length; i += 2) {
-      final pair = children.skip(i).take(2).toList();
-      rows.add(
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          // Round 16: no IntrinsicHeight (the owner's phone drew the rows below
-          // the second one cut off); tiles have a fixed minimum height instead.
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: pair[0]),
-              const SizedBox(width: 10),
-              Expanded(
-                child: pair.length > 1 ? pair[1] : const SizedBox.shrink(),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-    return Column(children: rows);
-  }
-}
-
-/// One square-ish white tile: icon box on top, title, short line.
-class _Tile extends StatelessWidget {
-  const _Tile({
-    required this.tapKey,
-    required this.icon,
-    required this.title,
-    required this.sub,
-    required this.onTap,
-    this.subGood = false,
-    this.urgent = false,
-  });
-  final Key tapKey;
-  final IconData icon;
-  final String title;
-  final String sub;
-  final VoidCallback onTap;
-  final bool subGood;
-  final bool urgent;
-
-  @override
-  Widget build(BuildContext context) {
-    final tint = urgent ? AppColors.errorSoft : AppColors.navySoft;
-    final ink = urgent ? AppColors.error : AppColors.navy;
-    return Material(
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        side: const BorderSide(color: AppColors.line),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        key: tapKey,
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 150),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(
-                    color: tint,
-                    borderRadius: BorderRadius.circular(AppRadius.button),
-                  ),
-                  child: Icon(icon, color: ink, size: 25),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  title,
-                  style: const TextStyle(
-                    color: AppColors.ink,
-                    fontSize: AppText.m,
-                    fontWeight: FontWeight.w700,
-                    height: 1.3,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  sub,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: subGood ? AppColors.ok : AppColors.muted,
-                    fontWeight: subGood ? FontWeight.w600 : FontWeight.w400,
-                    fontSize: AppText.s,
-                    height: 1.35,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
