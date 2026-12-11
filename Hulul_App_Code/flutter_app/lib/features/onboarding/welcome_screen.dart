@@ -44,20 +44,20 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     final last = _page == pages.length - 1;
 
     return Scaffold(
-      backgroundColor: AppColors.navy,
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: Column(children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
             child: Row(children: [
-              const Flexible(child: LanguageButton(color: AppColors.gold)),
+              const Flexible(child: LanguageButton(color: AppColors.primary)),
               const Spacer(),
               if (!last)
                 Flexible(
                   child: TextButton(
                     key: const Key('welcome-skip'),
                     onPressed: _done,
-                    style: TextButton.styleFrom(foregroundColor: const Color(0xCCFFFFFF)),
+                    style: TextButton.styleFrom(foregroundColor: AppColors.primaryStrong),
                     child: Text(t.welcomeSkip, maxLines: 1, overflow: TextOverflow.ellipsis),
                   ),
                 ),
@@ -79,22 +79,30 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                         width: 120,
                         height: 120,
                         decoration: BoxDecoration(
-                          color: const Color(0x1AFFFFFF),
+                          color: AppColors.softBlue,
                           shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.gold, width: 2),
+                          border: Border.all(color: AppColors.line, width: 1.5),
+                          boxShadow: appShadow,
                         ),
-                        child: Icon(icon, color: AppColors.gold, size: 56),
+                        child: Icon(icon, color: AppColors.primary, size: 56),
                       ),
                       const SizedBox(height: 32),
                       Text(title,
                           textAlign: TextAlign.center,
                           style: const TextStyle(
-                              color: Colors.white, fontSize: AppText.xxl, fontWeight: FontWeight.w700)),
+                            color: AppColors.ink,
+                            fontSize: AppText.xxl,
+                            height: 1.2,
+                            fontWeight: FontWeight.w800,
+                          )),
                       const SizedBox(height: 14),
                       Text(text,
                           textAlign: TextAlign.center,
                           style: const TextStyle(
-                              color: Color(0xDDFFFFFF), fontSize: AppText.l, height: 1.6)),
+                            color: AppColors.muted,
+                            fontSize: AppText.l,
+                            height: 1.6,
+                          )),
                     ]),
                   )),
               ],
@@ -108,7 +116,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                 width: i == _page ? 22 : 8,
                 height: 8,
                 decoration: BoxDecoration(
-                  color: i == _page ? AppColors.gold : const Color(0x55FFFFFF),
+                  color: i == _page ? AppColors.primary : AppColors.ice,
                   borderRadius: BorderRadius.circular(8),
                 ),
               ),
@@ -120,8 +128,8 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
               child: FilledButton(
                 key: const Key('welcome-next'),
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.gold,
-                  foregroundColor: AppColors.navy,
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                 ),
                 onPressed: last
