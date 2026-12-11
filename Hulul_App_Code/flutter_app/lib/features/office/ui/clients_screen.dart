@@ -228,6 +228,15 @@ class OfficeDashboard extends ConsumerWidget {
                   padding: const EdgeInsetsDirectional.fromSTEB(2, 4, 2, 7),
                   child: Row(
                     children: [
+                      Container(
+                        width: 3,
+                        height: 18,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           title,
@@ -257,7 +266,21 @@ class OfficeDashboard extends ConsumerWidget {
                     ],
                   ),
                 ),
-                for (final w in rows) ...[w, const SizedBox(height: 8)],
+                if (rows.every((w) => w is _Line))
+                  AppCard(
+                    padding: EdgeInsets.zero,
+                    child: Column(
+                      children: [
+                        for (var i = 0; i < rows.length; i++) ...[
+                          rows[i],
+                          if (i < rows.length - 1)
+                            const Divider(height: 1, indent: 60, endIndent: 12),
+                        ],
+                      ],
+                    ),
+                  )
+                else
+                  for (final w in rows) ...[w, const SizedBox(height: 8)],
                 const SizedBox(height: 10),
               ],
           ],
@@ -275,31 +298,66 @@ class _Line extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => AppCard(
-        padding: EdgeInsets.zero,
-        child: ListTile(
-          contentPadding: const EdgeInsetsDirectional.fromSTEB(12, 5, 8, 5),
-          leading: Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: AppColors.softBlue,
-              borderRadius: BorderRadius.circular(AppRadius.button),
-            ),
-            alignment: Alignment.center,
-            child: Icon(icon, color: AppColors.primary, size: 21),
+  Widget build(BuildContext context) {
+    final arrow = Directionality.of(context) == TextDirection.rtl
+        ? Icons.chevron_left
+        : Icons.chevron_right;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        key: key,
+        borderRadius: BorderRadius.circular(AppRadius.button),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(12, 11, 12, 11),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: AppColors.softBlue,
+                  borderRadius: BorderRadius.circular(AppRadius.button),
+                ),
+                alignment: Alignment.center,
+                child: Icon(icon, color: AppColors.primary, size: 21),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      sub,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: AppText.s,
+                        height: 1.3,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(arrow, color: AppColors.muted, size: 21),
+            ],
           ),
-          title: Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
-          ),
-          subtitle: Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis),
-          trailing: const Icon(Icons.chevron_right, color: AppColors.muted),
-          onTap: onTap,
         ),
-      );
+      ),
+    );
+  }
 }
 
 /// All clients: search by name or phone; who waits for the office first.
