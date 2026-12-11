@@ -922,7 +922,7 @@ class _Quote extends StatelessWidget {
         children: [
           Text(
             message.fromClient ? t.chatYou : t.officeName,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: AppText.xs,
               fontWeight: FontWeight.w700,
               color: onDark ? AppColors.ice : AppColors.primaryStrong,
