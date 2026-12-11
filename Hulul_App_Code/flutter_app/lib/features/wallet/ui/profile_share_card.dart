@@ -63,17 +63,34 @@ class _ProfileShareCardState extends ConsumerState<ProfileShareCard> {
     return Container(
       key: const Key('pshare-card'),
       decoration: BoxDecoration(
-        color: on ? AppColors.navySoft : Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.line),
+        color: on ? AppColors.softBlue : AppColors.card,
+        borderRadius: BorderRadius.circular(AppRadius.tile),
+        border: Border.all(
+          color: on ? AppColors.primary.withOpacity(.4) : AppColors.line,
+          width: on ? 1.3 : 1,
+        ),
+        boxShadow: appShadow,
       ),
-      padding: const EdgeInsetsDirectional.fromSTEB(14, 6, 6, 6),
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 8, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              const Icon(Icons.folder_shared_outlined, color: AppColors.navy),
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(AppRadius.button),
+                  border: Border.all(color: AppColors.line),
+                ),
+                child: const Icon(
+                  Icons.folder_shared_outlined,
+                  color: AppColors.primary,
+                  size: 20,
+                ),
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(t.pshareTitle, style: const TextStyle(fontWeight: FontWeight.w800)),
@@ -89,7 +106,7 @@ class _ProfileShareCardState extends ConsumerState<ProfileShareCard> {
           ),
           Text(
             on ? t.pshareOnNote : t.pshareOffNote,
-            style: const TextStyle(color: AppColors.muted, fontSize: AppText.s, height: 1.4),
+            style: const TextStyle(color: AppColors.ink, fontSize: AppText.s, height: 1.45),
           ),
           // Owner 2026-12-07: no "مين فتح ملفي" on screen. The server keeps
           // the access log (GDPR Art. 15: he may still ask who opened it).
