@@ -3,9 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/format.dart' show ltrIsolate;
-import '../../../core/theme/app_theme.dart';
+import '../../../core/design/hulul_design.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../requests/ui/request_widgets.dart' show Pill;
 import 'directory_screen.dart' show ArabicBadge;
 
 /// What the detail page shows: a doctor, lawyer, translation office ...
@@ -56,126 +55,213 @@ class PlaceDetailScreen extends StatelessWidget {
     final t = AppLocalizations.of(context);
     final web = Uri.tryParse(info.website);
     return Scaffold(
-      appBar: AppBar(title: Text(info.kind)),
-      body: ListView(padding: const EdgeInsets.all(AppSpace.m), children: [
-        AppCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(AppSpace.m),
-                decoration: const BoxDecoration(
-                  color: AppColors.softBlue,
-                  borderRadius: BorderRadius.vertical(
-                    top: Radius.circular(AppRadius.card),
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: Text(
-                        info.name,
-                        key: const Key('place-name'),
-                        style: const TextStyle(
-                          fontSize: AppText.xl,
-                          fontWeight: FontWeight.w800,
-                          height: 1.3,
-                          color: AppColors.ink,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Pill(
-                          text: info.kind,
-                          bg: AppColors.card,
-                          fg: AppColors.primaryStrong,
-                        ),
-                        if (info.arabic) const ArabicBadge(),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              if (info.address.isNotEmpty)
-                InkWell(
-                  onTap: () => _open(context, info.mapsUri),
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpace.m),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(Icons.place_outlined, color: AppColors.primary),
-                        const SizedBox(width: 9),
-                        Expanded(
-                          child: Text(
-                            info.address,
-                            textDirection: TextDirection.ltr,
-                            textAlign: TextAlign.start,
-                            style: const TextStyle(
-                              fontSize: AppText.m,
-                              height: 1.5,
-                              color: AppColors.ink,
-                            ),
-                          ),
-                        ),
-                        const Icon(Icons.open_in_new, size: 16, color: AppColors.muted),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
+      backgroundColor: HululDesign.clientCanvas,
+      appBar: AppBar(
+        backgroundColor: HululDesign.clientCanvas,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        title: Text(
+          info.kind,
+          style: const TextStyle(
+            color: HululDesign.clientInk,
+            fontWeight: FontWeight.w800,
           ),
         ),
-        const SizedBox(height: 14),
-        // Directory 2026-11-26: most places now come with their phone.
-        if (info.phone.isNotEmpty) ...[
-          FilledButton.icon(
-            key: const Key('place-call'),
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-            onPressed: () => _open(context, Uri(scheme: 'tel', path: info.phone)),
-            icon: const Icon(Icons.call),
-            label: Text('${t.call}  ${ltrIsolate(info.phone)}'),
-          ),
-          const SizedBox(height: 8),
-        ],
-        Row(children: [
-          Expanded(
-            child: OutlinedButton.icon(
-              onPressed: () => _open(context, info.mapsUri),
-              icon: const Icon(Icons.map_outlined),
-              label: Text(t.openInMaps),
+      ),
+      body: ListView(
+        padding: const EdgeInsetsDirectional.fromSTEB(17, 8, 17, 28),
+        children: [
+          HululPanel(
+            color: HululDesign.clientPrimaryDeep,
+            borderColor: HululDesign.clientPrimaryDeep,
+            padding: const EdgeInsets.all(19),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 53,
+                  height: 53,
+                  decoration: BoxDecoration(
+                    color: const Color(0x26FFFFFF),
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    Icons.place_outlined,
+                    color: Color(0xFFE3EEE6),
+                    size: 28,
+                  ),
+                ),
+                const SizedBox(height: 15),
+                Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Text(
+                    info.name,
+                    key: const Key('place-name'),
+                    textAlign: TextAlign.start,
+                    style: const TextStyle(
+                      fontSize: 21,
+                      fontWeight: FontWeight.w800,
+                      height: 1.3,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 11),
+                Wrap(
+                  spacing: 7,
+                  runSpacing: 7,
+                  children: [
+                    HululStatusTag(
+                      label: info.kind,
+                      foreground: HululDesign.clientPrimaryDeep,
+                      background: const Color(0xFFE3EEE6),
+                    ),
+                    if (info.arabic)
+                      const HululStatusTag(
+                        label: 'العربية',
+                        foreground: HululDesign.clientPrimaryDeep,
+                        background: Color(0xFFF0E5D4),
+                      ),
+                  ],
+                ),
+              ],
             ),
           ),
-          if (web != null && web.hasScheme) ...[
-            const SizedBox(width: 8),
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: () => _open(context, web),
-                icon: const Icon(Icons.language),
-                label: Text(t.website),
+          if (info.address.isNotEmpty) ...[
+            const SizedBox(height: 13),
+            HululPanel(
+              color: HululDesign.clientSurface,
+              borderColor: HululDesign.clientLine,
+              padding: EdgeInsets.zero,
+              onTap: () => _open(context, info.mapsUri),
+              child: HululActionRow(
+                icon: Icons.location_on_outlined,
+                title: t.openInMaps,
+                detail: info.address,
+                accent: HululDesign.clientPrimary,
+                iconBackground: HululDesign.clientRaised,
+                titleColor: HululDesign.clientInk,
+                detailColor: HululDesign.clientMuted,
+                onTap: () => _open(context, info.mapsUri),
               ),
             ),
           ],
-        ]),
-        if (info.actionLabel != null && info.actionRoute != null) ...[
-          const SizedBox(height: 18),
-          FilledButton.icon(
-            key: const Key('place-action'),
-            style: FilledButton.styleFrom(),
-            onPressed: () => context.push(info.actionRoute!, extra: info.actionExtra),
-            icon: const Icon(Icons.event_available),
-            label: Text(info.actionLabel!, style: const TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 19),
+          HululSectionHeading(
+            title: t.directoryContact,
+            color: HululDesign.clientInk,
           ),
+          if (info.phone.isNotEmpty) ...[
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                key: const Key('place-call'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: HululDesign.clientPrimary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                ),
+                onPressed: () =>
+                    _open(context, Uri(scheme: 'tel', path: info.phone)),
+                icon: const Icon(Icons.call),
+                label: Text(
+                  '${t.call}  ${ltrIsolate(info.phone)}',
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
+            ),
+            const SizedBox(height: 9),
+          ],
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: HululDesign.clientPrimary,
+                    side: const BorderSide(color: HululDesign.clientLine),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                  onPressed: () => _open(context, info.mapsUri),
+                  icon: const Icon(Icons.map_outlined),
+                  label: Text(t.openInMaps),
+                ),
+              ),
+              if (web != null && web.hasScheme) ...[
+                const SizedBox(width: 9),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: HululDesign.clientPrimary,
+                      side: const BorderSide(color: HululDesign.clientLine),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                    onPressed: () => _open(context, web),
+                    icon: const Icon(Icons.language),
+                    label: Text(t.website),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          if (info.actionLabel != null && info.actionRoute != null) ...[
+            const SizedBox(height: 23),
+            HululPanel(
+              color: HululDesign.clientRaised,
+              borderColor: HululDesign.clientRaised,
+              padding: const EdgeInsets.all(15),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    t.bookViaHulul,
+                    style: const TextStyle(
+                      color: HululDesign.clientInk,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 14,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    info.actionLabel!,
+                    style: const TextStyle(
+                      color: HululDesign.clientMuted,
+                      fontSize: 12,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 11),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      key: const Key('place-action'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: HululDesign.clientPrimaryDeep,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                      ),
+                      onPressed: () => context.push(
+                        info.actionRoute!,
+                        extra: info.actionExtra,
+                      ),
+                      icon: const Icon(Icons.event_available),
+                      label: Text(
+                        info.actionLabel!,
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
-      ]),
+      ),
     );
-  }
-}
+  }}
