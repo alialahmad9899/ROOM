@@ -81,18 +81,19 @@ or updating a production-signed installation.
 
 Screens should consume data through the existing Riverpod providers and repository layer. Keep user-facing text in localization resources. Do not access Supabase directly from screen widgets.
 
-## Approved visual direction
+## New visual redesign baseline
 
-The approved redesign baseline is:
+The previous Ice / Modern / Categories / Tech direction has been cancelled. Do not use the current
+`app_theme.dart`, its color aliases, AppCard, spacing/radius tokens, old navigation styling or old
+screen layouts as the design source for new work.
 
-- **Palette:** Ice
-- **Style:** Modern
-- **Service organization:** Categories
-- **Impression:** Tech
+Read `../docs/hulul/NEW_DESIGN_RESET.md` before any client or admin UI changes. The new design
+will be discovered and established independently, then implemented screen by screen. Existing
+screens may keep their current appearance temporarily until replaced; this is a migration state,
+not approval to reuse their visual components.
 
-The visual reference and implementation log are maintained in `../docs/hulul/REDESIGN_PLAN.md`. Use the shared tokens in `lib/core/theme/app_theme.dart`; do not introduce unrelated local color or spacing systems.
-
-Arabic must remain RTL, while German and English remain LTR. UI redesign must preserve existing routes, deep links, notification destinations, role checks, form keys, providers, repositories, data contracts, payment flows and Supabase behavior.
+Preserve current routes, deep links, notification destinations, role checks, form contracts,
+providers, repositories, data contracts, payment flows and Supabase behavior.
 
 ## Change boundaries
 
