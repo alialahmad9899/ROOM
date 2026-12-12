@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/berlin_time.dart';
 import '../../../core/format.dart';
+import '../../../core/design/hulul_design.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/choice_pill.dart';
 import '../../../l10n/app_localizations.dart';
@@ -92,187 +93,332 @@ class _ConsultScreenState extends ConsumerState<ConsultScreen> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    // Taken times of the day (server: all clients, times only).
-    final existing = ref.watch(busyDayProvider(DateTime(_day.year, _day.month, _day.day))).value ??
-        const <Booking>[];
+    final day = DateTime(_day.year, _day.month, _day.day);
+    final existing = ref.watch(busyDayProvider(day)).value ?? const <Booking>[];
     final slots = freeSlots(
-        day: _day, mode: _mode, minutes: _minutes, existing: existing, now: berlinNow());
+      day: _day,
+      mode: _mode,
+      minutes: _minutes,
+      existing: existing,
+      now: berlinNow(),
+    );
     final ready = _topic != null && _slot != null;
-    final label = Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700);
 
     return Scaffold(
-      appBar: AppBar(title: Text(t.consultTitle)),
+      backgroundColor: HululDesign.clientCanvas,
+      appBar: AppBar(
+        backgroundColor: HululDesign.clientCanvas,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        title: Text(
+          t.consultTitle,
+          style: const TextStyle(
+            color: HululDesign.clientInk,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
       body: ListView(
-        padding: const EdgeInsets.all(AppSpace.m),
+        padding: const EdgeInsetsDirectional.fromSTEB(17, 10, 17, 30),
         children: [
           const _ConsultantCard(),
-          const SizedBox(height: 18),
-          Text(t.consultHow, style: label),
-          const SizedBox(height: 8),
-          Row(children: [
-            for (final m in ConsultMode.values) ...[
-              Expanded(
-                child: _ChoiceCard(
-                  key: ValueKey('mode-${m.name}'),
-                  icon: modeIcon(m),
-                  title: modeLabel(t, m),
-                  // Owner 2026-11-25: call consultations open now (in-app
-                  // calls are ready). Until online payment works the office
-                  // confirms the booking by hand.
-                  sub: m == ConsultMode.office ? t.modeOfficeSub : t.modeCallSub,
-                  selected: _mode == m,
-                  onTap: () => _change(() => _mode = m),
-                ),
-              ),
-              if (m != ConsultMode.values.last) const SizedBox(width: 10),
-            ],
-          ]),
-          const SizedBox(height: 18),
-          Text(t.consultLength, style: label),
-          const SizedBox(height: 8),
-          Row(children: [
-            for (final d in consultDurations) ...[
-              Expanded(
-                child: _ChoiceCard(
-                  key: ValueKey('len-$d'),
-                  icon: Icons.timer_outlined,
-                  title: t.minutes(d),
-                  sub: euro(context, priceFor(d)),
-                  selected: _minutes == d,
-                  onTap: () => _change(() => _minutes = d),
-                ),
-              ),
-              if (d != consultDurations.last) const SizedBox(width: 10),
-            ],
-          ]),
-          const SizedBox(height: 18),
-          Text(t.consultTopic, style: label),
-          const SizedBox(height: 8),
-          PickField<ConsultTopic>(
-            key: const Key('topic'),
-            title: t.consultTopic,
-            value: _topic,
-            items: [for (final c in ConsultTopic.values) PickItem(c, topicPickLabel(t, c))],
-            onChanged: (v) => setState(() => _topic = v),
+          const SizedBox(height: 21),
+
+          HululSectionHeading(
+            title: t.consultHow,
+            color: HululDesign.clientInk,
           ),
-          const SizedBox(height: 18),
-          Text(t.consultDay, style: label),
-          const SizedBox(height: 8),
+          Row(
+            children: [
+              for (final mode in ConsultMode.values) ...[
+                Expanded(
+                  child: _ChoiceCard(
+                    key: ValueKey('mode-${mode.name}'),
+                    icon: modeIcon(mode),
+                    title: modeLabel(t, mode),
+                    sub: mode == ConsultMode.office
+                        ? t.modeOfficeSub
+                        : t.modeCallSub,
+                    selected: _mode == mode,
+                    onTap: () => _change(() => _mode = mode),
+                  ),
+                ),
+                if (mode != ConsultMode.values.last)
+                  const SizedBox(width: 9),
+              ],
+            ],
+          ),
+
+          const SizedBox(height: 19),
+          HululSectionHeading(
+            title: t.consultLength,
+            color: HululDesign.clientInk,
+          ),
+          Row(
+            children: [
+              for (final duration in consultDurations) ...[
+                Expanded(
+                  child: _ChoiceCard(
+                    key: ValueKey('len-$duration'),
+                    icon: Icons.timer_outlined,
+                    title: t.minutes(duration),
+                    sub: euro(context, priceFor(duration)),
+                    selected: _minutes == duration,
+                    onTap: () => _change(() => _minutes = duration),
+                  ),
+                ),
+                if (duration != consultDurations.last)
+                  const SizedBox(width: 9),
+              ],
+            ],
+          ),
+
+          const SizedBox(height: 19),
+          HululSectionHeading(
+            title: t.consultTopic,
+            color: HululDesign.clientInk,
+          ),
+          HululPanel(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 3),
+            child: PickField<ConsultTopic>(
+              key: const Key('topic'),
+              title: t.consultTopic,
+              value: _topic,
+              items: [
+                for (final topic in ConsultTopic.values)
+                  PickItem(topic, topicPickLabel(t, topic)),
+              ],
+              onChanged: (value) => setState(() => _topic = value),
+            ),
+          ),
+
+          const SizedBox(height: 19),
+          HululSectionHeading(
+            title: t.consultDay,
+            color: HululDesign.clientInk,
+          ),
           SizedBox(
-            height: 70,
+            height: 72,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: consultStripDays + 1,
               separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (context, i) {
-                final inStrip = _day.isBefore(_today().add(const Duration(days: consultStripDays)));
-                if (i == consultStripDays) {
+              itemBuilder: (context, index) {
+                final inStrip = _day.isBefore(
+                  _today().add(const Duration(days: consultStripDays)),
+                );
+                if (index == consultStripDays) {
                   return _OtherDayTile(
                     key: const ValueKey('day-other'),
                     picked: inStrip ? null : _day,
                     onTap: _pickOtherDay,
                   );
                 }
-                final d = _today().add(Duration(days: i));
+                final selectedDay =
+                    _today().add(Duration(days: index));
                 return _DayTile(
-                  key: ValueKey('day-$i'),
-                  day: d,
-                  selected: d == _day,
-                  onTap: () => _change(() => _day = d),
+                  key: ValueKey('day-$index'),
+                  day: selectedDay,
+                  selected: selectedDay == _day,
+                  onTap: () => _change(() => _day = selectedDay),
                 );
               },
             ),
           ),
-          const SizedBox(height: 10),
-          Text(t.consultTime, style: label),
-          const SizedBox(height: 8),
+
+          const SizedBox(height: 19),
+          HululSectionHeading(
+            title: t.consultTime,
+            color: HululDesign.clientInk,
+          ),
           if (slots.isEmpty)
-            Text(t.noSlots, style: const TextStyle(color: AppColors.muted))
-          else ...[
-            Builder(builder: (context) {
-              final parts = {for (final s in slots) dayPart(s)}.toList()..sort();
-              final part = parts.contains(_part)
-                  ? _part!
-                  : (_slot != null ? dayPart(_slot!) : parts.first);
-              final shown = [for (final s in slots) if (dayPart(s) == part) s];
-              return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                if (parts.length > 1) ...[
-                  SegmentedButton<int>(
-                    key: const Key('day-part'),
-                    segments: [
-                      for (final p in parts)
-                        ButtonSegment(value: p, label: Text(dayPartLabel(t, p))),
-                    ],
-                    selected: {part},
-                    showSelectedIcon: false,
-                    onSelectionChanged: (v) => setState(() => _part = v.first),
-                  ),
-                  const SizedBox(height: 10),
-                ],
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final s in shown)
-                      ChoicePill(
-                    key: ValueKey('slot-${hm(context, s)}'),
-                    label: hm(context, s),
-                    selected: _slot == s,
-                        onTap: () => setState(() => _slot = s),
-                      ),
-                  ],
+            HululPanel(
+              color: HululDesign.clientWarningBg,
+              borderColor: HululDesign.clientWarningBg,
+              child: Text(
+                t.noSlots,
+                style: const TextStyle(
+                  color: HululDesign.clientWarning,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
                 ),
-              ]);
-            }),
-          ],
+              ),
+            )
+          else
+            Builder(
+              builder: (context) {
+                final parts = {for (final slot in slots) dayPart(slot)}.toList()
+                  ..sort();
+                final selectedPart = parts.contains(_part)
+                    ? _part!
+                    : (_slot != null ? dayPart(_slot!) : parts.first);
+                final shown = [
+                  for (final slot in slots)
+                    if (dayPart(slot) == selectedPart) slot,
+                ];
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (parts.length > 1) ...[
+                      SegmentedButton<int>(
+                        key: const Key('day-part'),
+                        segments: [
+                          for (final part in parts)
+                            ButtonSegment(
+                              value: part,
+                              label: Text(dayPartLabel(t, part)),
+                            ),
+                        ],
+                        selected: {selectedPart},
+                        showSelectedIcon: false,
+                        onSelectionChanged: (value) =>
+                            setState(() => _part = value.first),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+                    Wrap(
+                      spacing: 7,
+                      runSpacing: 7,
+                      children: [
+                        for (final slot in shown)
+                          ChoicePill(
+                            key: ValueKey('slot-${hm(context, slot)}'),
+                            label: hm(context, slot),
+                            selected: _slot == slot,
+                            onTap: () => setState(() => _slot = slot),
+                          ),
+                      ],
+                    ),
+                  ],
+                );
+              },
+            ),
+
           const SizedBox(height: 20),
-          AppCard(
+          HululPanel(
+            color: HululDesign.clientSurface,
+            borderColor: HululDesign.clientLine,
+            padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(t.summary, style: label),
-                const SizedBox(height: 6),
-                Text('${modeLabel(t, _mode)} · ${t.minutes(_minutes)}'),
-                if (_topic != null) Text(topicLabel(t, _topic!)),
-                if (_slot != null) Text('${dayLabel(context, _slot!)} · ${hm(context, _slot!)}'),
-                const Divider(height: 20),
-                Row(children: [
-                  Text(t.total, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  const Spacer(),
-                  Text(euro(context, priceFor(_minutes)),
-                      style: const TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w800)),
-                ]),
+                HululSectionHeading(
+                  title: t.summary,
+                  color: HululDesign.clientInk,
+                ),
+                Text(
+                  '${modeLabel(t, _mode)} · ${t.minutes(_minutes)}',
+                  style: const TextStyle(
+                    color: HululDesign.clientInk,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (_topic != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    topicLabel(t, _topic!),
+                    style: const TextStyle(
+                      color: HululDesign.clientMuted,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+                if (_slot != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    '${dayLabel(context, _slot!)} · ${hm(context, _slot!)}',
+                    style: const TextStyle(
+                      color: HululDesign.clientMuted,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  child: Divider(height: 1, color: HululDesign.clientLine),
+                ),
+                Row(
+                  children: [
+                    Text(
+                      t.total,
+                      style: const TextStyle(
+                        color: HululDesign.clientInk,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      euro(context, priceFor(_minutes)),
+                      style: const TextStyle(
+                        color: HululDesign.clientPrimary,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
-          const SizedBox(height: 16),
-          // Office: the client chooses; remote: online only (owner 2026-11-24).
-          Text(t.planHowPay, style: label),
-          const SizedBox(height: 8),
+
+          const SizedBox(height: 20),
+          HululSectionHeading(
+            title: t.planHowPay,
+            color: HululDesign.clientInk,
+          ),
           if (!paymentsLive && _mode == ConsultMode.call)
             Text(t.payCallLater, key: const Key('pay-call-later'))
           else if (!paymentsLive)
             Text(t.payAtOfficeOnly, key: const Key('pay-office-only'))
           else if (_mode == ConsultMode.office)
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final p in PayMethod.values)
-                ChoicePill(
-                  key: ValueKey('pay-${p.name}'),
-                  label: payMethodLabel(t, p),
-                  selected: _pay == p,
-                  onTap: () => setState(() => _pay = p),
-                ),
-            ])
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final method in PayMethod.values)
+                  ChoicePill(
+                    key: ValueKey('pay-${method.name}'),
+                    label: payMethodLabel(t, method),
+                    selected: _pay == method,
+                    onTap: () => setState(() => _pay = method),
+                  ),
+              ],
+            )
           else
             Text(t.payRemoteOnly, key: const Key('pay-remote-only')),
-          const SizedBox(height: 10),
-          if (paymentsLive || _mode == ConsultMode.office)
-            Text(paymentsLive ? t.payNote : t.payNoteOffice, style: const TextStyle(fontSize: AppText.s, color: AppColors.muted)),
-          const SizedBox(height: 14),
-          FilledButton(
-            key: const Key('book'),
-            onPressed: ready && !_saving ? _book : null,
-            child: Text(ready ? (paymentsLive ? t.bookAndPay : t.bookOnly) : t.pickAll),
+          if (paymentsLive || _mode == ConsultMode.office) ...[
+            const SizedBox(height: 7),
+            Text(
+              paymentsLive ? t.payNote : t.payNoteOffice,
+              style: const TextStyle(
+                fontSize: 11,
+                color: HululDesign.clientMuted,
+                height: 1.4,
+              ),
+            ),
+          ],
+          const SizedBox(height: 17),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              key: const Key('book'),
+              style: FilledButton.styleFrom(
+                backgroundColor: HululDesign.clientPrimary,
+                foregroundColor: Colors.white,
+                disabledBackgroundColor: HululDesign.clientRaised,
+                disabledForegroundColor: HululDesign.clientMuted,
+                padding: const EdgeInsets.symmetric(vertical: 15),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(13),
+                ),
+              ),
+              onPressed: ready && !_saving ? _book : null,
+              child: Text(
+                ready ? (paymentsLive ? t.bookAndPay : t.bookOnly) : t.pickAll,
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+            ),
           ),
         ],
       ),
@@ -286,33 +432,61 @@ class _ConsultantCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    return Container(
+    return HululPanel(
+      color: HululDesign.clientPrimaryDeep,
+      borderColor: HululDesign.clientPrimaryDeep,
       padding: const EdgeInsets.all(16),
-      // Lighter look 2026-12-02: soft blue card instead of the dark gradient.
-      decoration: BoxDecoration(
-        color: AppColors.softBlue,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-      ),
-      child: Row(children: [
-        const CircleAvatar(
-          radius: 28,
-          backgroundColor: Colors.white,
-          child: Icon(Icons.person, color: AppColors.primary, size: 32),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(t.consultantName,
-                  style: const TextStyle(color: AppColors.ink, fontSize: AppText.l, fontWeight: FontWeight.w700)),
-              Text(t.consultantRole, style: const TextStyle(color: AppColors.primary, fontSize: AppText.s)),
-              Text('${t.consultantStudy} · ${t.consultantYears(experienceYears(DateTime.now()))}',
-                  style: const TextStyle(color: AppColors.muted, fontSize: AppText.xs)),
-            ],
+      child: Row(
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: const Color(0x26FFFFFF),
+              borderRadius: BorderRadius.circular(17),
+            ),
+            alignment: Alignment.center,
+            child: const Icon(
+              Icons.support_agent,
+              color: Colors.white,
+              size: 30,
+            ),
           ),
-        ),
-      ]),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  t.consultantName,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  t.consultantRole,
+                  style: const TextStyle(
+                    color: Color(0xFFD7E6DC),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '${t.consultantStudy} · ${t.consultantYears(experienceYears(DateTime.now()))}',
+                  style: const TextStyle(
+                    color: Color(0xFFE1EBE4),
+                    fontSize: 10,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -334,39 +508,52 @@ class _ChoiceCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
-        color: selected ? AppColors.softBlue : AppColors.card,
-        borderRadius: BorderRadius.circular(AppRadius.tile),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.tile),
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppRadius.tile),
-              border: Border.all(
-                color: selected ? AppColors.primary : AppColors.line,
-                width: selected ? 1.5 : 1,
+  Widget build(BuildContext context) => HululPanel(
+        color: selected
+            ? const Color(0xFFE2ECE4)
+            : HululDesign.clientSurface,
+        borderColor: selected
+            ? HululDesign.clientPrimary
+            : HululDesign.clientLine,
+        radius: 15,
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+        onTap: onTap,
+        child: Column(
+          children: [
+            Icon(
+              icon,
+              color: HululDesign.clientPrimary,
+              size: 23,
+            ),
+            const SizedBox(height: 7),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontWeight: FontWeight.w800,
+                color: HululDesign.clientInk,
+                fontSize: 13,
               ),
             ),
-            child: Column(children: [
-              Icon(icon, color: AppColors.primary),
-              const SizedBox(height: 6),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.ink,
-                ),
+            const SizedBox(height: 3),
+            Text(
+              sub,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 10,
+                color: HululDesign.clientMuted,
+                height: 1.3,
               ),
-              Text(
-                sub,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: AppText.xs, color: AppColors.muted),
+            ),
+            if (selected) ...[
+              const SizedBox(height: 5),
+              const Icon(
+                Icons.check_circle,
+                color: HululDesign.clientPrimary,
+                size: 16,
               ),
-            ]),
-          ),
+            ],
+          ],
         ),
       );
 }
@@ -374,54 +561,59 @@ class _ChoiceCard extends StatelessWidget {
 /// Day box: short weekday on top, day + month below. The selected day uses
 /// a light Ice surface with a clear blue border and dark readable text.
 class _DayTile extends StatelessWidget {
-  const _DayTile({super.key, required this.day, required this.selected, required this.onTap});
+  const _DayTile({
+    super.key,
+    required this.day,
+    required this.selected,
+    required this.onTap,
+  });
 
   final DateTime day;
   final bool selected;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: selected ? AppColors.softBlue : AppColors.card,
-      borderRadius: BorderRadius.circular(AppRadius.button),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadius.button),
+  Widget build(BuildContext context) => HululPanel(
+        padding: const EdgeInsets.symmetric(horizontal: 5),
+        radius: 12,
+        color: selected
+            ? HululDesign.clientPrimaryDeep
+            : HululDesign.clientSurface,
+        borderColor: selected
+            ? HululDesign.clientPrimaryDeep
+            : HululDesign.clientLine,
         onTap: onTap,
-        child: Container(
-          width: 72,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadius.button),
-            border: Border.all(
-              color: selected ? AppColors.primary : AppColors.line,
-              width: selected ? 1.5 : 1,
-            ),
-          ),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Text(
-              fmtDate(context, DateFormat.E, day),
-              style: const TextStyle(fontSize: AppText.s, color: AppColors.muted),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              fmtDate(context, numericDayMonth, day),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: AppText.m,
-                fontWeight: FontWeight.w800,
-                color: selected ? AppColors.primaryStrong : AppColors.ink,
+        child: SizedBox(
+          width: 66,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                fmtDate(context, DateFormat.E, day),
+                style: TextStyle(
+                  fontSize: 11,
+                  color: selected
+                      ? const Color(0xFFD7E6DC)
+                      : HululDesign.clientMuted,
+                ),
               ),
-            ),
-          ]),
+              const SizedBox(height: 3),
+              Text(
+                fmtDate(context, numericDayMonth, day),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  color: selected ? Colors.white : HululDesign.clientInk,
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
-    );
-  }
+      );
 }
 
-/// Last box of the strip: opens a month calendar (up to 2 months ahead).
-/// Shows the picked date when it is beyond the strip.
 class _OtherDayTile extends StatelessWidget {
   const _OtherDayTile({super.key, required this.picked, required this.onTap});
 
@@ -432,39 +624,39 @@ class _OtherDayTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final selected = picked != null;
-    return Material(
-      color: selected ? AppColors.softBlue : AppColors.card,
-      borderRadius: BorderRadius.circular(AppRadius.button),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadius.button),
-        onTap: onTap,
-        child: Container(
-          width: 90,
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadius.button),
-            border: Border.all(
-              color: selected ? AppColors.primary : AppColors.line,
-              width: selected ? 1.5 : 1,
+    return HululPanel(
+      width: 90,
+      radius: 12,
+      color: selected
+          ? const Color(0xFFE2ECE4)
+          : HululDesign.clientSurface,
+      borderColor: selected
+          ? HululDesign.clientPrimary
+          : HululDesign.clientLine,
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(
+            Icons.calendar_month,
+            size: 20,
+            color: HululDesign.clientPrimary,
+          ),
+          const SizedBox(height: 3),
+          Text(
+            selected ? fmtDate(context, numericDayMonth, picked!) : t.consultOtherDay,
+            maxLines: 2,
+            textAlign: TextAlign.center,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 10,
+              height: 1.2,
+              fontWeight: FontWeight.w800,
+              color: HululDesign.clientPrimary,
             ),
           ),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            const Icon(Icons.calendar_month, size: 20, color: AppColors.primary),
-            const SizedBox(height: 2),
-            Text(
-              selected ? fmtDate(context, numericDayMonth, picked!) : t.consultOtherDay,
-              maxLines: 2,
-              textAlign: TextAlign.center,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: AppText.s,
-                height: 1.15,
-                fontWeight: FontWeight.w700,
-                color: AppColors.primaryStrong,
-              ),
-            ),
-          ]),
-        ),
+        ],
       ),
     );
   }
