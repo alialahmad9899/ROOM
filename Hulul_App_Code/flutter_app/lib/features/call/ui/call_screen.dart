@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 import '../../../core/berlin_time.dart' show berlinNow;
-import '../../../core/theme/app_theme.dart';
+import '../../../core/design/hulul_design.dart';
 import '../../consult/data/booking.dart';
 import '../../consult/data/bookings_repository.dart' show bookingsProvider;
 import '../../../l10n/app_localizations.dart';
@@ -288,197 +288,324 @@ class _CallScreenState extends ConsumerState<CallScreen> {
     final ringingIn = _c.incoming && _c.phase == CallPhase.ringing;
     final rate = over && _c.talkingSince != null && !_iAmOffice;
 
+    // A call is a shared feature, but each side keeps its own product language.
+    final office = _iAmOffice;
+    final canvas = office ? HululDesign.officeCanvas : HululDesign.clientCanvas;
+    final surface = office ? HululDesign.officeSurface : HululDesign.clientSurface;
+    final raised = office ? HululDesign.officeRaised : HululDesign.clientRaised;
+    final ink = office ? HululDesign.officeInk : HululDesign.clientInk;
+    final muted = office ? HululDesign.officeMuted : HululDesign.clientMuted;
+    final line = office ? HululDesign.officeLine : HululDesign.clientLine;
+    final accent = office ? HululDesign.officePrimary : HululDesign.clientPrimary;
+    final warning = office ? HululDesign.officeWarning : HululDesign.clientWarning;
+    final warningBg = office ? HululDesign.officeWarningBg : HululDesign.clientWarningBg;
+    const danger = Color(0xFFB64F50);
+    final needsAttention = (over && _c.reason != CallEndReason.hungUp) || _warned;
+
     return Scaffold(
-      backgroundColor: AppColors.ink,
+      backgroundColor: canvas,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-          child: Column(
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.lock_outline, size: 15, color: Color(0x99FFFFFF)),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      t.callPrivate,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: AppText.s, color: Color(0x99FFFFFF)),
-                    ),
-                  ),
-                ],
-              ),
-              const Spacer(flex: 2),
-              _Avatar(pulse: _c.phase == CallPhase.ringing, office: !_iAmOffice),
-              const SizedBox(height: 22),
-              Text(
-                name,
-                key: const Key('call-name'),
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: AppText.xxl, fontWeight: FontWeight.w800, color: Colors.white),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                _line(t),
-                key: const Key('call-line'),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: AppText.l,
-                  fontWeight: FontWeight.w600,
-                  color: (over && _c.reason != CallEndReason.hungUp) || _warned ? AppColors.warningSoft : const Color(0xDDFFFFFF),
-                ),
-              ),
-              if (_warned && !over) ...[
-                const SizedBox(height: 8),
-                Text(t.callTwoMinutes,
-                    key: const Key('call-two-min'),
-                    style: const TextStyle(fontSize: AppText.s, color: AppColors.warningSoft)),
-              ],
-              if (_c.dataSaver && !over) ...[
-                const SizedBox(height: 8),
-                Text(t.callDataSaverOn, style: const TextStyle(fontSize: AppText.s, color: AppColors.warningSoft)),
-              ],
-              const Spacer(flex: 3),
-              if (rate) ...[
-                Text(
-                  _c.rating == null ? t.callRateAsk : t.callRateThanks,
-                  key: const Key('call-rate-text'),
-                  style: const TextStyle(color: Colors.white, fontSize: AppText.l, fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 14),
-                if (_c.rating == null)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final compact = constraints.maxHeight < 700;
+            final avatarSize = compact ? 138.0 : 158.0;
+            return SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: Padding(
+                  padding: EdgeInsetsDirectional.fromSTEB(20, compact ? 14 : 22, 20, 18),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _RoundButton(
-                        key: const Key('call-rate-down'),
-                        icon: Icons.thumb_down_alt_outlined,
-                        label: t.callRateBad,
-                        color: Colors.white24,
-                        onTap: () => _c.rate(-1),
+                      Center(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: surface,
+                            border: Border.all(color: line),
+                            borderRadius: BorderRadius.circular(30),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.lock_outline_rounded, size: 15, color: muted),
+                                const SizedBox(width: 7),
+                                Text(
+                                  t.callPrivate,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(fontSize: 12, color: muted, fontWeight: FontWeight.w700),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
-                      _RoundButton(
-                        key: const Key('call-rate-up'),
-                        icon: Icons.thumb_up_alt_outlined,
-                        label: t.callRateGood,
-                        color: AppColors.ok,
-                        onTap: () => _c.rate(1),
+                      SizedBox(height: compact ? 17 : 25),
+                      Center(
+                        child: _Avatar(
+                          pulse: _c.phase == CallPhase.ringing,
+                          office: !_iAmOffice,
+                          accent: accent,
+                          size: avatarSize,
+                        ),
                       ),
+                      const SizedBox(height: 12),
+                      Text(
+                        name,
+                        key: const Key('call-name'),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: compact ? 23 : 26,
+                          height: 1.2,
+                          fontWeight: FontWeight.w800,
+                          color: ink,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Center(
+                        child: Container(
+                          constraints: const BoxConstraints(maxWidth: 430),
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+                          decoration: BoxDecoration(
+                            color: needsAttention ? warningBg : raised,
+                            borderRadius: BorderRadius.circular(15),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                over ? Icons.call_end_rounded : Icons.phone_in_talk_rounded,
+                                size: 17,
+                                color: needsAttention ? warning : accent,
+                              ),
+                              const SizedBox(width: 9),
+                              Flexible(
+                                child: Text(
+                                  _line(t),
+                                  key: const Key('call-line'),
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    height: 1.35,
+                                    fontWeight: FontWeight.w700,
+                                    color: needsAttention ? warning : ink,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      if (_warned || (_c.dataSaver && !over)) ...[
+                        const SizedBox(height: 10),
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: 8,
+                          runSpacing: 7,
+                          children: [
+                            if (_warned)
+                              HululStatusTag(
+                                label: t.callTwoMinutes,
+                                foreground: warning,
+                                background: warningBg,
+                              ),
+                            if (_c.dataSaver && !over)
+                              HululStatusTag(
+                                label: t.callDataSaverOn,
+                                foreground: accent,
+                                background: raised,
+                              ),
+                          ],
+                        ),
+                      ],
+                      SizedBox(height: compact ? 20 : 28),
+                      if (rate) ...[
+                        Text(
+                          _c.rating == null ? t.callRateAsk : t.callRateThanks,
+                          key: const Key('call-rate-text'),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: ink, fontSize: 16, fontWeight: FontWeight.w800),
+                        ),
+                        const SizedBox(height: 13),
+                        if (_c.rating == null)
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              _RoundButton(
+                                key: const Key('call-rate-down'),
+                                icon: Icons.thumb_down_alt_outlined,
+                                label: t.callRateBad,
+                                color: raised,
+                                iconColor: muted,
+                                labelColor: ink,
+                                onTap: () => _c.rate(-1),
+                              ),
+                              const SizedBox(width: 28),
+                              _RoundButton(
+                                key: const Key('call-rate-up'),
+                                icon: Icons.thumb_up_alt_outlined,
+                                label: t.callRateGood,
+                                color: accent,
+                                iconColor: Colors.white,
+                                labelColor: accent,
+                                onTap: () => _c.rate(1),
+                              ),
+                            ],
+                          ),
+                        const SizedBox(height: 17),
+                      ],
+                      if (over)
+                        Center(
+                          child: _RoundButton(
+                            key: const Key('call-back'),
+                            icon: Directionality.of(context) == TextDirection.rtl
+                                ? Icons.arrow_forward_rounded
+                                : Icons.arrow_back_rounded,
+                            label: t.callBack,
+                            color: raised,
+                            iconColor: ink,
+                            labelColor: ink,
+                            onTap: _leave,
+                          ),
+                        )
+                      else if (ringingIn)
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            _RoundButton(
+                              key: const Key('call-decline'),
+                              icon: Icons.call_end_rounded,
+                              label: t.callDecline,
+                              color: danger,
+                              iconColor: Colors.white,
+                              labelColor: danger,
+                              onTap: _c.decline,
+                            ),
+                            const SizedBox(width: 36),
+                            _RoundButton(
+                              key: const Key('call-accept'),
+                              icon: Icons.call_rounded,
+                              label: t.callAccept,
+                              color: accent,
+                              iconColor: Colors.white,
+                              labelColor: accent,
+                              onTap: _c.accept,
+                            ),
+                          ],
+                        )
+                      else ...[
+                        if (_booking case final booking?) ...[
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              key: const Key('call-papers'),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: accent,
+                                backgroundColor: surface,
+                                side: BorderSide(color: line),
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                              ),
+                              onPressed: () => _toPapers(booking.id),
+                              icon: const Icon(Icons.description_outlined),
+                              label: Text(t.callPapers),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                        ],
+                        if (_iAmOffice && (_c.info?.clientId ?? widget.clientId) != null) ...[
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              key: const Key('call-client-file'),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: accent,
+                                backgroundColor: surface,
+                                side: BorderSide(color: line),
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                              ),
+                              onPressed: _toClientFile,
+                              icon: const Icon(Icons.folder_shared_outlined),
+                              label: Text(t.callClientFile),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                        ],
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: [
+                            _RoundButton(
+                              key: const Key('call-chat'),
+                              icon: Icons.chat_bubble_outline_rounded,
+                              label: t.callChat,
+                              color: raised,
+                              iconColor: accent,
+                              labelColor: ink,
+                              onTap: _toChat,
+                            ),
+                            _RoundButton(
+                              key: const Key('call-saver'),
+                              icon: Icons.data_saver_on_rounded,
+                              label: t.callDataSaver,
+                              color: _c.dataSaver ? accent : raised,
+                              iconColor: _c.dataSaver ? Colors.white : accent,
+                              labelColor: _c.dataSaver ? accent : ink,
+                              onTap: _c.toggleDataSaver,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 18),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 13),
+                          decoration: BoxDecoration(
+                            color: surface,
+                            border: Border.all(color: line),
+                            borderRadius: BorderRadius.circular(22),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                            children: [
+                              _RoundButton(
+                                key: const Key('call-mute'),
+                                icon: _c.muted ? Icons.mic_off_rounded : Icons.mic_none_rounded,
+                                label: t.callMute,
+                                color: _c.muted ? accent : raised,
+                                iconColor: _c.muted ? Colors.white : ink,
+                                labelColor: ink,
+                                onTap: _c.toggleMute,
+                              ),
+                              _RoundButton(
+                                key: const Key('call-hangup'),
+                                icon: Icons.call_end_rounded,
+                                label: t.callHangUp,
+                                color: danger,
+                                iconColor: Colors.white,
+                                labelColor: danger,
+                                big: true,
+                                onTap: _c.hangUp,
+                              ),
+                              _RoundButton(
+                                key: const Key('call-speaker'),
+                                icon: _c.speaker ? Icons.volume_up_rounded : Icons.volume_down_alt_rounded,
+                                label: t.callSpeaker,
+                                color: _c.speaker ? accent : raised,
+                                iconColor: _c.speaker ? Colors.white : ink,
+                                labelColor: ink,
+                                onTap: _c.toggleSpeaker,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ],
                   ),
-                const SizedBox(height: 22),
-              ],
-              if (over)
-                _RoundButton(
-                  key: const Key('call-back'),
-                  icon: Directionality.of(context) == TextDirection.rtl ? Icons.arrow_forward : Icons.arrow_back,
-                  label: t.callBack,
-                  color: Colors.white24,
-                  onTap: _leave,
-                )
-              else if (ringingIn)
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    _RoundButton(
-                      key: const Key('call-decline'),
-                      icon: Icons.call_end,
-                      label: t.callDecline,
-                      color: AppColors.error,
-                      onTap: _c.decline,
-                    ),
-                    _RoundButton(
-                      key: const Key('call-accept'),
-                      icon: Icons.call,
-                      label: t.callAccept,
-                      color: AppColors.ok,
-                      onTap: _c.accept,
-                    ),
-                  ],
-                )
-              else ...[
-                if (_booking case final booking?) ...[
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      key: const Key('call-papers'),
-                      style: FilledButton.styleFrom(
-                          backgroundColor: Colors.white, foregroundColor: AppColors.primaryStrong),
-                      onPressed: () => _toPapers(booking.id),
-                      icon: const Icon(Icons.description_outlined),
-                      label: Text(t.callPapers),
-                    ),
-                  ),
-                  const SizedBox(height: 22),
-                ],
-                // Owner round 14: the office opens the client's file (all his
-                // papers) while the call goes on.
-                if (_iAmOffice && (_c.info?.clientId ?? widget.clientId) != null) ...[
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      key: const Key('call-client-file'),
-                      style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.white, side: const BorderSide(color: Colors.white54)),
-                      onPressed: _toClientFile,
-                      icon: const Icon(Icons.folder_shared_outlined),
-                      label: Text(t.callClientFile),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                ],
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    _RoundButton(
-                      key: const Key('call-chat'),
-                      icon: Icons.chat_bubble_outline,
-                      label: t.callChat,
-                      color: Colors.white24,
-                      onTap: _toChat,
-                    ),
-                    _RoundButton(
-                      key: const Key('call-saver'),
-                      icon: Icons.data_saver_on,
-                      label: t.callDataSaver,
-                      color: _c.dataSaver ? AppColors.primary : Colors.white24,
-                      onTap: _c.toggleDataSaver,
-                    ),
-                  ],
                 ),
-                const SizedBox(height: 22),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    _RoundButton(
-                      key: const Key('call-mute'),
-                      icon: _c.muted ? Icons.mic_off : Icons.mic_none,
-                      label: t.callMute,
-                      color: _c.muted ? AppColors.primary : Colors.white24,
-                      onTap: _c.toggleMute,
-                    ),
-                    _RoundButton(
-                      key: const Key('call-hangup'),
-                      icon: Icons.call_end,
-                      label: t.callHangUp,
-                      color: AppColors.error,
-                      big: true,
-                      onTap: _c.hangUp,
-                    ),
-                    _RoundButton(
-                      key: const Key('call-speaker'),
-                      icon: _c.speaker ? Icons.volume_up : Icons.volume_down_outlined,
-                      label: t.callSpeaker,
-                      color: _c.speaker ? AppColors.primary : Colors.white24,
-                      onTap: _c.toggleSpeaker,
-                    ),
-                  ],
-                ),
-              ],
-              const SizedBox(height: 24),
-            ],
-          ),
+              ),
+            );
+          },
         ),
       ),
     );
@@ -503,7 +630,7 @@ class ActiveCallBar extends StatelessWidget {
               ? '${t.callBarTalking} · ${callClock(s.talked)}'
               : t.callBarRinging;
           return Material(
-            color: AppColors.ok,
+            color: HululDesign.clientSuccess,
             child: SafeArea(
               bottom: false,
               child: InkWell(
@@ -535,9 +662,17 @@ class ActiveCallBar extends StatelessWidget {
 }
 
 class _Avatar extends StatefulWidget {
-  const _Avatar({required this.pulse, required this.office});
+  const _Avatar({
+    required this.pulse,
+    required this.office,
+    required this.accent,
+    this.size = 154,
+  });
+
   final bool pulse;
   final bool office;
+  final Color accent;
+  final double size;
 
   @override
   State<_Avatar> createState() => _AvatarState();
@@ -571,8 +706,8 @@ class _AvatarState extends State<_Avatar> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-        width: 170,
-        height: 170,
+        width: widget.size,
+        height: widget.size,
         child: AnimatedBuilder(
           animation: _a,
           builder: (_, child) => Stack(
@@ -580,20 +715,24 @@ class _AvatarState extends State<_Avatar> with SingleTickerProviderStateMixin {
             children: [
               if (widget.pulse)
                 Container(
-                  width: 120 + 50 * _a.value,
-                  height: 120 + 50 * _a.value,
+                  width: widget.size * .76 + 30 * _a.value,
+                  height: widget.size * .76 + 30 * _a.value,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppColors.primary.withValues(alpha: 0.28 * (1 - _a.value)),
+                    color: widget.accent.withValues(alpha: 0.19 * (1 - _a.value)),
                   ),
                 ),
               child!,
             ],
           ),
           child: CircleAvatar(
-            radius: 60,
-            backgroundColor: AppColors.primary,
-            child: Icon(widget.office ? Icons.support_agent : Icons.person, size: 60, color: Colors.white),
+            radius: widget.size * .36,
+            backgroundColor: widget.accent,
+            child: Icon(
+              widget.office ? Icons.support_agent_rounded : Icons.person_rounded,
+              size: widget.size * .39,
+              color: Colors.white,
+            ),
           ),
         ),
       );
@@ -606,18 +745,22 @@ class _RoundButton extends StatelessWidget {
     required this.label,
     required this.color,
     required this.onTap,
+    this.iconColor = Colors.white,
+    this.labelColor = HululDesign.clientInk,
     this.big = false,
   });
 
   final IconData icon;
   final String label;
   final Color color;
+  final Color iconColor;
+  final Color labelColor;
   final VoidCallback onTap;
   final bool big;
 
   @override
   Widget build(BuildContext context) {
-    final size = big ? 76.0 : 64.0;
+    final size = big ? 68.0 : 56.0;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -630,12 +773,16 @@ class _RoundButton extends StatelessWidget {
             child: SizedBox(
               width: size,
               height: size,
-              child: Icon(icon, color: Colors.white, size: big ? 34 : 28),
+              child: Icon(icon, color: iconColor, size: big ? 29 : 24),
             ),
           ),
         ),
-        const SizedBox(height: 8),
-        Text(label, style: const TextStyle(color: Colors.white, fontSize: AppText.s, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 7),
+        Text(
+          label,
+          textAlign: TextAlign.center,
+          style: TextStyle(color: labelColor, fontSize: 11, fontWeight: FontWeight.w700),
+        ),
       ],
     );
   }
