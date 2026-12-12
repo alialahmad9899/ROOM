@@ -349,7 +349,7 @@ class _MyCardScreenState extends ConsumerState<MyCardScreen> {
                     ),
                   ),
                   HululStatusTag(
-                    label: filled.length.toString() + '/' + CardGroup.values.length.toString(),
+                    label: '${filled.length}/${CardGroup.values.length}',
                     foreground: HululDesign.clientPrimaryDeep,
                     background: HululDesign.clientSurface,
                   ),
