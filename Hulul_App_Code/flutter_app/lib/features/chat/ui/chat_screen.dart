@@ -1264,7 +1264,7 @@ class _OfficeInbox extends ConsumerWidget {
                           ),
                         ),
                       ),
-                    );;
+                    );
                   },
                 ),
                 );
