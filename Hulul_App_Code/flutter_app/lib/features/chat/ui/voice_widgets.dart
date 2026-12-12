@@ -816,4 +816,5 @@ class _VoicePlayerState extends ConsumerState<VoicePlayer> {
         ],
       ),
     );
-  }}
+  }
+}
