@@ -3,7 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format.dart';
-import '../../../core/theme/app_theme.dart';
+import '../../../core/design/hulul_design.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../arrange/data/arrange_repository.dart';
 import '../../arrange/ui/arrange_labels.dart';
@@ -124,50 +124,92 @@ class CaseEventCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final e = event;
+    final event = this.event;
+    final accent = event.highlight ? HululDesign.clientPrimary : HululDesign.clientMuted;
+    final dateText = hmPlain(event.at);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 24),
+      padding: const EdgeInsetsDirectional.fromSTEB(20, 5, 20, 5),
       child: Material(
-        color: e.highlight ? AppColors.softBlue : AppColors.card,
-        borderRadius: BorderRadius.circular(AppRadius.tile),
+        color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.tile),
-          onTap: () => context.push(e.route),
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppRadius.tile),
-              border: Border.all(
-                color: e.highlight ? AppColors.primary : AppColors.line,
-                width: e.highlight ? 1.4 : 1,
-              ),
-              boxShadow: appShadow,
+          key: ValueKey('case-event-${event.route}-${event.at.microsecondsSinceEpoch}'),
+          borderRadius: BorderRadius.circular(HululDesign.radiusLarge),
+          onTap: () => context.push(event.route),
+          child: HululPanel(
+            color: event.highlight ? HululDesign.clientRaised : HululDesign.clientSurface,
+            borderColor: event.highlight ? HululDesign.clientPrimary : HululDesign.clientLine,
+            radius: HululDesign.radiusLarge,
+            padding: const EdgeInsetsDirectional.fromSTEB(13, 12, 12, 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Container(
+                  width: 41,
+                  height: 41,
+                  decoration: BoxDecoration(
+                    color: event.highlight ? HululDesign.clientSurface : HululDesign.clientRaised,
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(event.icon, size: 20, color: accent),
+                ),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        event.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: HululDesign.clientInk,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13,
+                          height: 1.35,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        event.sub,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: HululDesign.clientMuted,
+                          fontSize: 11,
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      dateText,
+                      style: const TextStyle(
+                        color: HululDesign.clientMuted,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Icon(
+                      Directionality.of(context) == TextDirection.rtl
+                          ? Icons.chevron_left_rounded
+                          : Icons.chevron_right_rounded,
+                      size: 18,
+                      color: HululDesign.clientMuted,
+                    ),
+                  ],
+                ),
+              ],
             ),
-            child: Row(children: [
-              Icon(e.icon, size: 20, color: AppColors.primary),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(e.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppText.s)),
-                  Text(e.sub,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: AppColors.muted, fontSize: AppText.xs)),
-                ]),
-              ),
-              Text(hmPlain(e.at), style: const TextStyle(color: AppColors.muted, fontSize: AppText.xs)),
-              Icon(
-                Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right,
-                size: 18,
-                color: AppColors.muted,
-              ),
-            ]),
           ),
         ),
       ),
     );
-  }
-}
+  }}
