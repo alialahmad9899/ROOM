@@ -585,7 +585,7 @@ class _GroupCard extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppColors.warningSoft,
                 borderRadius: BorderRadius.circular(AppRadius.button),
-                border: Border.all(color: AppColors.warning.withOpacity(.18)),
+                border: Border.all(color: AppColors.warning.withValues(alpha: .18)),
               ),
               child: Row(children: [
                 const Icon(Icons.info_outline, size: 18, color: AppColors.warning),
