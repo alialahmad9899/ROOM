@@ -200,7 +200,7 @@ class HululActionRow extends StatelessWidget {
                       style: TextStyle(
                         color: titleColor,
                         fontSize: 14,
-                        fontWeight: FontWeight.w750,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 3),
