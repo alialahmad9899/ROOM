@@ -850,7 +850,7 @@ class _StartView extends StatelessWidget {
         ),
         _StartCard(
           key: const Key('req-start-letter'),
-          icon: Icons.document_scanner_outlined,
+          icon: Icons.document_scanner,
           title: t.homeHeroTitle,
           sub: t.homeHeroSub,
           onTap: () => context.push('/new-request?start=scan'),
