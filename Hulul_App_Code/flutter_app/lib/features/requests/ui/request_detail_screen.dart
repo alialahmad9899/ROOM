@@ -76,16 +76,6 @@ class RequestDetailScreen extends ConsumerWidget {
           }
 
           final items = <Widget>[
-            if (office && r.deleted)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Pill(
-                    key: const Key('req-deleted-office'),
-                    text: t.reqDeletedByClient,
-                    bg: AppColors.errorSoft,
-                    fg: AppColors.error,
-                    icon: Icons.delete_outline),
-              ),
             _Header(request: r, office: office),
             if (!office && r.kind == RequestKind.lawyerCase && !hasLawyerConsent(r))
               LawyerConsentCard(request: r),
@@ -143,6 +133,20 @@ class RequestDetailScreen extends ConsumerWidget {
             // Round 18: opening the request = seen (ticks + "رسالة جديدة").
             _SeenMark(request: r, office: office),
             if (office) const OfficeModeStrip(),
+            if (office && r.deleted)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(AppSpace.m, 8, AppSpace.m, 0),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Pill(
+                    key: const Key('req-deleted-office'),
+                    text: t.reqDeletedByClient,
+                    bg: AppColors.errorSoft,
+                    fg: AppColors.error,
+                    icon: Icons.delete_outline,
+                  ),
+                ),
+              ),
             Expanded(
               child: ListView(
                 reverse: true,
