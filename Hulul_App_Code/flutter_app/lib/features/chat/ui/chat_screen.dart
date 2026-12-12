@@ -300,7 +300,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             ListTile(
               key: const Key('msg-delete'),
               leading: const Icon(Icons.delete_outline, color: Color(0xFFB64F50)),
-              title: Text(t.chatDelete, style: const TextStyle(color: const Color(0xFFB64F50))),
+              title: Text(t.chatDelete, style: const TextStyle(color: Color(0xFFB64F50))),
               onTap: () => Navigator.pop(c, 2),
             ),
             const SizedBox(height: 8),
@@ -1273,6 +1273,7 @@ class _OfficeInbox extends ConsumerWidget {
                     );
                   },
                 ),
+              ),
               },
             ),
           ),
