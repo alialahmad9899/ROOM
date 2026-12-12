@@ -490,5 +490,4 @@ class _WalletDocScreenState extends ConsumerState<WalletDocScreen> {
       ),
     );
   }
-  }
 }
