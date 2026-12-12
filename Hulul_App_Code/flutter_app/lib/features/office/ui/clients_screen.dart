@@ -305,7 +305,6 @@ class _Line extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        key: key,
         borderRadius: BorderRadius.circular(AppRadius.button),
         onTap: onTap,
         child: Padding(
