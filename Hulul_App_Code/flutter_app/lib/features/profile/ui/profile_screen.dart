@@ -9,7 +9,7 @@ import '../../../core/drafts.dart';
 import '../../../core/form_draft.dart';
 import '../../../core/account_gate.dart';
 import '../../../core/format.dart';
-import '../../../core/theme/app_theme.dart';
+import '../../../core/design/hulul_design.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/auth_repository.dart';
@@ -31,8 +31,18 @@ class ProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context);
     return Scaffold(
+      backgroundColor: HululDesign.clientCanvas,
       appBar: AppBar(
-        title: Text(signup ? t.signupTitle : t.profileTitle),
+        backgroundColor: HululDesign.clientCanvas,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        title: Text(
+          signup ? t.signupTitle : t.profileTitle,
+          style: const TextStyle(
+            color: HululDesign.clientInk,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
         automaticallyImplyLeading: !signup,
       ),
       body: ref.watch(profileProvider).when(
@@ -165,55 +175,110 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    final label = Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700);
-    String? check(ProfileProblem p, String msg) => _problems.contains(p) ? msg : null;
+    final intro = widget.signup ? t.signupIntro : t.profileIntro;
+
+    InputDecoration inputDecoration(String hint) => InputDecoration(
+          hintText: hint,
+          hintStyle: const TextStyle(
+            color: HululDesign.clientMuted,
+            fontSize: 13,
+          ),
+          filled: true,
+          fillColor: HululDesign.clientSurface,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 13,
+            vertical: 14,
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: HululDesign.clientLine),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: HululDesign.clientLine),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(
+              color: HululDesign.clientPrimary,
+              width: 1.5,
+            ),
+          ),
+          errorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: HululDesign.clientWarning),
+          ),
+          focusedErrorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(
+              color: HululDesign.clientWarning,
+              width: 1.5,
+            ),
+          ),
+        );
 
     Widget field(String title, Widget child) => Padding(
-          padding: const EdgeInsets.only(bottom: 14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(title, style: label),
-            const SizedBox(height: 6),
-            child,
-          ]),
+          padding: const EdgeInsets.only(bottom: 17),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  color: HululDesign.clientInk,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 7),
+              child,
+            ],
+          ),
         );
 
     return Form(
       key: _form,
       child: ListView(
-        padding: const EdgeInsets.all(AppSpace.m),
+        padding: const EdgeInsetsDirectional.fromSTEB(18, 10, 18, 30),
         children: [
-          // On the device only while there is no account.
           if (ref.watch(authEmailProvider).value == null) ...[
             const LocalNote(),
             const SizedBox(height: 12),
           ],
-          Container(
-            padding: const EdgeInsets.all(13),
-            decoration: BoxDecoration(
-              color: AppColors.softBlue,
-              borderRadius: BorderRadius.circular(AppRadius.tile),
-              border: Border.all(color: AppColors.line),
-            ),
+          HululPanel(
+            color: HululDesign.clientPrimaryDeep,
+            borderColor: HululDesign.clientPrimaryDeep,
+            padding: const EdgeInsets.all(18),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.person_pin_outlined, color: AppColors.primary, size: 21),
-                const SizedBox(width: 9),
+                const Icon(
+                  Icons.person_pin_outlined,
+                  color: Color(0xFFD7E6DC),
+                  size: 26,
+                ),
+                const SizedBox(width: 11),
                 Expanded(
                   child: Text(
-                    widget.signup ? t.signupIntro : t.profileIntro,
+                    intro,
                     style: const TextStyle(
-                      height: 1.5,
-                      fontSize: AppText.s,
-                      color: AppColors.ink,
+                      height: 1.55,
+                      fontSize: 13,
+                      color: Colors.white,
                     ),
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 14),
-          AppCard(
+          const SizedBox(height: 22),
+
+          HululSectionHeading(
+            title: t.profileTitle,
+            color: HululDesign.clientInk,
+          ),
+          HululPanel(
+            padding: const EdgeInsets.fromLTRB(15, 17, 15, 1),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -223,41 +288,78 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
                     key: const Key('pf-name'),
                     controller: _name,
                     textCapitalization: TextCapitalization.words,
-                    decoration: InputDecoration(hintText: t.profileNameHint),
-                    validator: (_) => check(ProfileProblem.name, t.profileNameBad),
+                    decoration: inputDecoration(t.profileNameHint),
+                    validator: (_) =>
+                        _problems.contains(ProfileProblem.name)
+                            ? t.profileNameBad
+                            : null,
                   ),
                 ),
                 field(
-                  widget.signup ? '${t.profileBirth} (${t.optional})' : t.profileBirth,
-                  Material(
-                    color: AppColors.surface,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.button),
-                      side: BorderSide(color: _birthError ? AppColors.error : AppColors.line),
-                    ),
-                    child: ListTile(
-                      key: const Key('pf-birth'),
-                      leading: const Icon(Icons.cake_outlined, color: AppColors.primary),
-                      title: Text(
-                        _birth == null ? t.pickDate : fmtDate(context, numericDate, _birth!),
-                        style: TextStyle(
-                          color: _birth == null ? AppColors.muted : AppColors.ink,
-                          fontWeight: _birth == null ? FontWeight.w400 : FontWeight.w700,
+                  widget.signup
+                      ? '${t.profileBirth} (${t.optional})'
+                      : t.profileBirth,
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      HululPanel(
+                        key: const Key('pf-birth'),
+                        color: HululDesign.clientSurface,
+                        borderColor: _birthError
+                            ? HululDesign.clientWarning
+                            : HululDesign.clientLine,
+                        padding: EdgeInsets.zero,
+                        onTap: _pickBirth,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 13,
+                            vertical: 13,
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.cake_outlined,
+                                color: HululDesign.clientPrimary,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  _birth == null
+                                      ? t.pickDate
+                                      : fmtDate(context, numericDate, _birth!),
+                                  style: TextStyle(
+                                    color: _birth == null
+                                        ? HululDesign.clientMuted
+                                        : HululDesign.clientInk,
+                                    fontWeight: _birth == null
+                                        ? FontWeight.w500
+                                        : FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                              const Icon(
+                                Icons.edit_calendar_outlined,
+                                color: HululDesign.clientPrimary,
+                                size: 19,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                      trailing: const Icon(Icons.edit_calendar_outlined, color: AppColors.primary),
-                      onTap: _pickBirth,
-                    ),
+                      if (_birthError) ...[
+                        const SizedBox(height: 5),
+                        Text(
+                          t.required,
+                          style: const TextStyle(
+                            color: HululDesign.clientWarning,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-                if (_birthError)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Text(
-                      t.required,
-                      style: const TextStyle(color: AppColors.error, fontSize: AppText.xs),
-                    ),
-                  ),
                 field(
                   t.profilePhone,
                   Directionality(
@@ -266,14 +368,16 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
                       key: const Key('pf-phone'),
                       controller: _phone,
                       keyboardType: TextInputType.phone,
-                      decoration: InputDecoration(
-                        hintText: '151 2345678',
+                      decoration: inputDecoration('151 2345678').copyWith(
                         prefixIcon: DialButton(
                           dial: _dial,
-                          onChanged: (d) => setState(() => _dial = d),
+                          onChanged: (dial) => setState(() => _dial = dial),
                         ),
                       ),
-                      validator: (_) => check(ProfileProblem.phone, t.profilePhoneBad),
+                      validator: (_) =>
+                          _problems.contains(ProfileProblem.phone)
+                              ? t.profilePhoneBad
+                              : null,
                     ),
                   ),
                 ),
@@ -284,28 +388,29 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
                     controller: _city,
                     maxLength: 80,
                     buildCounter: _noCounter,
+                    decoration: inputDecoration(t.profileCity),
                   ),
                 ),
               ],
             ),
           ),
-          // Owner 2026-11-25: insurer + insurance number left "معلوماتي";
-          // they live with the other numbers in أوراقي > أرقامي المهمة
-          // (still stored in the profile, so bookings and the card keep them).
+
           if (!widget.signup) ...[
-            Container(
+            const SizedBox(height: 16),
+            HululPanel(
               key: const Key('pf-numbers-hint'),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.softBlue,
-                borderRadius: BorderRadius.circular(AppRadius.tile),
-                border: Border.all(color: AppColors.line),
-              ),
+              color: HululDesign.clientRaised,
+              borderColor: HululDesign.clientRaised,
+              padding: const EdgeInsets.all(14),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.pin_outlined, color: AppColors.primary, size: 20),
-                  const SizedBox(width: 9),
+                  const Icon(
+                    Icons.pin_outlined,
+                    color: HululDesign.clientPrimary,
+                    size: 21,
+                  ),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -313,19 +418,32 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
                         Text(
                           t.profileNumbersHint,
                           style: const TextStyle(
-                            fontSize: AppText.s,
+                            fontSize: 12,
                             height: 1.5,
-                            color: AppColors.ink,
+                            color: HululDesign.clientInk,
                           ),
                         ),
                         TextButton.icon(
                           key: const Key('pf-numbers-go'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: HululDesign.clientPrimary,
+                            padding: const EdgeInsetsDirectional.only(
+                              start: 0,
+                              top: 8,
+                              bottom: 0,
+                            ),
+                          ),
                           onPressed: () => context.go('/wallet?tab=numbers'),
                           icon: Icon(
-                            Directionality.of(context) == TextDirection.rtl ? Icons.arrow_back : Icons.arrow_forward,
+                            Directionality.of(context) == TextDirection.rtl
+                                ? Icons.arrow_back
+                                : Icons.arrow_forward,
                             size: 18,
                           ),
-                          label: Text(t.profileNumbersGo),
+                          label: Text(
+                            t.profileNumbersGo,
+                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          ),
                         ),
                       ],
                     ),
@@ -333,15 +451,36 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
                 ],
               ),
             ),
-            const SizedBox(height: 12),
           ],
-          const SizedBox(height: 4),
-          Text(t.profilePrivacy, style: const TextStyle(fontSize: AppText.s, color: AppColors.muted)),
-          const SizedBox(height: AppSpace.l),
-          FilledButton(
-            key: const Key('pf-save'),
-            onPressed: _saving ? null : _save,
-            child: Text(widget.signup ? t.signupSave : t.profileSave),
+          const SizedBox(height: 18),
+          Text(
+            t.profilePrivacy,
+            style: const TextStyle(
+              fontSize: 12,
+              color: HululDesign.clientMuted,
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: 22),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              key: const Key('pf-save'),
+              style: FilledButton.styleFrom(
+                backgroundColor: HululDesign.clientPrimary,
+                foregroundColor: Colors.white,
+                disabledBackgroundColor: HululDesign.clientRaised,
+                padding: const EdgeInsets.symmetric(vertical: 15),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(13),
+                ),
+              ),
+              onPressed: _saving ? null : _save,
+              child: Text(
+                widget.signup ? t.signupSave : t.profileSave,
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+            ),
           ),
         ],
       ),
