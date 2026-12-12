@@ -589,7 +589,7 @@ class _CallScreenState extends ConsumerState<CallScreen> {
                               ),
                               _RoundButton(
                                 key: const Key('call-speaker'),
-                                icon: _c.speaker ? Icons.volume_up_rounded : Icons.volume_down_alt_rounded,
+                                icon: _c.speaker ? Icons.volume_up_rounded : Icons.volume_down_rounded,
                                 label: t.callSpeaker,
                                 color: _c.speaker ? accent : raised,
                                 iconColor: _c.speaker ? Colors.white : ink,
