@@ -230,12 +230,7 @@ class AttachmentsList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context);
-    if (files.isEmpty) {
-      return Text(
-        t.officeNothing,
-        style: const TextStyle(color: HululDesign.clientMuted, fontSize: 12),
-      );
-    }
+    if (files.isEmpty) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
