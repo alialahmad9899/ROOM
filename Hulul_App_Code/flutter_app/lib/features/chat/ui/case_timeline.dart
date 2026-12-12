@@ -212,4 +212,5 @@ class CaseEventCard extends StatelessWidget {
         ),
       ),
     );
-  }}
+  }
+}
