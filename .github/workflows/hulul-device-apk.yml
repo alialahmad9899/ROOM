@@ -1,0 +1,97 @@
+name: Hulul TECNO Spark 20C preview APKs
+
+on:
+  push:
+    branches:
+      - HLUL
+    paths:
+      - "Hulul_App_Code/flutter_app/**"
+      - ".github/workflows/hulul-device-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hulul-device-apk-${{ github.workflow }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build ARM64 client + admin APKs
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      HULUL_PREVIEW: "true"
+    defaults:
+      run:
+        working-directory: Hulul_App_Code/flutter_app
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android 17 SDK platform (API 37 preview)
+        shell: bash
+        run: |
+          yes | sdkmanager --licenses
+          yes | sdkmanager --channel=3 --install \
+            "platforms;android-37.0" \
+            "build-tools;37.0.0" \
+            "platform-tools"
+          sdkmanager --list_installed
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.50.1"
+          cache: true
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Build client preview (ARM64)
+        run: flutter build apk --release --flavor client --target-platform android-arm64
+
+      - name: Build administration preview (ARM64)
+        run: flutter build apk --release --flavor admin --dart-define=APP_FLAVOR=admin --target-platform android-arm64
+
+      - name: Verify APKs and prepare delivery files
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/tecno-spark-20c
+          cp build/app/outputs/flutter-apk/app-client-release.apk \
+            build/tecno-spark-20c/Hulul-Client-TECNO-Spark-20C-Preview.apk
+          cp build/app/outputs/flutter-apk/app-admin-release.apk \
+            build/tecno-spark-20c/Hulul-Admin-TECNO-Spark-20C-Preview.apk
+
+          AAPT="$ANDROID_HOME/build-tools/37.0.0/aapt"
+          APKSIGNER="$ANDROID_HOME/build-tools/37.0.0/apksigner"
+
+          "$AAPT" dump badging build/tecno-spark-20c/Hulul-Client-TECNO-Spark-20C-Preview.apk | grep "^package:"
+          "$AAPT" dump badging build/tecno-spark-20c/Hulul-Admin-TECNO-Spark-20C-Preview.apk | grep "^package:"
+          "$APKSIGNER" verify --verbose build/tecno-spark-20c/Hulul-Client-TECNO-Spark-20C-Preview.apk
+          "$APKSIGNER" verify --verbose build/tecno-spark-20c/Hulul-Admin-TECNO-Spark-20C-Preview.apk
+
+          cd build/tecno-spark-20c
+          sha256sum *.apk > SHA256SUMS.txt
+          ls -lh
+
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: hulul-tecno-spark-20c-apks
+          path: Hulul_App_Code/flutter_app/build/tecno-spark-20c/
+          if-no-files-found: error
+          retention-days: 30
