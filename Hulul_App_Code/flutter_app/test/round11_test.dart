@@ -198,7 +198,10 @@ void main() {
     _container(tester).read(officeTestModeProvider.notifier).set(true);
     await _settle(tester);
     // "اليوم" shows what needs action; each line opens the thing itself.
-    await tester.tap(find.byKey(const ValueKey('today-request-r1')));
+    await tester.tap(find.descendant(
+      of: find.byKey(const ValueKey('today-request-r1')),
+      matching: find.byType(InkWell),
+    ));
     await _settle(tester);
     await tester.tap(find.byKey(const Key('act-menu')));
     await tester.pumpAndSettle();
