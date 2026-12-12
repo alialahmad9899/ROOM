@@ -1,5 +1,6 @@
 import '../../features/office/ui/office_numbers.dart' show DirectoryReviewScreen;
 import '../theme/app_icons.dart';
+import '../design/hulul_design.dart';
 import '../../features/authority/ui/authority_screen.dart';
 import '../../features/providers/ui/partner_profile_screen.dart';
 import '../../features/letters/ui/letters_screen.dart';
@@ -238,81 +239,121 @@ class _Shell extends ConsumerWidget {
   final AccountGate? gate;
 
   static const _paths = ['/', '/requests', '/bookings', '/clients', '/chat', '/wallet'];
-  // Round 11 (owner 2026-12-02), same names in both apps:
-  // client: الرئيسية · طلباتي · مواعيدي · الرسائل · أوراقي
-  // admin:  اليوم · الطلبات · المواعيد · الزبائن · الرسائل
-  // Settings ("حسابي") is the round icon on top of the first tab.
+  // Keep the established branch indexes. The client and office have different
+  // destinations while preserving their separate role-specific navigation.
   static List<int> get _tabs => isAdminApp ? const [0, 1, 2, 3] : const [0, 1, 2, 5];
 
-  /// A tab behind the account (no account yet, or no name + phone): open
-  /// the sign-in / sign-up page instead. goBranch alone did nothing there
-  /// (owner round 9: "طلباتي" did not open until he had sent something).
   void _select(BuildContext context, int i) {
-    final to = gate?.redirect(Uri.parse(_paths[i]));
-    if (to != null) {
-      context.push(to);
+    final destination = gate?.redirect(Uri.parse(_paths[i]));
+    if (destination != null) {
+      context.push(destination);
       return;
     }
     shell.goBranch(i, initialLocation: i == shell.currentIndex);
   }
 
+  String _label(AppLocalizations t, int index) => switch (index) {
+        0 => isAdminApp ? t.navToday : t.navHome,
+        1 => isAdminApp ? t.navRequestsOffice : t.navRequests,
+        2 => isAdminApp ? t.navBookingsOffice : t.navBookings,
+        3 => t.navClients,
+        4 => t.navChat,
+        _ => t.navWallet,
+      };
+
+  (IconData, IconData) _icons(int index) => switch (index) {
+        0 => (Ph.house, Ph.houseFill),
+        1 => (Ph.tray, Ph.trayFill),
+        2 => (Icons.event_outlined, Icons.event),
+        3 => (Icons.folder_shared_outlined, Icons.folder_shared),
+        4 => (Ph.chatsCircle, Ph.chatsCircleFill),
+        _ => (Ph.folderUser, Ph.folderUserFill),
+      };
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context);
-    // Client: office news not seen yet; office: requests nobody opened yet.
-    // Round 18: the office tab also counts requests with a new client message.
+    final office = isAdminApp;
+    final canvas = office ? HululDesign.officeCanvas : HululDesign.clientCanvas;
+    final surface = office ? HululDesign.officeSurface : HululDesign.clientSurface;
+    final ink = office ? HululDesign.officeInk : HululDesign.clientInk;
+    final muted = office ? HululDesign.officeMuted : HululDesign.clientMuted;
+    final accent = office ? HululDesign.officePrimary : HululDesign.clientPrimary;
+    final line = office ? HululDesign.officeLine : HululDesign.clientLine;
+
     final seen = ref.watch(requestSeenProvider);
-    // Round 19 (owner): opening the request clears it from the badge (a
-    // new request counts until the office opens it once).
     final all = ref.watch(requestsProvider).value ?? const <ServiceRequest>[];
     final reqN = isAdminApp
         ? all
-            .where((r) =>
-                officeUnopened(r, onPhone: seen[r.id]) ||
-                hasNewMessage(r, office: true, onPhone: seen[r.id]))
+            .where((request) =>
+                officeUnopened(request, onPhone: seen[request.id]) ||
+                hasNewMessage(
+                  request,
+                  office: true,
+                  onPhone: seen[request.id],
+                ))
             .length
-        // Client: requests with an unread office line + bell items not seen.
-        : all.where((r) => hasNewMessage(r, office: false, onPhone: seen[r.id])).length +
-            unseenCount([for (final i in ref.watch(inboxProvider)) if (i.kind == InboxKind.provider) i],
-                ref.watch(inboxSeenProvider));
+        : all
+                .where((request) => hasNewMessage(
+                      request,
+                      office: false,
+                      onPhone: seen[request.id],
+                    ))
+                .length +
+            unseenCount(
+              [
+                for (final item in ref.watch(inboxProvider))
+                  if (item.kind == InboxKind.provider) item,
+              ],
+              ref.watch(inboxSeenProvider),
+            );
     final chatN = ref.watch(chatBadgeProvider);
-    // Round 20: a new message arrives while the app is open -> a short
-    // banner on whatever screen the user is on (not when that very request
-    // is already open). The list, the cards, the strip and this tab's badge
-    // update from the same provider.
-    ref.listen(requestsProvider, (prev, next) {
-      final now = next.value;
-      if (now == null) return;
-      final office = isAdminApp || ref.read(officeTestModeProvider);
-      final arrived = newMessageArrivals(prev?.value, now,
-          office: office, seen: ref.read(requestSeenProvider));
+
+    ref.listen(requestsProvider, (previous, next) {
+      final current = next.value;
+      if (current == null) return;
+      final isOfficeView = isAdminApp || ref.read(officeTestModeProvider);
+      final arrived = newMessageArrivals(
+        previous?.value,
+        current,
+        office: isOfficeView,
+        seen: ref.read(requestSeenProvider),
+      );
       if (arrived.isEmpty) return;
-      final r = arrived.first;
+      final request = arrived.first;
       final router = GoRouter.of(context);
       final here = router.routerDelegate.currentConfiguration.uri.path;
-      if (here == '/request/${r.id}') return;
-      final who = office
-          ? (r.clientName.isEmpty ? t.nmBannerClient : r.clientName)
+      if (here == '/request/${request.id}') return;
+      final sender = isOfficeView
+          ? (request.clientName.isEmpty ? t.nmBannerClient : request.clientName)
           : t.nmBannerOffice;
-      final m = ScaffoldMessenger.of(context);
-      m.hideCurrentSnackBar();
-      m.showSnackBar(SnackBar(
-        key: const Key('new-msg-banner'),
-        behavior: SnackBarBehavior.floating,
-        // On TOP like a chat banner: at the bottom it covered the send
-        // button of the request page (test round18).
-        margin: EdgeInsets.fromLTRB(12, 0, 12, MediaQuery.sizeOf(context).height - 150),
-        dismissDirection: DismissDirection.up,
-        duration: const Duration(seconds: 4),
-        content: Text(arrived.length > 1
-            ? t.nmBannerMany(arrived.length)
-            : t.nmBannerFrom(who)),
-        action: SnackBarAction(
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(
+          key: const Key('new-msg-banner'),
+          behavior: SnackBarBehavior.floating,
+          margin: EdgeInsets.fromLTRB(
+            12,
+            0,
+            12,
+            MediaQuery.sizeOf(context).height - 150,
+          ),
+          dismissDirection: DismissDirection.up,
+          duration: const Duration(seconds: 4),
+          content: Text(
+            arrived.length > 1
+                ? t.nmBannerMany(arrived.length)
+                : t.nmBannerFrom(sender),
+          ),
+          action: SnackBarAction(
             label: t.nmBannerOpen,
-            onPressed: () => router.push('/request/${r.id}')),
-      ));
+            onPressed: () => router.push('/request/${request.id}'),
+          ),
+        ),
+      );
     });
-    // Back on a tab -> home; back on home -> ask before leaving (owner 2026-11-23).
+
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) async {
@@ -323,84 +364,173 @@ class _Shell extends ConsumerWidget {
         }
         final leave = await showDialog<bool>(
           context: context,
-          builder: (c) => AlertDialog(
+          builder: (dialogContext) => AlertDialog(
             title: Text(t.exitTitle),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t.exitNo)),
-              FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(t.exitYes)),
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: Text(t.exitNo),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: Text(t.exitYes),
+              ),
             ],
           ),
         );
         if (leave == true) await SystemNavigator.pop();
       },
-      child: LiveRefresh(child: Scaffold(
-      body: shell,
-      // Shared Ice navigation surface for both client and admin flavors.
-      // Keep the existing destinations, tab indexes, badges and route selection.
-      bottomNavigationBar: Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 12, 4),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: AppColors.card,
-            borderRadius: BorderRadius.circular(AppRadius.card),
-            border: Border.all(color: AppColors.line),
-            boxShadow: appShadow,
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadius.card),
-            child: NavigationBar(
-              height: 72,
-              backgroundColor: AppColors.card,
-              surfaceTintColor: Colors.transparent,
-              labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-              // Admin app (owner 2026-12-01): no "أوراقي" tab.
-              selectedIndex: _tabs.contains(shell.currentIndex) ? _tabs.indexOf(shell.currentIndex) : 0,
-              onDestinationSelected: (i) => _select(context, _tabs[i]),
-              destinations: [
-                for (final i in _tabs) _dest(t, i, reqN: reqN, chatN: chatN),
-              ],
+      child: LiveRefresh(
+        child: Scaffold(
+          backgroundColor: canvas,
+          body: shell,
+          bottomNavigationBar: DecoratedBox(
+            decoration: BoxDecoration(
+              color: surface,
+              border: Border(top: BorderSide(color: line)),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(8, 7, 8, 5),
+                child: Row(
+                  children: [
+                    for (final index in _tabs)
+                      Expanded(
+                        child: _HululNavigationItem(
+                          key: switch (index) {
+                            1 => const Key('tab-requests'),
+                            2 => const Key('tab-bookings'),
+                            3 => const Key('tab-clients'),
+                            4 => const Key('tab-chat'),
+                            _ => null,
+                          },
+                          label: _label(t, index),
+                          icons: _icons(index),
+                          selected: shell.currentIndex == index,
+                          badge: index == 1
+                              ? reqN
+                              : (index == 4 ? chatN : 0),
+                          ink: ink,
+                          muted: muted,
+                          accent: accent,
+                          selectedFill: office
+                              ? const Color(0xFFE4EDF4)
+                              : const Color(0xFFE6EEE7),
+                          onTap: () => _select(context, index),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
       ),
-    )),
     );
   }
 }
 
-NavigationDestination _dest(AppLocalizations t, int i, {required int reqN, required int chatN}) {
-  Widget badge(int n, IconData icon) =>
-      Badge(isLabelVisible: n > 0, label: Text('$n'), child: Icon(icon));
-  return switch (i) {
-    0 => NavigationDestination(
-        icon: const Icon(Ph.house),
-        selectedIcon: const Icon(Ph.houseFill),
-        label: isAdminApp ? t.navToday : t.navHome),
-    1 => NavigationDestination(
-        key: const Key('tab-requests'),
-        icon: badge(reqN, Ph.tray),
-        selectedIcon: badge(reqN, Ph.trayFill),
-        label: isAdminApp ? t.navRequestsOffice : t.navRequests),
-    2 => NavigationDestination(
-        key: const Key('tab-bookings'),
-        icon: const Icon(Icons.event_outlined),
-        selectedIcon: const Icon(Icons.event),
-        label: isAdminApp ? t.navBookingsOffice : t.navBookings),
-    3 => NavigationDestination(
-        key: const Key('tab-clients'),
-        icon: const Icon(Icons.folder_shared_outlined),
-        selectedIcon: const Icon(Icons.folder_shared),
-        label: t.navClients),
-    4 => NavigationDestination(
-        key: const Key('tab-chat'),
-        icon: badge(chatN, Ph.chatsCircle),
-        selectedIcon: badge(chatN, Ph.chatsCircleFill),
-        label: t.navChat),
-    _ => NavigationDestination(
-        icon: const Icon(Ph.folderUser),
-        selectedIcon: const Icon(Ph.folderUserFill),
-        label: t.navWallet),
-  };
+class _HululNavigationItem extends StatelessWidget {
+  const _HululNavigationItem({
+    super.key,
+    required this.label,
+    required this.icons,
+    required this.selected,
+    required this.badge,
+    required this.ink,
+    required this.muted,
+    required this.accent,
+    required this.selectedFill,
+    required this.onTap,
+  });
+
+  final String label;
+  final (IconData, IconData) icons;
+  final bool selected;
+  final int badge;
+  final Color ink;
+  final Color muted;
+  final Color accent;
+  final Color selectedFill;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = selected ? icons.$2 : icons.$1;
+    final color = selected ? accent : muted;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(13),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                height: 34,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  alignment: Alignment.center,
+                  children: [
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      width: 49,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: selected ? selectedFill : Colors.transparent,
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(icon, size: 21, color: color),
+                    ),
+                    if (badge > 0)
+                      PositionedDirectional(
+                        top: -2,
+                        end: -3,
+                        child: Container(
+                          constraints: const BoxConstraints(minWidth: 17),
+                          height: 17,
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFB94D43),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: Colors.white, width: 1.3),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            badge > 99 ? '99+' : '$badge',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: selected ? ink : muted,
+                  fontSize: 10,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Round icon on top of the first tab: "حسابي" / settings (round 11).
