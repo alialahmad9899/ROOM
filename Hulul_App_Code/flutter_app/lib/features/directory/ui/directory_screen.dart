@@ -456,7 +456,7 @@ class _PlaceCard extends StatelessWidget {
                     ),
                     alignment: Alignment.center,
                     child: Icon(
-                      categoryIcon(place.category),
+                      Icons.place_outlined,
                       color: HululDesign.clientPrimary,
                       size: 22,
                     ),
