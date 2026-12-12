@@ -119,7 +119,7 @@ class PlaceDetailScreen extends StatelessWidget {
                     ),
                     if (info.arabic)
                       const HululStatusTag(
-                        label: 'العربية',
+                        label: t.arabicSpeaks,
                         foreground: HululDesign.clientPrimaryDeep,
                         background: Color(0xFFF0E5D4),
                       ),
@@ -149,7 +149,7 @@ class PlaceDetailScreen extends StatelessWidget {
           ],
           const SizedBox(height: 19),
           HululSectionHeading(
-            title: t.directoryContact,
+            title: t.openInMaps,
             color: HululDesign.clientInk,
           ),
           if (info.phone.isNotEmpty) ...[
