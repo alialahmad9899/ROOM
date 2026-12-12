@@ -9,7 +9,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
-import '../../../core/theme/app_theme.dart';
 import '../../../core/design/hulul_design.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../documents/data/attachment.dart';
@@ -99,6 +98,8 @@ class RecordVoiceEngine implements VoiceEngine {
 final voiceEngineProvider = Provider<VoiceEngine Function()>((ref) => RecordVoiceEngine.new);
 
 enum _Rec { idle, arming, locked, trashed }
+
+const _voiceDanger = Color(0xFFB64F50);
 
 /// The bottom bar of the chat, WhatsApp style (owner 2026-11-25): text
 /// field + one round button. Text typed = send. Empty = microphone:
@@ -325,7 +326,7 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                   key: const Key('chat-mic'),
                   icon: Icons.mic,
                   tooltip: t.voiceTapToRecord,
-                  color: AppColors.primary,
+                  color: HululDesign.clientPrimary,
                   iconColor: Colors.white,
                   onTap: _tapStart,
                 ),
@@ -408,9 +409,9 @@ class _LockedStrip extends StatelessWidget {
             key: const Key('voice-cancel'),
             tooltip: cancelTip,
             onPressed: onCancel,
-            icon: const Icon(Icons.delete_outline, color: AppColors.error),
+            icon: const Icon(Icons.delete_outline, color: _voiceDanger),
           ),
-          if (paused) const Icon(Icons.pause, color: AppColors.muted, size: 16) else const _Blink(),
+          if (paused) const Icon(Icons.pause, color: HululDesign.clientMuted, size: 16) else const _Blink(),
           const SizedBox(width: 8),
           Text(_clockMs(ms), style: _clockStyle),
           const SizedBox(width: 10),
@@ -421,8 +422,8 @@ class _LockedStrip extends StatelessWidget {
                 painter: _WavePainter(
                   bars,
                   1,
-                  AppColors.error.withValues(alpha: .75),
-                  AppColors.error.withValues(alpha: .75),
+                  _voiceDanger.withValues(alpha: .75),
+                  _voiceDanger.withValues(alpha: .75),
                 ),
               ),
             ),
@@ -431,7 +432,7 @@ class _LockedStrip extends StatelessWidget {
             key: const Key('voice-pause'),
             tooltip: pauseTip,
             onPressed: onPause,
-            icon: Icon(paused ? Icons.mic : Icons.pause_circle_outline, color: AppColors.primary),
+            icon: Icon(paused ? Icons.mic : Icons.pause_circle_outline, color: HululDesign.clientPrimary),
           ),
         ],
       ),
@@ -478,7 +479,7 @@ class _TrashStripState extends State<_TrashStrip> with SingleTickerProviderState
               child: Transform.scale(scale: 1.2 - v * .3, child: child),
             );
           },
-          child: const Icon(Icons.delete, color: AppColors.error, size: 26),
+          child: const Icon(Icons.delete, color: _voiceDanger, size: 26),
         ),
       ],
     ),
@@ -504,7 +505,7 @@ class _StripBox extends StatelessWidget {
 
 const _clockStyle = TextStyle(
   fontWeight: FontWeight.w700,
-  fontSize: AppText.m,
+  fontSize: 13,
   fontFeatures: [FontFeature.tabularFigures()],
 );
 
@@ -530,7 +531,7 @@ class _BlinkState extends State<_Blink> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) => FadeTransition(
     opacity: _c,
-    child: const Icon(Icons.fiber_manual_record, color: AppColors.error, size: 16),
+    child: const Icon(Icons.fiber_manual_record, color: _voiceDanger, size: 16),
   );
 }
 
@@ -689,57 +690,68 @@ class _VoicePlayerState extends ConsumerState<VoicePlayer> {
   @override
   Widget build(BuildContext context) {
     final mine = widget.mine;
-    final fg = mine ? Colors.white : AppColors.ink;
+    final foreground = mine ? Colors.white : HululDesign.clientInk;
     final played = mine || ref.watch(voicePlayedProvider).contains(widget.messageId);
     final started = _playing || _pos > Duration.zero;
     final shown = started ? _pos.inSeconds : widget.seconds;
     final bars = widget.wave ?? fallbackWave(widget.file.id);
     final progress = (_pos.inMilliseconds / _totalMs).clamp(0.0, 1.0);
     final rtl = Directionality.of(context) == TextDirection.rtl;
-    // Round 20 (owner): a small WhatsApp pill, at most ~65 % of the screen
-    // (bubble padding included) and about the height of a one-line text.
-    final screen = MediaQuery.sizeOf(context).width;
-    final width = (screen * 0.65 - 24).clamp(150.0, 210.0);
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final width = (screenWidth * .65 - 24).clamp(150.0, 218.0);
+    final active = mine ? Colors.white : HululDesign.clientPrimary;
+
     return SizedBox(
       key: const Key('voice-pill'),
       width: width,
       child: Row(
         children: [
-          InkResponse(
-            key: ValueKey('voice-play-${widget.file.id}'),
-            onTap: _toggle,
-            radius: 20,
-            child: Icon(
-              _playing ? Icons.pause_circle_filled : Icons.play_circle_fill,
-              color: mine ? AppColors.ice : AppColors.primary,
-              size: 32,
+          Semantics(
+            button: true,
+            label: _playing ? 'Pause voice message' : 'Play voice message',
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                key: ValueKey('voice-play-${widget.file.id}'),
+                customBorder: const CircleBorder(),
+                onTap: _toggle,
+                child: Padding(
+                  padding: const EdgeInsets.all(3),
+                  child: Icon(
+                    _playing ? Icons.pause_circle_filled_rounded : Icons.play_circle_fill_rounded,
+                    color: active,
+                    size: 34,
+                  ),
+                ),
+              ),
             ),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 7),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
                 LayoutBuilder(
-                  builder: (context, c) => GestureDetector(
+                  builder: (context, constraints) => GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onTapDown: (d) {
-                      final f = (d.localPosition.dx / c.maxWidth).clamp(0.0, 1.0);
-                      _seek(rtl ? 1 - f : f);
+                    onTapDown: (details) {
+                      final fraction =
+                          (details.localPosition.dx / constraints.maxWidth).clamp(0.0, 1.0);
+                      _seek(rtl ? 1 - fraction : fraction);
                     },
                     child: SizedBox(
-                      height: 20,
-                      width: c.maxWidth,
+                      height: 25,
+                      width: constraints.maxWidth,
                       child: Transform.flip(
-                        flipX: rtl, // bars start at the reading start
+                        flipX: rtl,
                         child: CustomPaint(
                           key: ValueKey('voice-wave-${widget.messageId}'),
                           painter: _WavePainter(
                             bars,
                             progress,
-                            mine ? AppColors.ice : AppColors.primary,
-                            fg.withValues(alpha: mine ? .45 : .3),
+                            active,
+                            foreground.withValues(alpha: mine ? .46 : .28),
                           ),
                         ),
                       ),
@@ -750,16 +762,21 @@ class _VoicePlayerState extends ConsumerState<VoicePlayer> {
                   children: [
                     Text(
                       voiceClock(shown),
-                      style: TextStyle(fontSize: AppText.xs, color: fg.withValues(alpha: .8)),
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: foreground.withValues(alpha: .82),
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
                     if (!played) ...[
-                      const SizedBox(width: 6),
+                      const SizedBox(width: 7),
                       Container(
                         key: ValueKey('voice-unplayed-${widget.messageId}'),
-                        width: 8,
-                        height: 8,
+                        width: 7,
+                        height: 7,
                         decoration: BoxDecoration(
-                          color: mine ? AppColors.ice : AppColors.primary,
+                          color: active,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -769,25 +786,29 @@ class _VoicePlayerState extends ConsumerState<VoicePlayer> {
               ],
             ),
           ),
-          // WhatsApp: speed chip only while the message plays.
           if (started) ...[
-            const SizedBox(width: 6),
-            InkWell(
-              key: ValueKey('voice-speed-${widget.messageId}'),
-              borderRadius: BorderRadius.circular(14),
-              onTap: _nextRate,
-              child: Container(
-                width: 36,
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: fg.withValues(alpha: .14),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Text(
-                  rateLabel(voiceRates[_rate]),
-                  textDirection: TextDirection.ltr,
-                  style: TextStyle(fontSize: AppText.xs, fontWeight: FontWeight.w800, color: fg),
+            const SizedBox(width: 7),
+            Material(
+              color: foreground.withValues(alpha: .14),
+              borderRadius: BorderRadius.circular(12),
+              child: InkWell(
+                key: ValueKey('voice-speed-${widget.messageId}'),
+                borderRadius: BorderRadius.circular(12),
+                onTap: _nextRate,
+                child: SizedBox(
+                  width: 37,
+                  height: 27,
+                  child: Center(
+                    child: Text(
+                      rateLabel(voiceRates[_rate]),
+                      textDirection: TextDirection.ltr,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: foreground,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -795,5 +816,4 @@ class _VoicePlayerState extends ConsumerState<VoicePlayer> {
         ],
       ),
     );
-  }
-}
+  }}
