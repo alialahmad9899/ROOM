@@ -6,6 +6,10 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Isolated device-preview builds can coexist with a production install.
+// Normal builds remain on the production application IDs.
+val hululPreview = System.getenv("HULUL_PREVIEW") == "true"
+
 android {
     namespace = "de.hulul.hulul"
     compileSdk = 37 // flutter_local_notifications + androidx.core 1.19 need 37
@@ -41,12 +45,21 @@ android {
     productFlavors {
         create("client") {
             dimension = "app"
-            resValue("string", "app_name", "حلول ألمانيا")
+            if (hululPreview) applicationIdSuffix = ".preview"
+            resValue(
+                "string",
+                "app_name",
+                if (hululPreview) "حلول ألمانيا • معاينة" else "حلول ألمانيا",
+            )
         }
         create("admin") {
             dimension = "app"
-            applicationIdSuffix = ".admin"
-            resValue("string", "app_name", "حلول – الإدارة")
+            applicationIdSuffix = if (hululPreview) ".admin.preview" else ".admin"
+            resValue(
+                "string",
+                "app_name",
+                if (hululPreview) "حلول – الإدارة • معاينة" else "حلول – الإدارة",
+            )
         }
     }
 
