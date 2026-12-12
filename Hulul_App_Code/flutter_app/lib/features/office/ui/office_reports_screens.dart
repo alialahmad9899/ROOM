@@ -460,7 +460,7 @@ class _Row extends StatelessWidget {
               width: 36,
               height: 36,
               decoration: BoxDecoration(
-                color: color == null ? AppColors.softBlue : color!.withOpacity(.10),
+                color: color == null ? AppColors.softBlue : color!.withValues(alpha: .10),
                 borderRadius: BorderRadius.circular(AppRadius.button),
               ),
               alignment: Alignment.center,
