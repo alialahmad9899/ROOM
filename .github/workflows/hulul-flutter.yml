@@ -25,7 +25,7 @@ concurrency:
 
 jobs:
   verify:
-    name: Analyze and test Flutter
+    name: Analyze and test client + admin
     runs-on: ubuntu-latest
     timeout-minutes: 60
     defaults:
@@ -52,3 +52,5 @@ jobs:
       - name: Client test suite
         run: flutter test --reporter expanded
 
+      - name: Administration test suite
+        run: flutter test --dart-define=APP_FLAVOR=admin --reporter expanded
