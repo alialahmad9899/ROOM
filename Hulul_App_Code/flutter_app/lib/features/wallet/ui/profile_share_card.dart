@@ -66,7 +66,7 @@ class _ProfileShareCardState extends ConsumerState<ProfileShareCard> {
         color: on ? AppColors.softBlue : AppColors.card,
         borderRadius: BorderRadius.circular(AppRadius.tile),
         border: Border.all(
-          color: on ? AppColors.primary.withOpacity(.4) : AppColors.line,
+          color: on ? AppColors.primary.withValues(alpha: .4) : AppColors.line,
           width: on ? 1.3 : 1,
         ),
         boxShadow: appShadow,
