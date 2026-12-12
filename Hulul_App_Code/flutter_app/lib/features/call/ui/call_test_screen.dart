@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 import '../../../core/server_config.dart';
-import '../../../core/theme/app_theme.dart';
+import '../../../core/design/hulul_design.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../chat/domain/voice_rules.dart' show voiceMime;
 import '../../chat/ui/voice_widgets.dart' show RecordVoiceEngine, VoiceEngine;
@@ -116,11 +116,11 @@ class _CallTestScreenState extends State<CallTestScreen> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final (netText, netColor) = switch (_net) {
-      null => (t.callTestNetChecking, AppColors.muted),
-      NetQuality.good => (t.callTestNetGood, AppColors.ok),
-      NetQuality.ok => (t.callTestNetOk, AppColors.ok),
-      NetQuality.weak => (t.callTestNetWeak, AppColors.error),
-      NetQuality.none => (t.callTestNetNone, AppColors.error),
+      null => (t.callTestNetChecking, HululDesign.clientMuted),
+      NetQuality.good => (t.callTestNetGood, HululDesign.clientSuccess),
+      NetQuality.ok => (t.callTestNetOk, HululDesign.clientPrimary),
+      NetQuality.weak => (t.callTestNetWeak, HululDesign.clientWarning),
+      NetQuality.none => (t.callTestNetNone, const Color(0xFFB64F50)),
     };
     final (title, sub) = switch (_step) {
       _Step.idle => (t.callTestTitle, t.callTestHint),
@@ -129,70 +129,144 @@ class _CallTestScreenState extends State<CallTestScreen> {
       _Step.done => (t.callTestDone, t.callTestDoneSub),
       _Step.noMic => (t.callMicDenied, ''),
     };
+    final recording = _step == _Step.recording;
+    final icon = _step == _Step.playing ? Icons.volume_up_rounded : Icons.mic_rounded;
+    final introColor = recording ? const Color(0xFFB64F50) : HululDesign.clientPrimary;
+
     return Scaffold(
-      appBar: AppBar(title: Text(t.callTestButton)),
+      backgroundColor: HululDesign.clientCanvas,
+      appBar: AppBar(
+        title: Text(t.callTestButton, style: const TextStyle(fontWeight: FontWeight.w800)),
+        backgroundColor: HululDesign.clientCanvas,
+        foregroundColor: HululDesign.clientInk,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+      ),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 28),
         children: [
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(AppRadius.card)),
-            child: Column(children: [
-              CircleAvatar(
-                radius: 42,
-                backgroundColor: _step == _Step.recording ? AppColors.error : AppColors.primary,
-                child: Icon(
-                  _step == _Step.playing ? Icons.volume_up : Icons.mic,
-                  size: 40,
-                  color: Colors.white,
+          Text(
+            t.callTestTitle,
+            style: const TextStyle(
+              color: HululDesign.clientInk,
+              fontSize: 25,
+              fontWeight: FontWeight.w800,
+              height: 1.2,
+            ),
+          ),
+          const SizedBox(height: 7),
+          Text(
+            t.callTestHint,
+            style: const TextStyle(color: HululDesign.clientMuted, fontSize: 14, height: 1.5),
+          ),
+          const SizedBox(height: 20),
+          HululPanel(
+            padding: const EdgeInsets.all(22),
+            radius: HululDesign.radiusLarge,
+            child: Column(
+              children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  width: 94,
+                  height: 94,
+                  decoration: BoxDecoration(
+                    color: introColor.withValues(alpha: .11),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: introColor.withValues(alpha: .22), width: 1.5),
+                  ),
+                  child: Icon(icon, size: 43, color: introColor),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Text(title,
+                const SizedBox(height: 19),
+                Text(
+                  title,
                   key: const Key('call-test-title'),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: AppText.xl, fontWeight: FontWeight.w800)),
-              if (sub.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                Text(sub, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted)),
-              ],
-              const SizedBox(height: 16),
-              if (_step == _Step.recording)
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: LinearProgressIndicator(
-                    value: _level,
-                    minHeight: 12,
-                    color: AppColors.ok,
-                    backgroundColor: AppColors.line,
+                  style: const TextStyle(
+                    color: HululDesign.clientInk,
+                    fontSize: 20,
+                    height: 1.25,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-              // No mic yet: after allowing it in the settings, try again.
-              if (_step == _Step.idle || _step == _Step.done || _step == _Step.noMic)
-                FilledButton.icon(
-                  key: const Key('call-test-start'),
-                  onPressed: _record,
-                  icon: const Icon(Icons.mic),
-                  label: Text(_step == _Step.done ? t.callTestAgain : t.callTestStart),
-                ),
-            ]),
+                if (sub.isNotEmpty) ...[
+                  const SizedBox(height: 7),
+                  Text(
+                    sub,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: HululDesign.clientMuted, fontSize: 13, height: 1.5),
+                  ),
+                ],
+                if (recording) ...[
+                  const SizedBox(height: 20),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: LinearProgressIndicator(
+                      value: _level,
+                      minHeight: 10,
+                      color: introColor,
+                      backgroundColor: HululDesign.clientRaised,
+                    ),
+                  ),
+                ],
+                if (_step == _Step.idle || _step == _Step.done || _step == _Step.noMic) ...[
+                  const SizedBox(height: 22),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      key: const Key('call-test-start'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: HululDesign.clientPrimary,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                      ),
+                      onPressed: _record,
+                      icon: const Icon(Icons.mic_rounded),
+                      label: Text(_step == _Step.done ? t.callTestAgain : t.callTestStart),
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
-          // Without a server (test build on the device) there is nothing to
-          // measure: no wrong "no internet" line.
           if (serverConfigured || widget.measure != null) ...[
-          const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(AppRadius.tile)),
-            child: Row(children: [
-              Icon(Icons.network_check, color: netColor),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(netText,
-                    key: const Key('call-test-net'), style: TextStyle(color: netColor, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 14),
+            HululPanel(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+              child: Row(
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: netColor.withValues(alpha: .12),
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(Icons.network_check_rounded, color: netColor, size: 22),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      netText,
+                      key: const Key('call-test-net'),
+                      style: TextStyle(color: netColor, fontWeight: FontWeight.w800, fontSize: 13),
+                    ),
+                  ),
+                  HululStatusTag(
+                    label: switch (_net) {
+                      null => '…',
+                      NetQuality.good => t.callTestNetGood,
+                      NetQuality.ok => t.callTestNetOk,
+                      NetQuality.weak => t.callTestNetWeak,
+                      NetQuality.none => t.callTestNetNone,
+                    },
+                    foreground: netColor,
+                    background: netColor.withValues(alpha: .10),
+                  ),
+                ],
               ),
-            ]),
-          ),
+            ),
           ],
         ],
       ),
