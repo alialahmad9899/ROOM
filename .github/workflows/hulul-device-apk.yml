@@ -46,8 +46,8 @@ jobs:
       - name: Install Android 17 SDK platform (API 37 preview)
         shell: bash
         run: |
-          yes | sdkmanager --licenses
-          yes | sdkmanager --channel=3 --install \
+          # setup-android already accepted available SDK licenses above.
+          sdkmanager --channel=3 --install \
             "platforms;android-37.0" \
             "build-tools;37.0.0" \
             "platform-tools"
