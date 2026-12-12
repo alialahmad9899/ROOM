@@ -12,6 +12,7 @@ import '../../interpret/ui/translators_screen.dart'
     show OpenOfficeCard, OpenTranslator, isTranslatorWord, openTranslatorsProvider;
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/design/hulul_design.dart';
 import '../../../core/widgets/choice_pill.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../l10n/app_localizations.dart';
@@ -95,52 +96,79 @@ class _DirectoryScreenState extends ConsumerState<DirectoryScreen> {
     final category = ref.watch(directoryCategoryProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text(t.homeDirectorySection)),
+      backgroundColor: HululDesign.clientCanvas,
+      appBar: AppBar(
+        backgroundColor: HululDesign.clientCanvas,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        title: Text(
+          t.homeDirectorySection,
+          style: const TextStyle(
+            color: HululDesign.clientInk,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpace.m, AppSpace.s, AppSpace.m, 0),
-            child: TextField(
-              key: const Key('directory-search'),
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search),
-                hintText: t.directorySearchHint,
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 16, 0),
+            child: HululPanel(
+              padding: const EdgeInsetsDirectional.fromSTEB(12, 1, 12, 1),
+              child: TextField(
+                key: const Key('directory-search'),
+                onChanged: (value) => setState(() => _query = value),
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(
+                    Icons.search,
+                    color: HululDesign.clientMuted,
+                  ),
+                  hintText: t.directorySearchHint,
+                  hintStyle: const TextStyle(
+                    color: HululDesign.clientMuted,
+                    fontSize: 13,
+                  ),
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                ),
               ),
-              onChanged: (v) => setState(() => _query = v),
             ),
           ),
-          // Primary navigation for the directory: categories first.
+          const SizedBox(height: 8),
           SizedBox(
-            height: 54,
+            height: 52,
             child: ListView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: AppSpace.m, vertical: AppSpace.s),
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 16, 4),
               children: [
                 _chip(t.catAll, null, category),
-                for (final c in PlaceCategory.values) _chip(categoryLabel(t, c), c, category),
+                for (final item in PlaceCategory.values)
+                  _chip(categoryLabel(t, item), item, category),
               ],
             ),
           ),
-          // Secondary filters are separated from the category selector.
           SizedBox(
-            height: 48,
+            height: 45,
             child: ListView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: AppSpace.m, vertical: AppSpace.xs),
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 2, 16, 2),
               children: [
                 Padding(
-                  padding: const EdgeInsetsDirectional.only(end: AppSpace.s),
+                  padding: const EdgeInsetsDirectional.only(end: 7),
                   child: Center(
                     child: ChoicePill(
                       key: const Key('dir-arabic'),
                       label: t.arabicSpeaks,
                       selected: _arabicOnly,
-                      onTap: () => setState(() => _arabicOnly = !_arabicOnly),
+                      onTap: () =>
+                          setState(() => _arabicOnly = !_arabicOnly),
                     ),
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsetsDirectional.only(end: AppSpace.s),
+                  padding: const EdgeInsetsDirectional.only(end: 7),
                   child: Center(
                     child: ChoicePill(
                       key: const Key('dir-providers'),
@@ -156,21 +184,21 @@ class _DirectoryScreenState extends ConsumerState<DirectoryScreen> {
           ),
           if (!_providers && specsFor(category) != null)
             SizedBox(
-              height: 44,
+              height: 43,
               child: ListView(
                 key: const Key('spec-row'),
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: AppSpace.m),
+                padding: const EdgeInsetsDirectional.fromSTEB(16, 2, 16, 2),
                 children: [
-                  for (final k in [null, ...specsFor(category)!.keys])
+                  for (final key in [null, ...specsFor(category)!.keys])
                     Padding(
-                      padding: const EdgeInsetsDirectional.only(end: AppSpace.s),
+                      padding: const EdgeInsetsDirectional.only(end: 7),
                       child: Center(
                         child: ChoicePill(
-                          key: ValueKey('spec-${k ?? 'all'}'),
-                          label: k == null ? t.catAll : specLabel(t, k),
-                          selected: _spec == k,
-                          onTap: () => setState(() => _spec = k),
+                          key: ValueKey('spec-${key ?? 'all'}'),
+                          label: key == null ? t.catAll : specLabel(t, key),
+                          selected: _spec == key,
+                          onTap: () => setState(() => _spec = key),
                         ),
                       ),
                     ),
@@ -180,82 +208,188 @@ class _DirectoryScreenState extends ConsumerState<DirectoryScreen> {
           if (_providers)
             Expanded(child: _ProviderList(query: _query))
           else
-          Expanded(
-            child: places.when(
-              loading: () => const LoadingView(),
-              error: (_, _) => ErrorView(onRetry: () => ref.invalidate(placesProvider)),
-              data: (all) {
-                final list = filterPlaces(all,
-                    category: category, query: _query, arabicOnly: _arabicOnly, spec: _spec);
-                // A search finds translators too (round 13): contact directly.
-                final unknown = unknownSpecPlaces(all,
-                    category: category, query: _query, arabicOnly: _arabicOnly, spec: _spec);
-                final people = !showTranslatorHits(category, _query)
-                    ? const <Widget>[]
-                    : _translatorHits(context, ref, _query);
-                if (list.isEmpty && people.isEmpty && unknown.isEmpty) {
-                  return EmptyView(
-                      message: _arabicOnly ? t.directoryArabicEmpty : t.directoryEmpty);
-                }
-                if (list.isEmpty) {
-                  return ListView(padding: const EdgeInsets.all(AppSpace.m), children: people);
-                }
-                return ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(AppSpace.m, 0, AppSpace.m, AppSpace.m),
-                  itemCount: list.length + 1 + (unknown.isEmpty ? 0 : unknown.length + 1),
-                  separatorBuilder: (_, _) => const SizedBox(height: AppSpace.s),
-                  itemBuilder: (context, i) {
-                    if (i == 0) {
-                      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        ...people,
-                        // Round 18: never promise open jobs.
-                        if (category == PlaceCategory.jobs)
-                          Container(
-                            key: const Key('jobs-note'),
-                            margin: const EdgeInsets.only(bottom: AppSpace.s),
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                                color: AppColors.warningSoft, borderRadius: BorderRadius.circular(AppRadius.button)),
-                            child: Text(t.jobsNote, style: const TextStyle(fontSize: AppText.s, height: 1.4)),
+            Expanded(
+              child: places.when(
+                loading: () => const LoadingView(),
+                error: (_, _) => ErrorView(
+                  onRetry: () => ref.invalidate(placesProvider),
+                ),
+                data: (all) {
+                  final list = filterPlaces(
+                    all,
+                    category: category,
+                    query: _query,
+                    arabicOnly: _arabicOnly,
+                    spec: _spec,
+                  );
+                  final unknown = unknownSpecPlaces(
+                    all,
+                    category: category,
+                    query: _query,
+                    arabicOnly: _arabicOnly,
+                    spec: _spec,
+                  );
+                  final people = !showTranslatorHits(category, _query)
+                      ? const <Widget>[]
+                      : _translatorHits(context, ref, _query);
+
+                  if (list.isEmpty && people.isEmpty && unknown.isEmpty) {
+                    return EmptyView(
+                      message: _arabicOnly
+                          ? t.directoryArabicEmpty
+                          : t.directoryEmpty,
+                    );
+                  }
+                  if (list.isEmpty) {
+                    return ListView(
+                      padding: const EdgeInsets.all(16),
+                      children: people,
+                    );
+                  }
+                  return ListView.separated(
+                    padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 24),
+                    itemCount: list.length +
+                        1 +
+                        (unknown.isEmpty ? 0 : unknown.length + 1),
+                    separatorBuilder: (_, _) => const SizedBox(height: 9),
+                    itemBuilder: (context, index) {
+                      if (index == 0) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            ...people,
+                            if (category == PlaceCategory.jobs)
+                              HululPanel(
+                                key: const Key('jobs-note'),
+                                color: HululDesign.clientWarningBg,
+                                borderColor: HululDesign.clientWarningBg,
+                                child: Text(
+                                  t.jobsNote,
+                                  style: const TextStyle(
+                                    color: HululDesign.clientWarning,
+                                    fontSize: 11,
+                                    height: 1.4,
+                                  ),
+                                ),
+                              ),
+                            Padding(
+                              padding: const EdgeInsetsDirectional.only(
+                                top: 4,
+                                bottom: 2,
+                              ),
+                              child: Text(
+                                t.directoryCount(list.length),
+                                style: const TextStyle(
+                                  color: HululDesign.clientMuted,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        );
+                      }
+                      if (index <= list.length) {
+                        return _PlaceCard(place: list[index - 1]);
+                      }
+                      if (index == list.length + 1) {
+                        return Padding(
+                          key: const Key('dir-unknown-head'),
+                          padding: const EdgeInsets.only(top: 8, bottom: 2),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                t.dirSpecUnknown(unknown.length),
+                                style: const TextStyle(
+                                  color: HululDesign.clientInk,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 14,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                t.dirSpecUnknownHint,
+                                style: const TextStyle(
+                                  color: HululDesign.clientMuted,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ],
                           ),
-                        Text(t.directoryCount(list.length),
-                            style: Theme.of(context).textTheme.labelLarge),
-                      ]);
-                    }
-                    if (i <= list.length) return _PlaceCard(place: list[i - 1]);
-                    if (i == list.length + 1) {
-                      return Padding(
-                        key: const Key('dir-unknown-head'),
-                        padding: const EdgeInsets.only(top: AppSpace.m),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(t.dirSpecUnknown(unknown.length),
-                              style: Theme.of(context).textTheme.titleSmall),
-                          Text(t.dirSpecUnknownHint,
-                              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.muted)),
-                        ]),
+                        );
+                      }
+                      return _PlaceCard(
+                        place: unknown[index - list.length - 2],
                       );
-                    }
-                    return _PlaceCard(place: unknown[i - list.length - 2]);
-                  },
-                );
-              },
+                    },
+                  );
+                },
+              ),
             ),
-          ),
         ],
       ),
     );
   }
 
-  Widget _chip(String label, PlaceCategory? c, PlaceCategory? selected) => Padding(
-        padding: const EdgeInsetsDirectional.only(end: AppSpace.s),
+  Widget _chip(
+    String label,
+    PlaceCategory? category,
+    PlaceCategory? selected,
+  ) =>
+      Padding(
+        padding: const EdgeInsetsDirectional.only(end: 7),
         child: Center(
-          child: ChoicePill(
+          child: _DirectoryCategoryChip(
             label: label,
-            selected: selected == c,
+            selected: selected == category,
             onTap: () {
               setState(() => _spec = null);
-              ref.read(directoryCategoryProvider.notifier).select(c);
+              ref.read(directoryCategoryProvider.notifier).select(category);
             },
+          ),
+        ),
+      );
+
+}
+
+class _DirectoryCategoryChip extends StatelessWidget {
+  const _DirectoryCategoryChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: selected
+            ? HululDesign.clientPrimaryDeep
+            : HululDesign.clientSurface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: BorderSide(
+            color: selected
+                ? HululDesign.clientPrimaryDeep
+                : HululDesign.clientLine,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            child: Text(
+              label,
+              style: TextStyle(
+                color: selected ? Colors.white : HululDesign.clientInk,
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
           ),
         ),
       );
@@ -270,176 +404,198 @@ class _PlaceCard extends StatelessWidget {
     final t = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    if (!ok) messenger.showSnackBar(SnackBar(content: Text(t.couldNotOpenLink)));
+    if (!ok) {
+      messenger.showSnackBar(SnackBar(content: Text(t.couldNotOpenLink)));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    final theme = Theme.of(context);
     final web = Uri.tryParse(place.website);
-    final canArrange = showArrangeEntries && bookablePlaces.contains(place.category);
-    return AppCard(
+    final canArrange =
+        showArrangeEntries && bookablePlaces.contains(place.category);
+
+    return HululPanel(
       padding: EdgeInsets.zero,
+      color: HululDesign.clientSurface,
+      borderColor: HululDesign.clientLine,
+      radius: HululDesign.radiusLarge,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            padding: const EdgeInsets.all(AppSpace.m),
-            decoration: const BoxDecoration(
-              color: AppColors.softBlue,
-              borderRadius: BorderRadius.vertical(
-                top: Radius.circular(AppRadius.card),
+          InkWell(
+            key: ValueKey('place-${place.id}'),
+            borderRadius: BorderRadius.circular(HululDesign.radiusLarge),
+            onTap: () => context.push(
+              '/place',
+              extra: PlaceInfo(
+                name: place.name,
+                kind: categoryLabel(t, place.category),
+                address: place.address,
+                mapsUri: place.mapsUri,
+                website: place.website,
+                phone: place.phone,
+                arabic: place.arabic,
+                actionLabel: canArrange ? t.bookViaHulul : null,
+                actionRoute: canArrange ? '/arrange' : null,
+                actionExtra: place,
               ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                InkWell(
-                  key: ValueKey('place-${place.id}'),
-                  borderRadius: BorderRadius.circular(AppRadius.button),
-                  onTap: () => context.push(
-                    '/place',
-                    extra: PlaceInfo(
-                      name: place.name,
-                      kind: categoryLabel(t, place.category),
-                      address: place.address,
-                      mapsUri: place.mapsUri,
-                      website: place.website,
-                      phone: place.phone,
-                      arabic: place.arabic,
-                      actionLabel: canArrange ? t.bookViaHulul : null,
-                      actionRoute: canArrange ? '/arrange' : null,
-                      actionExtra: place,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(15, 15, 15, 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: HululDesign.clientRaised,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      categoryIcon(place.category),
+                      color: HululDesign.clientPrimary,
+                      size: 22,
                     ),
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: Text(
                             place.name,
-                            style: theme.textTheme.titleMedium?.copyWith(
+                            style: const TextStyle(
+                              color: HululDesign.clientInk,
+                              fontSize: 15,
                               fontWeight: FontWeight.w800,
-                              color: AppColors.ink,
+                              height: 1.3,
                             ),
                           ),
-                          if (place.address.isNotEmpty) ...[
-                            const SizedBox(height: 4),
-                            Text(
+                        ),
+                        if (place.address.isNotEmpty) ...[
+                          const SizedBox(height: 5),
+                          Directionality(
+                            textDirection: TextDirection.ltr,
+                            child: Text(
                               place.address,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: AppColors.muted,
+                              style: const TextStyle(
+                                color: HululDesign.clientMuted,
+                                fontSize: 11,
                                 height: 1.4,
                               ),
                             ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 7,
-                  runSpacing: 7,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: AppColors.card,
-                        borderRadius: BorderRadius.circular(AppRadius.button),
-                        border: Border.all(color: AppColors.line),
-                      ),
-                      child: Text(
-                        categoryLabel(t, place.category),
-                        style: const TextStyle(
-                          color: AppColors.primaryStrong,
-                          fontSize: AppText.xs,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    if (place.arabic) const ArabicBadge(),
-                    if (place.official.isNotEmpty) const OfficialBadge(),
-                    if (place.hululOk) const HululOkBadge(),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 10, 4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (place.officialNames.isNotEmpty)
-                  Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(
-                          Icons.verified_outlined,
-                          color: AppColors.primary,
-                          size: 17,
-                        ),
-                        const SizedBox(width: 7),
-                        Expanded(
-                          child: Text(
-                            '${place.category == PlaceCategory.lawyer ? 'Fachanwalt: ' : ''}'
-                            '${place.officialNames.take(4).map(_displayName).join(', ')}'
-                            '${place.officialNames.length > 4 ? ' …' : ''}',
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: AppColors.muted,
-                              height: 1.4,
-                            ),
                           ),
-                        ),
+                        ],
                       ],
                     ),
                   ),
-                const Divider(height: 18),
-                Row(
+                  Icon(
+                    Directionality.of(context) == TextDirection.rtl
+                        ? Icons.chevron_left
+                        : Icons.chevron_right,
+                    size: 20,
+                    color: HululDesign.clientMuted,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(15, 0, 15, 11),
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                HululStatusTag(
+                  label: categoryLabel(t, place.category),
+                  foreground: HululDesign.clientPrimary,
+                  background: HululDesign.clientRaised,
+                ),
+                if (place.arabic) const ArabicBadge(),
+                if (place.official.isNotEmpty) const OfficialBadge(),
+                if (place.hululOk) const HululOkBadge(),
+              ],
+            ),
+          ),
+          if (place.officialNames.isNotEmpty)
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(15, 0, 15, 8),
+              child: Directionality(
+                textDirection: TextDirection.ltr,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (canArrange)
-                      Expanded(
-                        child: TextButton.icon(
-                          key: ValueKey('book-${place.id}'),
-                          style: TextButton.styleFrom(
-                            foregroundColor: AppColors.primary,
-                            alignment: AlignmentDirectional.centerStart,
-                            padding: EdgeInsets.zero,
-                          ),
-                          onPressed: () => context.push('/arrange', extra: place),
-                          icon: const Icon(Icons.event_available, size: 20),
-                          label: Text(
-                            t.bookViaHulul,
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                      )
-                    else
-                      const Spacer(),
-                    IconButton(
-                      tooltip: t.openInMaps,
-                      onPressed: () => _open(context, place.mapsUri),
-                      icon: const Icon(Icons.map_outlined, color: AppColors.primary),
+                    const Icon(
+                      Icons.verified_outlined,
+                      color: HululDesign.clientPrimary,
+                      size: 17,
                     ),
-                    if (web != null && web.hasScheme)
-                      IconButton(
-                        tooltip: t.website,
-                        onPressed: () => _open(context, web),
-                        icon: const Icon(Icons.language, color: AppColors.primary),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Text(
+                        '${place.category == PlaceCategory.lawyer ? 'Fachanwalt: ' : ''}'
+                        '${place.officialNames.take(4).map(_displayName).join(', ')}'
+                        '${place.officialNames.length > 4 ? ' …' : ''}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: HululDesign.clientMuted,
+                          fontSize: 11,
+                          height: 1.4,
+                        ),
                       ),
+                    ),
                   ],
                 ),
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(12, 2, 10, 5),
+            child: Row(
+              children: [
+                if (canArrange)
+                  Expanded(
+                    child: TextButton.icon(
+                      key: ValueKey('book-${place.id}'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: HululDesign.clientPrimary,
+                        alignment: AlignmentDirectional.centerStart,
+                        padding: EdgeInsets.zero,
+                      ),
+                      onPressed: () =>
+                          context.push('/arrange', extra: place),
+                      icon: const Icon(Icons.event_available, size: 19),
+                      label: Text(
+                        t.bookViaHulul,
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  )
+                else
+                  const Spacer(),
+                IconButton(
+                  tooltip: t.openInMaps,
+                  onPressed: () => _open(context, place.mapsUri),
+                  icon: const Icon(
+                    Icons.map_outlined,
+                    color: HululDesign.clientPrimary,
+                  ),
+                ),
+                if (web != null && web.hasScheme)
+                  IconButton(
+                    tooltip: t.website,
+                    onPressed: () => _open(context, web),
+                    icon: const Icon(
+                      Icons.language,
+                      color: HululDesign.clientPrimary,
+                    ),
+                  ),
               ],
             ),
           ),
