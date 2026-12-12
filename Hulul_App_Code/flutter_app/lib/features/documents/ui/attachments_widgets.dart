@@ -12,7 +12,7 @@ import 'package:printing/printing.dart' show PdfPreview;
 import '../../../core/vault.dart';
 import '../../consents/consent_gate.dart';
 import '../../../core/format.dart';
-import '../../../core/theme/app_theme.dart';
+import '../../../core/design/hulul_design.dart';
 import '../../../l10n/app_localizations.dart';
 import '../data/attachment.dart';
 import '../data/attachments_repository.dart';
@@ -98,75 +98,126 @@ class AttachmentsPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final full = files.length >= (single ? 1 : maxAttachments);
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      for (var i = 0; i < files.length; i++)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(AppRadius.button),
-            onTap: () => showFileBytes(context, files[i].name, files[i].bytes),
-            child: _FileRow(
-            name: files[i].name,
-            size: attachmentSize(t, files[i].bytes.length),
-            trailing: IconButton(
-              tooltip: t.attRemove,
-              icon: const Icon(Icons.close, color: AppColors.muted),
-              onPressed: () => onChanged([...files]..removeAt(i)),
-            ),
-          ),
-          ),
-        ),
-      if (!full) ...[
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            FilledButton.icon(
-              key: const Key('att-scan'),
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    final errorColor = const Color(0xFFB64F50);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (files.isEmpty)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+            decoration: BoxDecoration(
+              color: error ? const Color(0xFFF9ECEB) : HululDesign.clientRaised,
+              borderRadius: BorderRadius.circular(15),
+              border: Border.all(
+                color: error ? const Color(0xFFE4B9B7) : HululDesign.clientLine,
               ),
-              icon: const Icon(Icons.document_scanner_outlined, size: 19),
-              label: Text(t.scanBtn, maxLines: 1, overflow: TextOverflow.ellipsis),
-              onPressed: () async {
-                final pdf = await openScanner(context);
-                if (pdf != null) onChanged([...files, pdf]);
-              },
             ),
-            OutlinedButton.icon(
-              key: const Key('att-add'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.primary,
-                side: BorderSide(
-                  color: error ? AppColors.error : AppColors.line,
-                  width: error ? 1.4 : 1,
+            child: Row(
+              children: [
+                Icon(
+                  Icons.cloud_upload_outlined,
+                  size: 25,
+                  color: error ? errorColor : HululDesign.clientPrimary,
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              ),
-              icon: const Icon(Icons.attach_file, size: 19),
-              label: Text(buttonLabel ?? t.attAdd, maxLines: 1, overflow: TextOverflow.ellipsis),
-              onPressed: () async {
-                final picked = await pickAttachments(
-                  context,
-                  alreadyPicked: files.length,
-                  single: single,
-                );
-                if (picked.isNotEmpty) onChanged([...files, ...picked]);
-              },
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    t.attHint(maxAttachments),
+                    style: TextStyle(
+                      color: error ? errorColor : HululDesign.clientMuted,
+                      fontSize: 12,
+                      height: 1.45,
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        for (var i = 0; i < files.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 9),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(15),
+              onTap: () => showFileBytes(context, files[i].name, files[i].bytes),
+              child: _FileRow(
+                name: files[i].name,
+                size: attachmentSize(t, files[i].bytes.length),
+                trailing: IconButton(
+                  tooltip: t.attRemove,
+                  icon: const Icon(Icons.close_rounded, color: HululDesign.clientMuted),
+                  onPressed: () => onChanged([...files]..removeAt(i)),
+                ),
+              ),
+            ),
+          ),
+        if (!full) ...[
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  key: const Key('att-scan'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: HululDesign.clientPrimary,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 13),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                  ),
+                  icon: const Icon(Icons.document_scanner_outlined, size: 19),
+                  label: Text(t.scanBtn, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  onPressed: () async {
+                    final pdf = await openScanner(context);
+                    if (pdf != null) onChanged([...files, pdf]);
+                  },
+                ),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: OutlinedButton.icon(
+                  key: const Key('att-add'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: HululDesign.clientPrimary,
+                    backgroundColor: HululDesign.clientSurface,
+                    side: BorderSide(
+                      color: error ? errorColor : HululDesign.clientLine,
+                      width: error ? 1.5 : 1,
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 13),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                  ),
+                  icon: const Icon(Icons.attach_file_rounded, size: 19),
+                  label: Text(
+                    buttonLabel ?? t.attAdd,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  onPressed: () async {
+                    final picked = await pickAttachments(
+                      context,
+                      alreadyPicked: files.length,
+                      single: single,
+                    );
+                    if (picked.isNotEmpty) onChanged([...files, ...picked]);
+                  },
+                ),
+              ),
+            ],
+          ),
+        ],
+        if (files.isNotEmpty || full) ...[
+          const SizedBox(height: 9),
+          Text(
+            t.attHint(maxAttachments),
+            style: TextStyle(
+              fontSize: 11,
+              height: 1.4,
+              color: error ? errorColor : HululDesign.clientMuted,
+            ),
+          ),
+        ],
       ],
-      const SizedBox(height: 8),
-      Text(
-        t.attHint(maxAttachments),
-        style: TextStyle(
-          fontSize: AppText.xs,
-          height: 1.35,
-          color: error ? AppColors.error : AppColors.muted,
-        ),
-      ),
-    ]);
+    );
   }
 }
 
@@ -179,27 +230,38 @@ class AttachmentsList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context);
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      for (final a in files)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(AppRadius.button),
-            onTap: () => _show(context, ref, a),
-            child: _FileRow(
-              name: a.name,
-              size: attachmentSize(t, a.sizeBytes),
-              pdf: a.isPdf,
-              trailing: Padding(
+    if (files.isEmpty) {
+      return Text(
+        t.officeNothing,
+        style: const TextStyle(color: HululDesign.clientMuted, fontSize: 12),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final file in files)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(15),
+              onTap: () => _show(context, ref, file),
+              child: _FileRow(
+                name: file.name,
+                size: attachmentSize(t, file.sizeBytes),
+                pdf: file.isPdf,
+                trailing: Padding(
                   padding: const EdgeInsets.all(12),
-                  child: Icon(a.isPdf ? Icons.open_in_new : Icons.zoom_in,
-                      color: AppColors.muted)),
+                  child: Icon(
+                    file.isPdf ? Icons.open_in_new_rounded : Icons.zoom_in_rounded,
+                    color: HululDesign.clientMuted,
+                  ),
+                ),
+              ),
             ),
           ),
-        ),
-    ]);
+      ],
+    );
   }
-
   Future<void> _show(BuildContext context, WidgetRef ref, Attachment a) async {
     var bytes = await ref.read(attachmentStoreProvider).read(a.id);
     if (bytes != null && a.encrypted) {
@@ -217,7 +279,14 @@ Future<void> showFileBytes(BuildContext context, String name, Uint8List bytes) a
   if (name.toLowerCase().endsWith('.pdf')) {
     await Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => Scaffold(
-        appBar: AppBar(title: Text(name, textDirection: TextDirection.ltr)),
+        backgroundColor: HululDesign.clientCanvas,
+        appBar: AppBar(
+          title: Text(name, textDirection: TextDirection.ltr),
+          backgroundColor: HululDesign.clientCanvas,
+          foregroundColor: HululDesign.clientInk,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+        ),
         body: PdfPreview(
           build: (_) async => bytes,
           pdfFileName: name,
@@ -233,21 +302,62 @@ Future<void> showFileBytes(BuildContext context, String name, Uint8List bytes) a
   }
   await showDialog<void>(
     context: context,
-    builder: (c) => Dialog(
+    builder: (dialogContext) => Dialog(
+      backgroundColor: HululDesign.clientSurface,
+      insetPadding: const EdgeInsets.all(14),
       clipBehavior: Clip.antiAlias,
-      child: Stack(children: [
-        InteractiveViewer(child: Image.memory(bytes, fit: BoxFit.contain)),
-        PositionedDirectional(
-          top: 6,
-          end: 6,
-          child: IconButton.filled(
-            key: const Key('photo-share'),
-            style: IconButton.styleFrom(backgroundColor: const Color(0xCC0F2747)),
-            onPressed: () => shareFile(name, bytes),
-            icon: const Icon(Icons.share, color: Colors.white),
-          ),
+      child: SizedBox(
+        width: MediaQuery.sizeOf(dialogContext).width,
+        height: MediaQuery.sizeOf(dialogContext).height * .82,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(14, 8, 6, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textDirection: TextDirection.ltr,
+                      style: const TextStyle(
+                        color: HululDesign.clientInk,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    key: const Key('photo-share'),
+                    tooltip: AppLocalizations.of(dialogContext).share,
+                    onPressed: () => shareFile(name, bytes),
+                    icon: const Icon(
+                      Icons.share_outlined,
+                      color: HululDesign.clientPrimary,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: MaterialLocalizations.of(dialogContext).closeButtonTooltip,
+                    onPressed: () => Navigator.of(dialogContext).pop(),
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      color: HululDesign.clientMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Divider(height: 1, color: HululDesign.clientLine),
+            Expanded(
+              child: InteractiveViewer(
+                child: Center(
+                  child: Image.memory(bytes, fit: BoxFit.contain),
+                ),
+              ),
+            ),
+          ],
         ),
-      ]),
+      ),
     ),
   );
 }
@@ -264,33 +374,64 @@ class _FileRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isPdf = pdf || name.toLowerCase().endsWith('.pdf');
+    final fileColor = isPdf ? const Color(0xFFB64F50) : HululDesign.clientPrimary;
     return Container(
       padding: const EdgeInsetsDirectional.only(start: 12),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.tile),
-        border: Border.all(color: AppColors.line),
+        color: HululDesign.clientSurface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: HululDesign.clientLine),
       ),
-      child: Row(children: [
-        Icon(isPdf ? Icons.picture_as_pdf_outlined : Icons.image_outlined,
-            color: isPdf ? AppColors.error : AppColors.primary),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textDirection: TextDirection.ltr,
-                  style: const TextStyle(fontWeight: FontWeight.w600)),
-              Text(size, style: const TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
-            ]),
+      child: Row(
+        children: [
+          Container(
+            width: 37,
+            height: 37,
+            decoration: BoxDecoration(
+              color: fileColor.withValues(alpha: .10),
+              borderRadius: BorderRadius.circular(11),
+            ),
+            alignment: Alignment.center,
+            child: Icon(
+              isPdf ? Icons.picture_as_pdf_outlined : Icons.image_outlined,
+              color: fileColor,
+              size: 19,
+            ),
           ),
-        ),
-        ?trailing,
-        if (trailing == null) const SizedBox(width: 12),
-      ]),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 11),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textDirection: TextDirection.ltr,
+                    style: const TextStyle(
+                      color: HululDesign.clientInk,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    size,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: HululDesign.clientMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          ?trailing,
+          if (trailing == null) const SizedBox(width: 12),
+        ],
+      ),
     );
   }
 }
