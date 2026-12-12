@@ -2,9 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hulul/core/account_gate.dart';
 import 'package:hulul/core/app_flavor.dart';
 
-// Two apps from one code (2026-11-26). Tests run as the client app (no
-// flavor); the admin build is checked by `flutter build apk --flavor admin`
-// and on the phone.
+// CI runs this suite once as the default client app and once with
+// APP_FLAVOR=admin. Keep role assertions tied to the flavor under test.
 void main() {
   test('tests run as the client app', skip: isAdminApp, () {
     expect(isAdminApp, isFalse);
@@ -16,7 +15,14 @@ void main() {
     expect(roleFitsApp('admin'), isFalse);
   });
 
-  test('admin app signed out: sign-in and legal pages only', () {
+  test('admin app: only office roles fit', skip: !isAdminApp, () {
+    expect(isAdminApp, isTrue);
+    expect(roleFitsApp('client'), isFalse);
+    expect(roleFitsApp('staff'), isTrue);
+    expect(roleFitsApp('admin'), isTrue);
+  });
+
+  test('admin gate: signed-out users can access only sign-in and legal pages', () {
     expect(adminGateRedirect(Uri.parse('/login')), isNull);
     expect(adminGateRedirect(Uri.parse('/legal/privacy')), isNull);
     expect(adminGateRedirect(Uri.parse('/')), '/login');
