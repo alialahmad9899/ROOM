@@ -238,9 +238,10 @@ class _AgencyFolders extends StatelessWidget {
                   onPhone: seen[request.id],
                 ),
           );
-          return HululPanel(
-            key: ValueKey('folder-${agency.name}'),
+          return SizedBox(
             width: 142,
+            child: HululPanel(
+              key: ValueKey('folder-${agency.name}'),
             padding: const EdgeInsets.all(12),
             color: unread
                 ? const Color(0xFFE4EEE7)
@@ -291,6 +292,7 @@ class _AgencyFolders extends StatelessWidget {
                 ],
               ],
             ),
+          ),
           );
         },
       ),
