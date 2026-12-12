@@ -140,13 +140,13 @@ class OfficeDashboard extends ConsumerWidget {
     }
 
     Widget bookingLine(Booking booking, IconData icon) => _Line(
-          key: ValueKey('today-booking-\${booking.id}'),
+          key: ValueKey('today-booking-${booking.id}'),
           icon: icon,
           title: who(booking),
           sub: westernDigits(
-            '\${dayLabel(context, booking.start)} \${hm(context, booking.start)} · \${modeLabel(t, booking.mode)}',
+            '${dayLabel(context, booking.start)} ${hm(context, booking.start)} · ${modeLabel(t, booking.mode)}',
           ),
-          onTap: () => context.push('/booking/\${booking.id}'),
+          onTap: () => context.push('/booking/${booking.id}'),
         );
 
     final paymentWait = books.where((booking) =>
@@ -187,11 +187,11 @@ class OfficeDashboard extends ConsumerWidget {
         [
           for (final client in waitingClients)
             _Line(
-              key: ValueKey('today-chat-\${client.id}'),
+              key: ValueKey('today-chat-${client.id}'),
               icon: Icons.mark_chat_unread_outlined,
               title: client.name.isEmpty ? t.callClient : client.name,
               sub: t.nextWaitReply,
-              onTap: () => context.push('/client/\${client.id}?tab=appointments'),
+              onTap: () => context.push('/client/${client.id}?tab=appointments'),
             ),
         ],
       ),
@@ -200,11 +200,11 @@ class OfficeDashboard extends ConsumerWidget {
         [
           for (final request in freshRequests)
             _Line(
-              key: ValueKey('today-request-\${request.id}'),
+              key: ValueKey('today-request-${request.id}'),
               icon: Icons.assignment_outlined,
               title: request.clientName.isEmpty ? request.title : request.clientName,
-              sub: '\${agencyLabel(t, request.agency)} · \${request.title}',
-              onTap: () => context.push('/request/\${request.id}'),
+              sub: '${agencyLabel(t, request.agency)} · ${request.title}',
+              onTap: () => context.push('/request/${request.id}'),
             ),
         ],
       ),
@@ -214,11 +214,11 @@ class OfficeDashboard extends ConsumerWidget {
           for (final item in arranged)
             if (item.status == ArrangeStatus.searching)
               _Line(
-                key: ValueKey('today-arrange-\${item.id}'),
+                key: ValueKey('today-arrange-${item.id}'),
                 icon: Icons.event_note_outlined,
                 title: categoryLabel(t, item.category),
                 sub: item.reason,
-                onTap: () => context.push('/arranged/\${item.id}'),
+                onTap: () => context.push('/arranged/${item.id}'),
               ),
         ],
       ),
@@ -294,7 +294,7 @@ class OfficeDashboard extends ConsumerWidget {
                 Expanded(
                   child: HululDashboardMetric(
                     label: t.todayRequests,
-                    value: westernDigits('\${freshRequests.length}'),
+                    value: westernDigits('${freshRequests.length}'),
                     note: t.nextNewRequest,
                     accent: HululDesign.officePrimary,
                   ),
@@ -303,7 +303,7 @@ class OfficeDashboard extends ConsumerWidget {
                 Expanded(
                   child: HululDashboardMetric(
                     label: t.todayReply,
-                    value: westernDigits('\${waitingClients.length}'),
+                    value: westernDigits('${waitingClients.length}'),
                     note: t.nextWaitReply,
                     accent: HululDesign.officeWarning,
                   ),
@@ -312,7 +312,7 @@ class OfficeDashboard extends ConsumerWidget {
                 Expanded(
                   child: HululDashboardMetric(
                     label: t.todayCalls,
-                    value: westernDigits('\${todayBookings.length}'),
+                    value: westernDigits('${todayBookings.length}'),
                     note: t.todayCalls,
                     accent: HululDesign.officeAccent,
                   ),
@@ -374,7 +374,7 @@ class OfficeDashboard extends ConsumerWidget {
                       ),
                     ),
                     HululStatusTag(
-                      label: westernDigits('\${section.$2.length}'),
+                      label: westernDigits('${section.$2.length}'),
                       foreground: HululDesign.officePrimary,
                       background: const Color(0xFFE1EAF1),
                     ),
