@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/theme/app_theme.dart';
+import '../../core/design/hulul_design.dart';
 import '../../l10n/app_localizations.dart';
 import '../settings/language_button.dart';
 import '../settings/locale_controller.dart';
@@ -44,105 +44,138 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     final last = _page == pages.length - 1;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: HululDesign.clientCanvas,
       body: SafeArea(
-        child: Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
-            child: Row(children: [
-              const Flexible(child: LanguageButton(color: AppColors.primary)),
-              const Spacer(),
-              if (!last)
-                Flexible(
-                  child: TextButton(
-                    key: const Key('welcome-skip'),
-                    onPressed: _done,
-                    style: TextButton.styleFrom(foregroundColor: AppColors.primaryStrong),
-                    child: Text(t.welcomeSkip, maxLines: 1, overflow: TextOverflow.ellipsis),
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(12, 5, 12, 0),
+              child: Row(
+                children: [
+                  const Flexible(
+                    child: LanguageButton(color: HululDesign.clientPrimary),
                   ),
-                ),
-            ]),
-          ),
-          Expanded(
-            child: PageView(
-              controller: _pages,
-              onPageChanged: (i) => setState(() => _page = i),
-              children: [
-                for (final (icon, title, text) in pages)
-                  // Centred, and scrolls when the phone is turned (landscape
-                  // cut 31 px at 640x360, full check 2026-11-26).
-                  Center(
-                    child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(horizontal: 32),
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Container(
-                        width: 120,
-                        height: 120,
-                        decoration: BoxDecoration(
-                          color: AppColors.softBlue,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.line, width: 1.5),
-                          boxShadow: appShadow,
+                  const Spacer(),
+                  if (!last)
+                    Flexible(
+                      child: TextButton(
+                        key: const Key('welcome-skip'),
+                        onPressed: _done,
+                        style: TextButton.styleFrom(
+                          foregroundColor: HululDesign.clientPrimary,
                         ),
-                        child: Icon(icon, color: AppColors.primary, size: 56),
+                        child: Text(
+                          t.welcomeSkip,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                      const SizedBox(height: 32),
-                      Text(title,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: AppColors.ink,
-                            fontSize: AppText.xxl,
-                            height: 1.2,
-                            fontWeight: FontWeight.w800,
-                          )),
-                      const SizedBox(height: 14),
-                      Text(text,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: AppColors.muted,
-                            fontSize: AppText.l,
-                            height: 1.6,
-                          )),
-                    ]),
-                  )),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Expanded(
+              child: PageView(
+                controller: _pages,
+                onPageChanged: (index) => setState(() => _page = index),
+                children: [
+                  for (final (icon, title, text) in pages)
+                    Center(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 12),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            HululPanel(
+                              color: HululDesign.clientPrimaryDeep,
+                              borderColor: HululDesign.clientPrimaryDeep,
+                              radius: 30,
+                              padding: const EdgeInsets.all(27),
+                              child: Icon(
+                                icon,
+                                color: const Color(0xFFE3EEE6),
+                                size: 58,
+                              ),
+                            ),
+                            const SizedBox(height: 30),
+                            Text(
+                              title,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: HululDesign.clientInk,
+                                fontSize: 25,
+                                height: 1.25,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 13),
+                            Text(
+                              text,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: HululDesign.clientMuted,
+                                fontSize: 15,
+                                height: 1.65,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var index = 0; index < pages.length; index++)
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    margin: const EdgeInsets.symmetric(horizontal: 4),
+                    width: index == _page ? 24 : 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: index == _page
+                          ? HululDesign.clientPrimary
+                          : HululDesign.clientLine,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
               ],
             ),
-          ),
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            for (var i = 0; i < pages.length; i++)
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                margin: const EdgeInsets.symmetric(horizontal: 4),
-                width: i == _page ? 22 : 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: i == _page ? AppColors.primary : AppColors.ice,
-                  borderRadius: BorderRadius.circular(8),
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(22, 18, 22, 22),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  key: const Key('welcome-next'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: HululDesign.clientPrimary,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: last
+                      ? _done
+                      : () => _pages.nextPage(
+                            duration: const Duration(milliseconds: 300),
+                            curve: Curves.easeOut,
+                          ),
+                  child: Text(
+                    last ? t.welcomeStart : t.welcomeNext,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ),
-              ),
-          ]),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
-            child: SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                key: const Key('welcome-next'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                ),
-                onPressed: last
-                    ? _done
-                    : () => _pages.nextPage(
-                        duration: const Duration(milliseconds: 300), curve: Curves.easeOut),
-                child: Text(last ? t.welcomeStart : t.welcomeNext,
-                    style: const TextStyle(fontSize: AppText.l, fontWeight: FontWeight.w700)),
               ),
             ),
-          ),
-        ]),
+          ],
+        ),
       ),
     );
-  }
-}
+  }}
