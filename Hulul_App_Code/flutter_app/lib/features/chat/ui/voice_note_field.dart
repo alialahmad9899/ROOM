@@ -4,7 +4,7 @@ import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/theme/app_theme.dart';
+import '../../../core/design/hulul_design.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../documents/data/attachment.dart';
 import '../domain/voice_rules.dart';
@@ -133,64 +133,95 @@ class _VoiceRecordButtonState extends ConsumerState<VoiceRecordButton> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final clock = voiceClock(_ms ~/ 1000);
+    const recordingColor = Color(0xFFB64F50);
     if (widget.compact) {
-      return Row(mainAxisSize: MainAxisSize.min, children: [
-        if (_recording) ...[
-          IconButton(
-            key: const Key('voice-note-cancel'),
-            tooltip: t.cancel,
-            onPressed: _cancel,
-            icon: const Icon(Icons.delete_outline, color: AppColors.error),
-          ),
-          Text(clock, style: const TextStyle(color: AppColors.error, fontWeight: FontWeight.w700)),
-          const SizedBox(width: 6),
-        ],
-        Material(
-          color: _recording ? AppColors.error : AppColors.softBlue,
-          shape: const CircleBorder(),
-          child: InkWell(
-            key: const Key('voice-note-button'),
-            customBorder: const CircleBorder(),
-            onTap: _recording ? _stop : _start,
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Icon(_recording ? Icons.stop_rounded : Icons.mic,
-                  color: _recording ? Colors.white : AppColors.primary, size: 22),
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_recording) ...[
+            IconButton(
+              key: const Key('voice-note-cancel'),
+              tooltip: t.cancel,
+              onPressed: _cancel,
+              icon: const Icon(Icons.delete_outline_rounded, color: recordingColor),
+            ),
+            Text(
+              clock,
+              style: const TextStyle(
+                color: recordingColor,
+                fontWeight: FontWeight.w800,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
+            ),
+            const SizedBox(width: 7),
+          ],
+          Material(
+            color: _recording ? recordingColor : HululDesign.clientRaised,
+            shape: const CircleBorder(),
+            child: InkWell(
+              key: const Key('voice-note-button'),
+              customBorder: const CircleBorder(),
+              onTap: _recording ? _stop : _start,
+              child: SizedBox(
+                width: 47,
+                height: 47,
+                child: Icon(
+                  _recording ? Icons.stop_rounded : Icons.mic_rounded,
+                  color: _recording ? Colors.white : HululDesign.clientPrimary,
+                  size: 22,
+                ),
+              ),
             ),
           ),
-        ),
-      ]);
+        ],
+      );
     }
+
     return Material(
-      color: _recording ? AppColors.errorSoft : Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.button),
-        side: BorderSide(color: _recording ? AppColors.error : AppColors.line),
-      ),
+      color: _recording ? const Color(0xFFF8E6E5) : HululDesign.clientSurface,
+      borderRadius: BorderRadius.circular(15),
       child: InkWell(
         key: const Key('voice-note-button'),
-        borderRadius: BorderRadius.circular(AppRadius.button),
+        borderRadius: BorderRadius.circular(15),
         onTap: _recording ? _stop : _start,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          child: Row(children: [
-            Icon(_recording ? Icons.stop_circle : Icons.mic,
-                color: _recording ? AppColors.error : AppColors.primary),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(_recording ? t.voiceTapToStop(clock) : t.voiceTapToRecord,
-                  style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: _recording ? AppColors.error : AppColors.ink)),
-            ),
-            if (_recording)
-              IconButton(
-                key: const Key('voice-note-cancel'),
-                tooltip: t.cancel,
-                onPressed: _cancel,
-                icon: const Icon(Icons.delete_outline, color: AppColors.error),
+          padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 10, 12),
+          child: Row(
+            children: [
+              Container(
+                width: 39,
+                height: 39,
+                decoration: BoxDecoration(
+                  color: _recording ? recordingColor : HululDesign.clientRaised,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  _recording ? Icons.stop_rounded : Icons.mic_rounded,
+                  color: _recording ? Colors.white : HululDesign.clientPrimary,
+                ),
               ),
-          ]),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Text(
+                  _recording ? t.voiceTapToStop(clock) : t.voiceTapToRecord,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    height: 1.35,
+                    color: _recording ? recordingColor : HululDesign.clientInk,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+              if (_recording)
+                IconButton(
+                  key: const Key('voice-note-cancel'),
+                  tooltip: t.cancel,
+                  onPressed: _cancel,
+                  icon: const Icon(Icons.delete_outline_rounded, color: recordingColor),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -206,27 +237,34 @@ class RecordedVoiceChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    return Container(
+    return HululPanel(
       key: const Key('voice-note-ready'),
-      padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 4, 4),
-      decoration: BoxDecoration(
-        color: AppColors.okSoft,
-        borderRadius: BorderRadius.circular(AppRadius.button),
+      color: HululDesign.clientSuccessBg,
+      borderColor: HululDesign.clientSuccessBg,
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 5, 5, 5),
+      radius: HululDesign.radiusMedium,
+      child: Row(
+        children: [
+          const Icon(Icons.graphic_eq_rounded, color: HululDesign.clientSuccess),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Text(
+              t.voiceReady(voiceClock(voice.seconds)),
+              style: const TextStyle(
+                fontWeight: FontWeight.w800,
+                color: HululDesign.clientSuccess,
+                fontSize: 12,
+              ),
+            ),
+          ),
+          IconButton(
+            key: const Key('voice-note-remove'),
+            tooltip: t.cancel,
+            onPressed: onRemove,
+            icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFB64F50)),
+          ),
+        ],
       ),
-      child: Row(children: [
-        const Icon(Icons.graphic_eq, color: AppColors.ok),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(t.voiceReady(voiceClock(voice.seconds)),
-              style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.okInk)),
-        ),
-        IconButton(
-          key: const Key('voice-note-remove'),
-          tooltip: t.cancel,
-          onPressed: onRemove,
-          icon: const Icon(Icons.delete_outline, color: AppColors.error),
-        ),
-      ]),
     );
   }
 }
