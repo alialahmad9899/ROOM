@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/design/hulul_design.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/choice_pill.dart';
 import '../../../l10n/app_localizations.dart';
@@ -56,19 +57,29 @@ class _RequestsScreenState extends ConsumerState<RequestsScreen> {
     final t = AppLocalizations.of(context);
     final office = isAdminApp || ref.watch(officeTestModeProvider);
     final requests = ref.watch(requestsProvider);
+    final canvas = office ? HululDesign.officeCanvas : HululDesign.clientCanvas;
+    final ink = office ? HululDesign.officeInk : HululDesign.clientInk;
     return Scaffold(
+      backgroundColor: canvas,
       appBar: AppBar(
-        title: Text(office ? t.navRequestsOffice : t.navRequests),
+        backgroundColor: canvas,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        title: Text(
+          office ? t.navRequestsOffice : t.navRequests,
+          style: TextStyle(color: ink, fontWeight: FontWeight.w800),
+        ),
         actions: [if (isAdminApp) const SettingsIconButton()],
       ),
-      // Only clients start requests (owner 2026-12-02: the office must not).
       floatingActionButton: office
           ? null
           : FloatingActionButton.extended(
               key: const Key('req-new-fab'),
+              backgroundColor: HululDesign.clientPrimary,
+              foregroundColor: Colors.white,
               onPressed: () => context.push('/new-request'),
               icon: const Icon(Icons.add),
-              label: Text(t.newRequest, style: const TextStyle(fontWeight: FontWeight.w700)),
+              label: Text(t.newRequest, style: const TextStyle(fontWeight: FontWeight.w800)),
             ),
       body: requests.when(
         loading: () => const LoadingView(),
@@ -202,49 +213,83 @@ class _AgencyFolders extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final counts = <Agency, int>{};
-    for (final r in requests) {
-      counts[r.agency] = (counts[r.agency] ?? 0) + 1;
+    for (final request in requests) {
+      counts[request.agency] = (counts[request.agency] ?? 0) + 1;
     }
-    final agencies = [for (final a in Agency.values) if (counts.containsKey(a)) a];
+    final agencies = [
+      for (final agency in Agency.values)
+        if (counts.containsKey(agency)) agency,
+    ];
+
     return SizedBox(
-      height: 92,
+      height: 104,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: agencies.length,
         separatorBuilder: (_, _) => const SizedBox(width: 10),
-        itemBuilder: (context, i) {
-          final a = agencies[i];
-          final unread = requests.any((r) => r.agency == a && hasNewMessage(r, office: false, onPhone: seen[r.id]));
-          return InkWell(
-            key: ValueKey('folder-${a.name}'),
-            borderRadius: BorderRadius.circular(AppRadius.card),
-            onTap: () => context.push('/case/${a.name}'),
-            child: Container(
-              width: 128,
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: unread ? AppColors.softBlue : AppColors.card,
-                borderRadius: BorderRadius.circular(AppRadius.tile),
-                border: Border.all(
-                  color: unread ? AppColors.primary : AppColors.line,
-                  width: unread ? 1.4 : 1,
+        itemBuilder: (context, index) {
+          final agency = agencies[index];
+          final unread = requests.any(
+            (request) =>
+                request.agency == agency &&
+                hasNewMessage(
+                  request,
+                  office: false,
+                  onPhone: seen[request.id],
                 ),
-                boxShadow: appShadow,
-              ),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Icon(agencyIcon(a), color: AppColors.primary, size: 22),
-                  const Spacer(),
-                  Text('${counts[a]}',
-                      style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.primaryStrong)),
-                ]),
+          );
+          return HululPanel(
+            key: ValueKey('folder-${agency.name}'),
+            width: 142,
+            padding: const EdgeInsets.all(12),
+            color: unread
+                ? const Color(0xFFE4EEE7)
+                : HululDesign.clientSurface,
+            borderColor: unread
+                ? HululDesign.clientPrimary
+                : HululDesign.clientLine,
+            onTap: () => context.push('/case/${agency.name}'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      agencyIcon(agency),
+                      color: HululDesign.clientPrimary,
+                      size: 20,
+                    ),
+                    const Spacer(),
+                    HululStatusTag(
+                      label: '${counts[agency]}',
+                      foreground: HululDesign.clientPrimary,
+                      background: const Color(0xFFDDE9DE),
+                    ),
+                  ],
+                ),
                 const Spacer(),
-                Text(agencyLabel(t, a),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: AppText.s, fontWeight: FontWeight.w600, height: 1.3)),
-              ]),
+                Text(
+                  agencyLabel(t, agency),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: HululDesign.clientInk,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    height: 1.3,
+                  ),
+                ),
+                if (unread) ...[
+                  const SizedBox(height: 3),
+                  const Text(
+                    '●',
+                    style: TextStyle(
+                      color: HululDesign.clientAccent,
+                      fontSize: 8,
+                    ),
+                  ),
+                ],
+              ],
             ),
           );
         },
@@ -253,10 +298,18 @@ class _AgencyFolders extends StatelessWidget {
   }
 }
 
+
 class RequestCard extends ConsumerWidget {
   const RequestCard({super.key, required this.request});
 
   final ServiceRequest request;
+
+  String _turnLabel(AppLocalizations t, Turn turn, bool office) => switch (turn) {
+        Turn.fresh => office ? t.turnNewOffice : t.turnNewClient,
+        Turn.working => office ? t.turnWorkOffice : t.turnWorkClient,
+        Turn.client => office ? t.turnClientOffice : t.needsYouTag,
+        Turn.done => office ? t.turnDoneOffice : t.turnDoneClient,
+      };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -266,15 +319,28 @@ class RequestCard extends ConsumerWidget {
     final seen = ref.watch(requestSeenProvider)[r.id];
     final unread = unreadCount(r, office: office, onPhone: seen);
     final newMessage = hasNewMessage(r, office: office, onPhone: seen);
-    final allRequests = ref.watch(requestsProvider).value ?? const <ServiceRequest>[];
+    final allRequests =
+        ref.watch(requestsProvider).value ?? const <ServiceRequest>[];
     final onFile = vollmachtOnFile(allRequests, r);
+    final ink = office ? HululDesign.officeInk : HululDesign.clientInk;
+    final muted = office ? HululDesign.officeMuted : HululDesign.clientMuted;
+    final primary = office ? HululDesign.officePrimary : HululDesign.clientPrimary;
+    final raised = office ? HululDesign.officeRaised : HululDesign.clientRaised;
+    final line = office ? HululDesign.officeLine : HululDesign.clientLine;
+    final done = r.status == RequestStatus.done;
+    final turn = turnOf(r, onFile: onFile);
 
-    return AppCard(
+    return HululPanel(
+      key: ValueKey('request-card-${r.id}'),
       padding: EdgeInsets.zero,
+      color: office ? HululDesign.officeSurface : HululDesign.clientSurface,
+      borderColor: newMessage ? primary : line,
+      radius: HululDesign.radiusLarge,
       child: InkWell(
         onTap: () => context.push('/request/${r.id}'),
+        borderRadius: BorderRadius.circular(HululDesign.radiusLarge),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(15),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -282,15 +348,16 @@ class RequestCard extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
-                    width: 46,
-                    height: 46,
+                    width: 43,
+                    height: 43,
                     decoration: BoxDecoration(
-                      color: AppColors.softBlue,
-                      borderRadius: BorderRadius.circular(AppRadius.tile),
+                      color: raised,
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Icon(kindIcon(r.kind), color: AppColors.primary, size: 23),
+                    alignment: Alignment.center,
+                    child: Icon(kindIcon(r.kind), color: primary, size: 22),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 11),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -299,11 +366,11 @@ class RequestCard extends ConsumerWidget {
                           r.title,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: AppText.l,
-                            height: 1.3,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.ink,
+                          style: TextStyle(
+                            fontSize: 15,
+                            height: 1.35,
+                            fontWeight: FontWeight.w800,
+                            color: ink,
                           ),
                         ),
                         if (r.clientName.isNotEmpty) ...[
@@ -313,29 +380,40 @@ class RequestCard extends ConsumerWidget {
                             onTap: office && r.clientId != null
                                 ? () => context.push('/client/${r.clientId}')
                                 : null,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.person_outline, size: 16, color: AppColors.muted),
-                                const SizedBox(width: 5),
-                                Flexible(
-                                  child: Text(
-                                    r.clientCity.isEmpty
-                                        ? r.clientName
-                                        : '${r.clientName} · ${r.clientCity}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: AppColors.primaryStrong,
-                                      fontSize: AppText.s,
-                                      fontWeight: FontWeight.w600,
-                                      decoration: office && r.clientId != null
-                                          ? TextDecoration.underline
-                                          : null,
+                            borderRadius: BorderRadius.circular(6),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 2,
+                                horizontal: 2,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.person_outline_rounded,
+                                    size: 15,
+                                    color: muted,
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Flexible(
+                                    child: Text(
+                                      r.clientCity.isEmpty
+                                          ? r.clientName
+                                          : '${r.clientName} · ${r.clientCity}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: office ? primary : muted,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        decoration: office && r.clientId != null
+                                            ? TextDecoration.underline
+                                            : null,
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ],
@@ -343,86 +421,140 @@ class RequestCard extends ConsumerWidget {
                     ),
                   ),
                   if (unread > 0) ...[
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 7),
                     Container(
                       key: ValueKey('unread-bubble-${r.id}'),
-                      constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+                      constraints: const BoxConstraints(
+                        minWidth: 25,
+                        minHeight: 25,
+                      ),
                       padding: const EdgeInsets.symmetric(horizontal: 7),
                       alignment: Alignment.center,
-                      decoration: const BoxDecoration(
-                        color: AppColors.primary,
-                        shape: BoxShape.circle,
+                      decoration: BoxDecoration(
+                        color: primary,
+                        borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
                         '$unread',
                         style: const TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.w800,
-                          fontSize: AppText.xs,
+                          fontSize: 11,
                         ),
                       ),
                     ),
                   ],
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 13),
               Wrap(
-                spacing: 7,
+                spacing: 6,
                 runSpacing: 7,
                 children: [
-                  Pill(
-                    text: agencyLabel(t, r.agency),
-                    bg: AppColors.softBlue,
-                    fg: AppColors.primaryStrong,
+                  HululStatusTag(
+                    label: agencyLabel(t, r.agency),
+                    foreground: primary,
+                    background: raised,
                   ),
-                  Pill(
-                    text: kindLabel(t, r.kind),
-                    bg: AppColors.surface,
-                    fg: AppColors.muted,
+                  HululStatusTag(
+                    label: kindLabel(t, r.kind),
+                    foreground: muted,
+                    background: raised,
                   ),
-                  TurnPill(turn: turnOf(r, onFile: onFile), office: office),
+                  HululStatusTag(
+                    label: _turnLabel(t, turn, office),
+                    foreground: switch (turn) {
+                      Turn.done => office
+                          ? HululDesign.officeSuccess
+                          : HululDesign.clientSuccess,
+                      Turn.client when !office => HululDesign.clientWarning,
+                      Turn.fresh => office
+                          ? HululDesign.officeWarning
+                          : HululDesign.clientPrimary,
+                      _ => primary,
+                    },
+                    background: switch (turn) {
+                      Turn.done => office
+                          ? HululDesign.officeSuccessBg
+                          : HululDesign.clientSuccessBg,
+                      Turn.client when !office => HululDesign.clientWarningBg,
+                      Turn.fresh => office
+                          ? HululDesign.officeWarningBg
+                          : HululDesign.clientRaised,
+                      _ => raised,
+                    },
+                  ),
                   if (r.urgent)
-                    Pill(text: t.urgentTag, bg: AppColors.errorSoft, fg: AppColors.error),
+                    HululStatusTag(
+                      label: t.urgentTag,
+                      foreground: office
+                          ? HululDesign.officeWarning
+                          : HululDesign.clientWarning,
+                      background: office
+                          ? HululDesign.officeWarningBg
+                          : HululDesign.clientWarningBg,
+                    ),
                   if (newMessage)
-                    Pill(
+                    HululStatusTag(
                       key: ValueKey('new-msg-${r.id}'),
-                      text: t.newMessage,
-                      bg: AppColors.softBlue,
-                      fg: AppColors.primaryStrong,
-                      icon: Icons.mark_chat_unread_outlined,
+                      label: t.newMessage,
+                      foreground: primary,
+                      background: raised,
                     ),
                   if (office && r.deleted)
-                    Pill(
+                    HululStatusTag(
                       key: ValueKey('deleted-${r.id}'),
-                      text: t.reqDeletedByClient,
-                      bg: AppColors.errorSoft,
-                      fg: AppColors.error,
-                      icon: Icons.delete_outline,
+                      label: t.reqDeletedByClient,
+                      foreground: const Color(0xFFB64D43),
+                      background: const Color(0xFFF7E6E2),
                     ),
                   DeadlineChip(deadline: r.deadline, now: DateTime.now()),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 13),
+              Divider(height: 1, color: line),
+              const SizedBox(height: 11),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Expanded(child: StatusTracker(status: r.status)),
-                  if (r.status != RequestStatus.done &&
-                      r.clientEntries.every((e) => e.by != EntryBy.office))
+                  HululStatusTag(
+                    label: done ? t.reqDoneShort : t.reqOpen,
+                    foreground: done
+                        ? (office
+                            ? HululDesign.officeSuccess
+                            : HululDesign.clientSuccess)
+                        : (office
+                            ? HululDesign.officeWarning
+                            : HululDesign.clientWarning),
+                    background: done
+                        ? (office
+                            ? HululDesign.officeSuccessBg
+                            : HululDesign.clientSuccessBg)
+                        : (office
+                            ? HululDesign.officeWarningBg
+                            : HululDesign.clientWarningBg),
+                  ),
+                  const Spacer(),
+                  if (!done &&
+                      r.clientEntries.every(
+                        (entry) => entry.by != EntryBy.office,
+                      ))
                     Flexible(
                       child: Text(
-                        t.replyBy(formatDate(
-                          context,
-                          replyPromise(r.createdAt, urgent: r.urgent),
-                          time: true,
-                        )),
+                        t.replyBy(
+                          formatDate(
+                            context,
+                            replyPromise(r.createdAt, urgent: r.urgent),
+                            time: true,
+                          ),
+                        ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.end,
-                        style: const TextStyle(
-                          fontSize: AppText.xs,
-                          color: AppColors.muted,
-                          height: 1.3,
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: muted,
+                          height: 1.35,
                         ),
                       ),
                     ),
@@ -435,6 +567,7 @@ class RequestCard extends ConsumerWidget {
     );
   }
 }
+
 
 class ArrangeCard extends ConsumerWidget {
   const ArrangeCard({super.key, required this.request, this.office = false, bool? showUpload})
@@ -576,37 +709,58 @@ class _StartView extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(AppSpace.m, 28, AppSpace.m, 110),
+      padding: const EdgeInsetsDirectional.fromSTEB(18, 24, 18, 112),
       children: [
-        Center(
-          child: Container(
-            width: 72,
-            height: 72,
-            decoration: const BoxDecoration(color: AppColors.softBlue, shape: BoxShape.circle),
-            child: const Icon(Icons.inbox_outlined, size: 34, color: AppColors.primary),
+        HululPanel(
+          color: HululDesign.clientPrimaryDeep,
+          borderColor: HululDesign.clientPrimaryDeep,
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(
+                Icons.folder_open_rounded,
+                size: 30,
+                color: Color(0xFFD7E6DC),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                t.reqStartTitle,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 21,
+                  fontWeight: FontWeight.w800,
+                  height: 1.3,
+                ),
+              ),
+              const SizedBox(height: 7),
+              Text(
+                t.reqStartSub,
+                style: const TextStyle(
+                  color: Color(0xFFE1EBE4),
+                  fontSize: 13,
+                  height: 1.5,
+                ),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 14),
-        Text(t.reqStartTitle,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-                color: AppColors.ink, fontSize: AppText.xl, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 4),
-        Text(t.reqStartSub,
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.muted, fontSize: AppText.m)),
-        const SizedBox(height: 20),
+        const SizedBox(height: 22),
+        HululSectionHeading(
+          title: t.homeAllServices,
+          color: HululDesign.clientInk,
+        ),
         _StartCard(
           key: const Key('req-start-letter'),
-          icon: Icons.photo_camera_rounded,
+          icon: Icons.document_scanner_outlined,
           title: t.homeHeroTitle,
           sub: t.homeHeroSub,
           onTap: () => context.push('/new-request?start=scan'),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         _StartCard(
           key: const Key('req-start-consult'),
-          icon: Icons.headset_mic_rounded,
+          icon: Icons.support_agent,
           title: t.homeConsultTitle,
           sub: t.consultSub,
           onTap: () => context.push('/consult'),
@@ -631,49 +785,58 @@ class _StartCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  // Phase 5 (2026-11-26): same calm tile as the home (thin line, one colour).
-  Widget build(BuildContext context) => Material(
-          color: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.card),
-            side: const BorderSide(color: AppColors.line),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Row(children: [
-                Container(
-                  width: 50,
-                  height: 50,
-                  decoration: BoxDecoration(
-                    color: AppColors.softBlue,
-                    borderRadius: BorderRadius.circular(AppRadius.tile),
-                  ),
-                  child: Icon(icon, color: AppColors.primary, size: 26),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(title,
-                        style: const TextStyle(
-                            color: AppColors.ink,
-                            fontSize: AppText.l,
-                            fontWeight: FontWeight.w800,
-                            height: 1.3)),
-                    const SizedBox(height: 2),
-                    Text(sub,
-                        style: const TextStyle(
-                            color: AppColors.muted, fontSize: AppText.s, height: 1.4)),
-                  ]),
-                ),
-                Icon(
-                  Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right,
-                  color: AppColors.muted,
-                ),
-              ]),
+  Widget build(BuildContext context) => HululPanel(
+        onTap: onTap,
+        padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 14, 14),
+        child: Row(
+          children: [
+            Container(
+              width: 47,
+              height: 47,
+              decoration: BoxDecoration(
+                color: HululDesign.clientRaised,
+                borderRadius: BorderRadius.circular(13),
+              ),
+              alignment: Alignment.center,
+              child: Icon(
+                icon,
+                color: HululDesign.clientPrimary,
+                size: 24,
+              ),
             ),
-          ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      color: HululDesign.clientInk,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      height: 1.3,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    sub,
+                    style: const TextStyle(
+                      color: HululDesign.clientMuted,
+                      fontSize: 12,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              Directionality.of(context) == TextDirection.rtl
+                  ? Icons.chevron_left
+                  : Icons.chevron_right,
+              color: HululDesign.clientMuted,
+            ),
+          ],
+        ),
       );
 }
