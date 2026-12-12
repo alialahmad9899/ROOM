@@ -1177,6 +1177,8 @@ class _StatusBoard extends StatelessWidget {
       ],
     );
   }
+}
+
 class _ExpiryPill extends StatelessWidget {
   const _ExpiryPill({required this.state, required this.expiry, required this.now});
 
@@ -1319,6 +1321,8 @@ class _PeopleBar extends ConsumerWidget {
       ),
     );
   }
+}
+
 class _PersonCard extends StatelessWidget {
   const _PersonCard({
     required this.id,
@@ -1413,6 +1417,8 @@ class _PersonCard extends StatelessWidget {
       ),
     );
   }
+}
+
 ReminderTexts reminderTexts(AppLocalizations t) =>
     (title: t.notifTitle, body: (int days) => t.notifBody(days));
 
@@ -1472,6 +1478,7 @@ class _RemindersCard extends ConsumerWidget {
       ),
     );
   }
+}
 
 /// On/off for opening with fingerprint/face (only on phones that can).
 class _BiometricCard extends ConsumerStatefulWidget {
