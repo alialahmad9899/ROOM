@@ -291,4 +291,5 @@ class _PickTarget extends StatelessWidget {
         ],
       ),
     );
-  }}
+  }
+}
