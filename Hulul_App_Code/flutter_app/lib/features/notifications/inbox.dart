@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/theme/app_theme.dart';
+import '../../core/design/hulul_design.dart';
 import '../../l10n/app_localizations.dart';
 import '../office/data/announcements.dart';
 import '../providers/data/provider_application.dart';
@@ -191,118 +191,303 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final items = ref.watch(inboxProvider);
+
     return Scaffold(
+      backgroundColor: HululDesign.clientCanvas,
       appBar: AppBar(
-        title: Text(t.inboxTitle),
+        backgroundColor: HululDesign.clientCanvas,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        title: Text(
+          t.inboxTitle,
+          style: const TextStyle(
+            color: HululDesign.clientInk,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
         actions: [
           if (items.isNotEmpty)
             TextButton.icon(
               key: const Key('inbox-clear'),
-              style: TextButton.styleFrom(foregroundColor: Colors.white),
+              style: TextButton.styleFrom(
+                foregroundColor: HululDesign.clientWarning,
+              ),
               onPressed: () async {
                 final yes = await showDialog<bool>(
                   context: context,
-                  builder: (c) => AlertDialog(
+                  builder: (dialogContext) => AlertDialog(
                     title: Text(t.inboxClearQ),
                     actions: [
-                      TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t.cancel)),
+                      TextButton(
+                        onPressed: () => Navigator.pop(dialogContext, false),
+                        child: Text(t.cancel),
+                      ),
                       FilledButton(
                         key: const Key('inbox-clear-yes'),
-                        onPressed: () => Navigator.pop(c, true),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: HululDesign.clientWarning,
+                          foregroundColor: Colors.white,
+                        ),
+                        onPressed: () => Navigator.pop(dialogContext, true),
                         child: Text(t.inboxClear),
                       ),
                     ],
                   ),
                 );
-                if (yes == true) await ref.read(inboxHiddenProvider.notifier).clearAll(DateTime.now());
+                if (yes == true) {
+                  await ref
+                      .read(inboxHiddenProvider.notifier)
+                      .clearAll(DateTime.now());
+                }
               },
               icon: const Icon(Icons.delete_sweep_outlined),
               label: Text(t.inboxClear),
             ),
+          const SizedBox(width: 6),
         ],
       ),
       body: items.isEmpty
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpace.l),
-                child: Text(t.inboxEmpty,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: AppColors.muted, height: 1.6)),
-              ),
+          ? ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                const SizedBox(height: 45),
+                HululPanel(
+                  color: HululDesign.clientSurface,
+                  borderColor: HululDesign.clientLine,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 28,
+                  ),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 62,
+                        height: 62,
+                        decoration: BoxDecoration(
+                          color: HululDesign.clientRaised,
+                          borderRadius: BorderRadius.circular(19),
+                        ),
+                        alignment: Alignment.center,
+                        child: const Icon(
+                          Icons.notifications_none_rounded,
+                          color: HululDesign.clientPrimary,
+                          size: 31,
+                        ),
+                      ),
+                      const SizedBox(height: 13),
+                      Text(
+                        t.inboxEmpty,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: HululDesign.clientMuted,
+                          fontSize: 13,
+                          height: 1.6,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             )
           : ListView.separated(
-              padding: const EdgeInsets.all(AppSpace.m),
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 16, 28),
               itemCount: items.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 8),
-              itemBuilder: (context, i) {
-                final it = items[i];
-                final isNew = _seenBefore == null || it.at.isAfter(_seenBefore);
-                final (icon, color, text) = switch (it.kind) {
-                  InboxKind.answer => (Icons.forum_outlined, AppColors.primary, t.inboxAnswer),
-                  InboxKind.offer => (Icons.sell_outlined, AppColors.warning, t.nmOffer),
-                  InboxKind.papers => (Icons.post_add, AppColors.primary, t.nmPapers),
-                  InboxKind.vollmacht => (Icons.draw_outlined, AppColors.primary, t.nmVollmacht),
-                  InboxKind.rejected => (Icons.block, AppColors.error, t.inboxRejected),
-                  InboxKind.announcement => (Icons.campaign_outlined, AppColors.primary, t.annFromOffice),
-                  InboxKind.status => (
-                      Icons.flag,
-                      AppColors.ok,
-                      it.status == RequestStatus.done ? t.reqDoneLine : t.reqReopenLine
+              separatorBuilder: (_, _) => const SizedBox(height: 9),
+              itemBuilder: (context, index) {
+                final item = items[index];
+                final isNew =
+                    _seenBefore == null || item.at.isAfter(_seenBefore!);
+
+                final (icon, color, background, label) =
+                    switch (item.kind) {
+                  InboxKind.answer => (
+                      Icons.forum_outlined,
+                      HululDesign.clientPrimary,
+                      HululDesign.clientRaised,
+                      t.inboxAnswer,
                     ),
-                  InboxKind.provider => it.providerStatus == ApplicationStatus.approved
-                      ? (Icons.verified, AppColors.ok, t.provApproved)
-                      : (Icons.cancel_outlined, AppColors.error, t.provRejected),
+                  InboxKind.offer => (
+                      Icons.sell_outlined,
+                      HululDesign.clientWarning,
+                      HululDesign.clientWarningBg,
+                      t.nmOffer,
+                    ),
+                  InboxKind.papers => (
+                      Icons.post_add,
+                      HululDesign.clientPrimary,
+                      HululDesign.clientRaised,
+                      t.nmPapers,
+                    ),
+                  InboxKind.vollmacht => (
+                      Icons.draw_outlined,
+                      HululDesign.clientPrimary,
+                      HululDesign.clientRaised,
+                      t.nmVollmacht,
+                    ),
+                  InboxKind.rejected => (
+                      Icons.block,
+                      HululDesign.clientWarning,
+                      HululDesign.clientWarningBg,
+                      t.inboxRejected,
+                    ),
+                  InboxKind.announcement => (
+                      Icons.campaign_outlined,
+                      HululDesign.clientAccent,
+                      const Color(0xFFF3E8DC),
+                      t.annFromOffice,
+                    ),
+                  InboxKind.status => (
+                      Icons.flag_outlined,
+                      HululDesign.clientSuccess,
+                      HululDesign.clientSuccessBg,
+                      item.status == RequestStatus.done
+                          ? t.reqDoneLine
+                          : t.reqReopenLine,
+                    ),
+                  InboxKind.provider => item.providerStatus ==
+                          ApplicationStatus.approved
+                      ? (
+                          Icons.verified_outlined,
+                          HululDesign.clientSuccess,
+                          HululDesign.clientSuccessBg,
+                          t.provApproved,
+                        )
+                      : (
+                          Icons.cancel_outlined,
+                          HululDesign.clientWarning,
+                          HululDesign.clientWarningBg,
+                          t.provRejected,
+                        ),
                 };
-                // Swipe to delete (owner 2026-11-24), or the bin icon.
+
                 return Dismissible(
-                  key: ValueKey('inbox-${it.id}'),
+                  key: ValueKey('inbox-${item.id}'),
+                  direction: DismissDirection.endToStart,
                   background: Container(
                     alignment: AlignmentDirectional.centerEnd,
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     decoration: BoxDecoration(
-                        color: AppColors.errorSoft, borderRadius: BorderRadius.circular(AppRadius.tile)),
-                    child: const Icon(Icons.delete_outline, color: AppColors.error),
-                  ),
-                  onDismissed: (_) => ref.read(inboxHiddenProvider.notifier).hide(it),
-                  child: AppCard(
-                  padding: EdgeInsets.zero,
-                  child: ListTile(
-                    onTap: () => context.push(it.route),
-                    leading: Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: color.withValues(alpha: .10),
-                        borderRadius: BorderRadius.circular(AppRadius.button),
-                        border: Border.all(color: color.withValues(alpha: .12)),
+                      color: HululDesign.clientWarningBg,
+                      borderRadius: BorderRadius.circular(
+                        HululDesign.radiusMedium,
                       ),
-                      alignment: Alignment.center,
-                      child: Icon(icon, color: color, size: 21),
                     ),
-                    title: Text(text,
-                        style: TextStyle(
-                            fontWeight: isNew ? FontWeight.w800 : FontWeight.w500)),
-                    subtitle: Text('${it.title} · ${formatDate(context, it.at, time: true)}',
-                        maxLines: 2, overflow: TextOverflow.ellipsis),
-                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                      if (isNew)
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: const BoxDecoration(
-                            color: AppColors.primary,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      IconButton(
-                        key: ValueKey('inbox-del-${it.id}'),
-                        tooltip: t.delete,
-                        onPressed: () => ref.read(inboxHiddenProvider.notifier).hide(it),
-                        icon: const Icon(Icons.close, size: 20, color: AppColors.muted),
-                      ),
-                    ]),
+                    child: const Icon(
+                      Icons.delete_outline,
+                      color: HululDesign.clientWarning,
+                    ),
                   ),
-                ),
+                  onDismissed: (_) =>
+                      ref.read(inboxHiddenProvider.notifier).hide(item),
+                  child: HululPanel(
+                    key: ValueKey('inbox-panel-${item.id}'),
+                    padding: EdgeInsets.zero,
+                    color: HululDesign.clientSurface,
+                    borderColor: isNew
+                        ? HululDesign.clientPrimary
+                        : HululDesign.clientLine,
+                    radius: HululDesign.radiusMedium,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(
+                        HululDesign.radiusMedium,
+                      ),
+                      onTap: () => context.push(item.route),
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.fromSTEB(
+                          13,
+                          13,
+                          6,
+                          13,
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                color: background,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              alignment: Alignment.center,
+                              child: Icon(
+                                icon,
+                                color: color,
+                                size: 21,
+                              ),
+                            ),
+                            const SizedBox(width: 11),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          label,
+                                          style: TextStyle(
+                                            color: HululDesign.clientInk,
+                                            fontSize: 13,
+                                            fontWeight: isNew
+                                                ? FontWeight.w800
+                                                : FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                      if (isNew)
+                                        HululStatusTag(
+                                          label: t.newMessage,
+                                          foreground:
+                                              HululDesign.clientPrimary,
+                                          background:
+                                              HululDesign.clientRaised,
+                                        ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    item.title,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: HululDesign.clientMuted,
+                                      fontSize: 11,
+                                      height: 1.35,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    formatDate(
+                                      context,
+                                      item.at,
+                                      time: true,
+                                    ),
+                                    style: const TextStyle(
+                                      color: HululDesign.clientMuted,
+                                      fontSize: 10,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              key: ValueKey('inbox-del-${item.id}'),
+                              tooltip: t.delete,
+                              onPressed: () => ref
+                                  .read(inboxHiddenProvider.notifier)
+                                  .hide(item),
+                              icon: const Icon(
+                                Icons.close,
+                                size: 19,
+                                color: HululDesign.clientMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 );
               },
             ),
