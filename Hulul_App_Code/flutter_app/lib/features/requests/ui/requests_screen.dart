@@ -90,115 +90,211 @@ class _RequestsScreenState extends ConsumerState<RequestsScreen> {
   }
 
   Widget _clientList(AppLocalizations t, List<ServiceRequest> all) {
-    // Round 18: what the client deleted is gone from his list.
-    final list = [for (final r in all) if (!r.deleted) r];
-    final interpret = [for (final r in ref.watch(interpretProvider)) if (r.mine) r];
-    if (list.isEmpty && interpret.isEmpty) return const _StartView();
-    final h = Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700);
-    // Round 18 (owner): a new message moves its request to the top; what
-    // the office asks of the client (papers, price, Vollmacht) stays above all.
-    final sorted = newMessagesFirst(sortRequests(list), office: false, seen: ref.watch(requestSeenProvider));
-    final todo = [for (final r in sorted) if (needsClient(r, onFile: vollmachtOnFile(list, r))) r];
-    // Round 18 (point 1): pull down to reload; the last card always clears
-    // the "طلب جديد" button.
-    return RefreshIndicator(
-      onRefresh: () async => ref.invalidate(requestsProvider),
-      child: ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(AppSpace.m, AppSpace.m, AppSpace.m, 104),
-      children: [
-        const LocalNote(),
-        // Round 19 (owner): which request got a new message, on top.
-        NewMessagesStrip(requests: list, office: false),
-        if (todo.isNotEmpty) ...[
-          Text(t.needsYouTitle, style: h?.copyWith(color: AppColors.error)),
-          const SizedBox(height: 8),
-          for (final r in todo) ...[RequestCard(request: r), const SizedBox(height: 10)],
-          const SizedBox(height: 8),
-        ],
-        if (list.isNotEmpty) ...[
-          Text(t.myRequests, style: h),
-          const SizedBox(height: 10),
-          _AgencyFolders(requests: list, seen: ref.watch(requestSeenProvider)),
-          for (final r in sorted)
-            if (!todo.contains(r)) ...[const SizedBox(height: 10), RequestCard(request: r)],
-        ],
-        if (interpret.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          Text(t.myInterpret, style: h),
-          for (final r in interpret) ...[const SizedBox(height: 10), InterpretCard(request: r)],
-        ],
-      ],
-    ),
-    );
-  }
-
-  Widget _officeList(AppLocalizations t, List<ServiceRequest> list) {
-    final q = _q.trim().toLowerCase();
-    // New requests come first: open "new" while there is something new.
-    final f0 = _chosen ??
-        (list.any((r) => matchesFilter(r, RequestFilter.received))
-            ? RequestFilter.received
-            : RequestFilter.working);
-    final shown = [
-      // Round 18: a client's new message moves his request to the top.
-      for (final r in newMessagesFirst(sortRequests(list), office: true, seen: ref.watch(requestSeenProvider)))
-        // A typed name searches everything; search by name only, no topic
-        // filter (owner 2026-12-06).
-        if ((q.isNotEmpty || matchesFilter(r, f0)) && (q.isEmpty || r.clientName.toLowerCase().contains(q)))
-          r
-    ];
+    final list = [for (final request in all) if (!request.deleted) request];
     final interpret = [
-      for (final r in ref.watch(interpretProvider))
-        if (r.status == InterpretStatus.searching) r
+      for (final request in ref.watch(interpretProvider))
+        if (request.mine) request,
     ];
+    if (list.isEmpty && interpret.isEmpty) return const _StartView();
+
+    final sorted = newMessagesFirst(
+      sortRequests(list),
+      office: false,
+      seen: ref.watch(requestSeenProvider),
+    );
+    final todo = [
+      for (final request in sorted)
+        if (needsClient(
+          request,
+          onFile: vollmachtOnFile(list, request),
+        ))
+          request,
+    ];
+
     return RefreshIndicator(
       onRefresh: () async => ref.invalidate(requestsProvider),
       child: ListView(
-        padding: const EdgeInsets.all(AppSpace.m),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsetsDirectional.fromSTEB(18, 12, 18, 112),
         children: [
-          // Round 19 (owner): new client messages in ANY tab, on top.
-          NewMessagesStrip(requests: list, office: true),
-          TextField(
-            key: const Key('req-search'),
-            decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: t.reqSearchName),
-            onChanged: (v) => setState(() => _q = v),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final f in RequestFilter.values)
-                ChoicePill(
-                  key: ValueKey('rf-${f.name}'),
-                  label: switch (f) {
-                    RequestFilter.received => t.rfNew,
-                    RequestFilter.working => t.rfWorking,
-                    RequestFilter.done => t.rfDone,
-                  },
-                  selected: f0 == f,
-                  onTap: () => setState(() => _chosen = f),
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          if (shown.isEmpty)
-            Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(t.officeQueueEmpty,
-                  textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted)),
+          const LocalNote(),
+          NewMessagesStrip(requests: list, office: false),
+          if (todo.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            HululSectionHeading(
+              title: t.needsYouTitle,
+              color: HululDesign.clientWarning,
+              trailing: HululStatusTag(
+                label: '${todo.length}',
+                foreground: HululDesign.clientWarning,
+                background: HululDesign.clientWarningBg,
+              ),
             ),
-          for (final r in shown) ...[RequestCard(request: r), const SizedBox(height: 10)],
+            for (final request in todo) ...[
+              RequestCard(request: request),
+              const SizedBox(height: 10),
+            ],
+          ],
+          if (list.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            HululSectionHeading(
+              title: t.myRequests,
+              color: HululDesign.clientInk,
+            ),
+            _AgencyFolders(
+              requests: list,
+              seen: ref.watch(requestSeenProvider),
+            ),
+            for (final request in sorted)
+              if (!todo.contains(request)) ...[
+                const SizedBox(height: 10),
+                RequestCard(request: request),
+              ],
+          ],
           if (interpret.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(t.myInterpret, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.l)),
-            for (final r in interpret) ...[const SizedBox(height: 10), InterpretCard(request: r)],
+            const SizedBox(height: 18),
+            HululSectionHeading(
+              title: t.myInterpret,
+              color: HululDesign.clientInk,
+            ),
+            for (final request in interpret) ...[
+              const SizedBox(height: 8),
+              InterpretCard(request: request),
+            ],
           ],
         ],
       ),
     );
   }
+
+  Widget _officeList(AppLocalizations t, List<ServiceRequest> list) {
+    final query = _q.trim().toLowerCase();
+    final filter = _chosen ??
+        (list.any((request) => matchesFilter(request, RequestFilter.received))
+            ? RequestFilter.received
+            : RequestFilter.working);
+    final ordered = newMessagesFirst(
+      sortRequests(list),
+      office: true,
+      seen: ref.watch(requestSeenProvider),
+    );
+    final shown = [
+      for (final request in ordered)
+        if ((query.isNotEmpty || matchesFilter(request, filter)) &&
+            (query.isEmpty ||
+                request.clientName.toLowerCase().contains(query)))
+          request,
+    ];
+    final interpret = [
+      for (final request in ref.watch(interpretProvider))
+        if (request.status == InterpretStatus.searching) request,
+    ];
+
+    return RefreshIndicator(
+      onRefresh: () async => ref.invalidate(requestsProvider),
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 16, 26),
+        children: [
+          NewMessagesStrip(requests: list, office: true),
+          const SizedBox(height: 10),
+          HululPanel(
+            color: HululDesign.officeSurface,
+            borderColor: HululDesign.officeLine,
+            padding: const EdgeInsetsDirectional.fromSTEB(12, 1, 12, 1),
+            child: TextField(
+              key: const Key('req-search'),
+              onChanged: (value) => setState(() => _q = value),
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                prefixIcon: const Icon(
+                  Icons.search,
+                  color: HululDesign.officeMuted,
+                ),
+                hintText: t.reqSearchName,
+                hintStyle: const TextStyle(
+                  color: HululDesign.officeMuted,
+                  fontSize: 13,
+                ),
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 7,
+            runSpacing: 7,
+            children: [
+              for (final value in RequestFilter.values)
+                ChoicePill(
+                  key: ValueKey('rf-${value.name}'),
+                  label: switch (value) {
+                    RequestFilter.received => t.rfNew,
+                    RequestFilter.working => t.rfWorking,
+                    RequestFilter.done => t.rfDone,
+                  },
+                  selected: filter == value,
+                  onTap: () => setState(() => _chosen = value),
+                ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          HululSectionHeading(
+            title: t.navRequestsOffice,
+            description: query.isNotEmpty ? t.reqSearchName : null,
+            color: HululDesign.officeInk,
+            trailing: HululStatusTag(
+              label: '${shown.length}',
+              foreground: HululDesign.officePrimary,
+              background: HululDesign.officeRaised,
+            ),
+          ),
+          if (shown.isEmpty)
+            HululPanel(
+              color: HululDesign.officeSurface,
+              borderColor: HululDesign.officeLine,
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.inbox_outlined,
+                    color: HululDesign.officeMuted,
+                    size: 24,
+                  ),
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: Text(
+                      t.officeQueueEmpty,
+                      style: const TextStyle(
+                        color: HululDesign.officeMuted,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          for (final request in shown) ...[
+            RequestCard(request: request),
+            const SizedBox(height: 9),
+          ],
+          if (interpret.isNotEmpty) ...[
+            const SizedBox(height: 18),
+            HululSectionHeading(
+              title: t.myInterpret,
+              color: HululDesign.officeInk,
+            ),
+            for (final request in interpret) ...[
+              const SizedBox(height: 8),
+              InterpretCard(request: request),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+
 }
 
 /// One folder per office the client has requests with (owner 2026-11-23:
