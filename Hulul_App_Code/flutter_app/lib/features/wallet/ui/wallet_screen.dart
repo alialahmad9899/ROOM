@@ -7,10 +7,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/biometric_unlock.dart';
 import '../../../core/vault.dart';
-import '../../../core/widgets/choice_pill.dart';
 import '../../../core/widgets/pick_field.dart';
 import '../../consents/consent_store.dart';
 import '../../../core/format.dart';
+import '../../../core/design/hulul_design.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
 import 'package:go_router/go_router.dart';
@@ -113,15 +113,22 @@ class _WalletScreenState extends ConsumerState<WalletScreen> with WidgetsBinding
     return Listener(
       onPointerDown: (_) => _touch(),
       child: Scaffold(
+        backgroundColor: HululDesign.clientCanvas,
         appBar: AppBar(
-          title: Text(t.walletTitle),
+          backgroundColor: HululDesign.clientCanvas,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          title: Text(
+            t.walletTitle,
+            style: const TextStyle(color: HululDesign.clientInk, fontWeight: FontWeight.w800),
+          ),
           actions: [
             if (open)
               TextButton.icon(
                 key: const Key('wallet-lock'),
                 style: TextButton.styleFrom(
-                  foregroundColor: AppColors.primary,
-                  backgroundColor: AppColors.softBlue,
+                  foregroundColor: HululDesign.clientPrimary,
+                  backgroundColor: HululDesign.clientRaised,
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(AppRadius.button),
@@ -138,28 +145,30 @@ class _WalletScreenState extends ConsumerState<WalletScreen> with WidgetsBinding
             : open
                 ? Column(children: [
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                      child: Row(children: [
-                        Expanded(
-                          child: ChoicePill(
-                            key: const Key('wtab-papers'),
-                            icon: Icons.folder_copy_outlined,
-                            label: t.wTabPapers,
-                            selected: _tab == 0,
-                            onTap: () => setState(() => _tab = 0),
+                      padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 0),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: _WalletTabButton(
+                              key: const Key('wtab-papers'),
+                              icon: Icons.folder_copy_outlined,
+                              label: t.wTabPapers,
+                              selected: _tab == 0,
+                              onTap: () => setState(() => _tab = 0),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: ChoicePill(
-                            key: const Key('wtab-numbers'),
-                            icon: Icons.pin_outlined,
-                            label: t.wTabNumbers,
-                            selected: _tab == 1,
-                            onTap: () => setState(() => _tab = 1),
+                          const SizedBox(width: 9),
+                          Expanded(
+                            child: _WalletTabButton(
+                              key: const Key('wtab-numbers'),
+                              icon: Icons.pin_outlined,
+                              label: t.wTabNumbers,
+                              selected: _tab == 1,
+                              onTap: () => setState(() => _tab = 1),
+                            ),
                           ),
-                        ),
-                      ]),
+                        ],
+                      ),
                     ),
                     if (ref.watch(profileShareAvailableProvider))
                       const Padding(
@@ -187,28 +196,104 @@ class _WalletScreenState extends ConsumerState<WalletScreen> with WidgetsBinding
     );
   }
 }
+class _WalletTabButton extends StatelessWidget {
+  const _WalletTabButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: selected
+            ? HululDesign.clientPrimaryDeep
+            : HululDesign.clientSurface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(13),
+          side: BorderSide(
+            color: selected
+                ? HululDesign.clientPrimaryDeep
+                : HululDesign.clientLine,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, color: selected ? Colors.white : HululDesign.clientPrimary, size: 19),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: selected ? Colors.white : HululDesign.clientInk,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+}
 
 class _Intro extends StatelessWidget {
   const _Intro();
 
   @override
-  Widget build(BuildContext context) => Column(children: [
-        Container(
-          width: 76,
-          height: 76,
-          decoration: BoxDecoration(
-            color: AppColors.softBlue,
-            borderRadius: BorderRadius.circular(AppRadius.card),
-            border: Border.all(color: AppColors.line),
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    return HululPanel(
+      color: HululDesign.clientPrimaryDeep,
+      borderColor: HululDesign.clientPrimaryDeep,
+      padding: const EdgeInsets.all(19),
+      child: Column(
+        children: [
+          Container(
+            width: 66,
+            height: 66,
+            decoration: BoxDecoration(
+              color: const Color(0x26FFFFFF),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0x35FFFFFF)),
+            ),
+            alignment: Alignment.center,
+            child: const Icon(Icons.shield_outlined, color: Color(0xFFE3EEE6), size: 34),
           ),
-          child: const Icon(Icons.lock_outline_rounded, color: AppColors.primary, size: 36),
-        ),
-        const SizedBox(height: 12),
-        Text(AppLocalizations.of(context).walletNote,
-            textAlign: TextAlign.center, style: const TextStyle(height: 1.6)),
-        const SizedBox(height: 18),
-      ]);
+          const SizedBox(height: 13),
+          Text(
+            t.walletTitle,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 7),
+          Text(
+            t.walletNote,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Color(0xFFE3EEE6), fontSize: 13, height: 1.55),
+          ),
+        ],
+      ),
+    );
+  }
 }
+
+
 
 Widget _pinField(TextEditingController c, String label, {Key? key, VoidCallback? onDone}) =>
     TextField(
@@ -356,42 +441,70 @@ class _UnlockState extends ConsumerState<_Unlock> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final wait = ref.read(pinStoreProvider).waitUntil;
-    return ListView(padding: const EdgeInsets.all(AppSpace.l), children: [
-      const _Intro(),
-      if (wait != null) ...[
-        Text(t.pinWait(fmtDate(context, DateFormat.Hm, wait)),
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.error, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 12),
-        OutlinedButton(onPressed: () => setState(() {}), child: Text(t.retry)),
-      ] else ...[
-        _pinField(_pin, t.pinAsk, key: const Key('pin-open'), onDone: _open),
-        if (_error != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(_error!, style: const TextStyle(color: AppColors.error)),
+    return ListView(
+      padding: const EdgeInsetsDirectional.fromSTEB(18, 22, 18, 28),
+      children: [
+        const _Intro(),
+        const SizedBox(height: 25),
+        HululSectionHeading(title: t.pinAsk, color: HululDesign.clientInk),
+        HululPanel(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (wait != null) ...[
+                Text(
+                  t.pinWait(fmtDate(context, DateFormat.Hm, wait)),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: HululDesign.clientWarning, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton(onPressed: () => setState(() {}), child: Text(t.retry)),
+              ] else ...[
+                _pinField(_pin, t.pinAsk, key: const Key('pin-open'), onDone: _open),
+                if (_error != null) ...[
+                  const SizedBox(height: 8),
+                  Text(_error!, style: const TextStyle(color: HululDesign.clientWarning, fontSize: 12)),
+                ],
+                const SizedBox(height: 14),
+                FilledButton.icon(
+                  key: const Key('pin-open-btn'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: HululDesign.clientPrimary,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  onPressed: _busy ? null : _open,
+                  icon: _busy
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        )
+                      : const Icon(Icons.lock_open),
+                  label: Text(t.walletOpen, style: const TextStyle(fontWeight: FontWeight.w800)),
+                ),
+                if (_bio) ...[
+                  const SizedBox(height: 9),
+                  OutlinedButton.icon(
+                    key: const Key('bio-open'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: HululDesign.clientPrimary,
+                      side: const BorderSide(color: HululDesign.clientLine),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                    onPressed: _openBio,
+                    icon: const Icon(Icons.fingerprint),
+                    label: Text(t.bioOpen),
+                  ),
+                ],
+              ],
+            ],
           ),
-        const SizedBox(height: 14),
-        FilledButton.icon(
-          key: const Key('pin-open-btn'),
-          onPressed: _busy ? null : _open,
-          icon: _busy
-              ? const SizedBox(
-                  width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-              : const Icon(Icons.lock_open),
-          label: Text(t.walletOpen),
         ),
-        if (_bio) ...[
-          const SizedBox(height: 10),
-          OutlinedButton.icon(
-            key: const Key('bio-open'),
-            onPressed: _openBio,
-            icon: const Icon(Icons.fingerprint),
-            label: Text(t.bioOpen),
-          ),
-        ],
       ],
-    ]);
+    );
   }
 }
 
