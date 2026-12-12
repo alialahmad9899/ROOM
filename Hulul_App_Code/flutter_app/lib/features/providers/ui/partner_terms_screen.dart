@@ -48,7 +48,7 @@ class PartnerTermsScreen extends StatelessWidget {
                 ),
               ),
               HululStatusTag(
-                label: 'Stand: ' + partnerTermsVersion,
+                label: 'Stand: $partnerTermsVersion',
                 foreground: HululDesign.clientPrimaryDeep,
                 background: HululDesign.clientRaised,
               ),
