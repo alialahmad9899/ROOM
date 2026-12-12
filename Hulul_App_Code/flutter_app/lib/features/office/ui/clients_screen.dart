@@ -456,60 +456,196 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    final q = _q.trim().toLowerCase();
+    final query = _q.trim().toLowerCase();
+    final all = ref.watch(officeClientsProvider);
     final list = [
-      for (final c in ref.watch(officeClientsProvider))
-        if (q.isEmpty || c.name.toLowerCase().contains(q) || c.phone.contains(q)) c
+      for (final client in all)
+        if (query.isEmpty ||
+            client.name.toLowerCase().contains(query) ||
+            client.phone.toLowerCase().contains(query))
+          client,
     ];
+    final waiting = all.where((client) => client.needsOffice).length;
+
     return Scaffold(
-      appBar: AppBar(title: Text(t.officeClients), actions: const [SettingsIconButton()]),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpace.m),
-        children: [
-          TextField(
-            key: const Key('clients-search'),
-            decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: t.officeClientsSearch),
-            onChanged: (v) => setState(() => _q = v),
+      backgroundColor: HululDesign.officeCanvas,
+      appBar: AppBar(
+        backgroundColor: HululDesign.officeCanvas,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        title: Text(
+          t.officeClients,
+          style: const TextStyle(
+            color: HululDesign.officeInk,
+            fontWeight: FontWeight.w800,
           ),
-          const SizedBox(height: 10),
-          if (list.isEmpty)
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(t.clientFileNone, style: const TextStyle(color: AppColors.muted)),
+        ),
+        actions: const [SettingsIconButton(), SizedBox(width: 8)],
+      ),
+      body: ListView(
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 26),
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: HululDashboardMetric(
+                  label: t.officeClients,
+                  value: westernDigits('${all.length}'),
+                  note: t.officeDashTitle,
+                ),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: HululDashboardMetric(
+                  label: t.todayReply,
+                  value: westernDigits('$waiting'),
+                  note: t.nextWaitReply,
+                  accent: HululDesign.officeWarning,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 15),
+          HululPanel(
+            padding: const EdgeInsetsDirectional.fromSTEB(12, 1, 12, 1),
+            color: HululDesign.officeSurface,
+            borderColor: HululDesign.officeLine,
+            child: TextField(
+              key: const Key('clients-search'),
+              onChanged: (value) => setState(() => _q = value),
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                prefixIcon: const Icon(
+                  Icons.search,
+                  color: HululDesign.officeMuted,
+                ),
+                hintText: t.officeClientsSearch,
+                hintStyle: const TextStyle(
+                  color: HululDesign.officeMuted,
+                  fontSize: 13,
+                ),
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
               ),
             ),
-          for (final c in list)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: AppCard(
-                padding: EdgeInsets.zero,
-                child: ListTile(
-                  key: ValueKey('client-${c.id}'),
-                  leading: CircleAvatar(
-                    backgroundColor: AppColors.softBlue,
+          ),
+          const SizedBox(height: 18),
+          HululSectionHeading(
+            title: t.officeClients,
+            description: query.isEmpty ? t.officeDashTitle : t.officeClientsSearch,
+            color: HululDesign.officeInk,
+            trailing: HululStatusTag(
+              label: westernDigits('${list.length}'),
+              foreground: HululDesign.officePrimary,
+              background: HululDesign.officeRaised,
+            ),
+          ),
+          if (list.isEmpty)
+            HululPanel(
+              color: HululDesign.officeSurface,
+              borderColor: HululDesign.officeLine,
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                children: [
+                  const Icon(
+                    Icons.person_search_outlined,
+                    color: HululDesign.officeMuted,
+                    size: 30,
+                  ),
+                  const SizedBox(height: 9),
+                  Text(
+                    t.clientFileNone,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: HululDesign.officeMuted,
+                      fontSize: 13,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          for (final client in list) ...[
+            const SizedBox(height: 8),
+            HululPanel(
+              key: ValueKey('client-${client.id}'),
+              padding: const EdgeInsets.all(13),
+              color: HululDesign.officeSurface,
+              borderColor: client.needsOffice
+                  ? const Color(0xFFC9D7E2)
+                  : HululDesign.officeLine,
+              onTap: () => context.push('/client/${client.id}'),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 23,
+                    backgroundColor: HululDesign.officeRaised,
                     child: Text(
-                      c.name.isEmpty ? '?' : c.name.characters.first,
+                      client.name.isEmpty ? '?' : client.name.characters.first,
                       style: const TextStyle(
-                        color: AppColors.primaryStrong,
+                        color: HululDesign.officePrimary,
                         fontWeight: FontWeight.w800,
+                        fontSize: 17,
                       ),
                     ),
                   ),
-                  title: Text(c.name.isEmpty ? t.callClient : c.name,
-                      style: const TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: Text(clientNextLine(context, c),
-                      style: TextStyle(
-                          color: c.needsOffice ? AppColors.warning : AppColors.muted,
-                          fontWeight: c.needsOffice ? FontWeight.w700 : FontWeight.w400)),
-                  trailing: Icon(
-                    Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right,
-                    color: AppColors.muted,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          client.name.isEmpty ? t.callClient : client.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: HululDesign.officeInk,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        if (client.phone.isNotEmpty) ...[
+                          const SizedBox(height: 3),
+                          Text(
+                            ltrIsolate(client.phone),
+                            textDirection: TextDirection.ltr,
+                            style: const TextStyle(
+                              color: HululDesign.officeMuted,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 5),
+                        Text(
+                          clientNextLine(context, client),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: client.needsOffice
+                                ? HululDesign.officeWarning
+                                : HululDesign.officeMuted,
+                            fontSize: 11,
+                            height: 1.35,
+                            fontWeight: client.needsOffice
+                                ? FontWeight.w800
+                                : FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  onTap: () => context.push('/client/${c.id}'),
-                ),
+                  const SizedBox(width: 8),
+                  Icon(
+                    Directionality.of(context) == TextDirection.rtl
+                        ? Icons.chevron_left
+                        : Icons.chevron_right,
+                    color: HululDesign.officeMuted,
+                    size: 21,
+                  ),
+                ],
               ),
             ),
+          ],
         ],
       ),
     );
@@ -520,69 +656,117 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
 /// from here lie on top, so "back" returns to the file (owner 2026-12-03).
 class ClientFileScreen extends ConsumerWidget {
   const ClientFileScreen({super.key, required this.clientId, this.tab});
-  final String clientId;
 
-  /// 'requests' (default) | 'appointments' | 'chat' | 'papers'.
+  final String clientId;
   final String? tab;
 
-  // Owner 2026-12-07: no chat tab (messages live inside each request).
+  // Keep the current tab destinations and compatibility behavior.
   static const tabs = ['requests', 'appointments', 'papers'];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context);
-    final found = ref.watch(officeClientsProvider).where((c) => c.id == clientId);
+    final found = ref.watch(officeClientsProvider).where((client) => client.id == clientId);
     if (found.isEmpty) {
-      // Still loading, or nothing of this client is visible: never an
-      // endless white page (owner 2026-12-02).
       final loading = ref.watch(requestsProvider).isLoading ||
           ref.watch(bookingsProvider).isLoading ||
           ref.watch(officeConversationsProvider).isLoading;
-      if (loading) return Scaffold(appBar: AppBar(), body: const LoadingView());
-      return Scaffold(appBar: AppBar(), body: EmptyView(message: t.clientFileNone));
+      if (loading) {
+        return Scaffold(
+          backgroundColor: HululDesign.officeCanvas,
+          appBar: AppBar(backgroundColor: HululDesign.officeCanvas),
+          body: const LoadingView(),
+        );
+      }
+      return Scaffold(
+        backgroundColor: HululDesign.officeCanvas,
+        appBar: AppBar(backgroundColor: HululDesign.officeCanvas),
+        body: EmptyView(message: t.clientFileNone),
+      );
     }
-    final c = found.firstOrNull ?? ClientSummary(clientId, '');
-    final name = c.name.isEmpty ? t.callClient : c.name;
-    final canCall = serverConfigured && (ref.watch(officeCallNowProvider(c.id)).value ?? false);
-    final start = tabs.indexOf(tab == 'chat' ? 'appointments' : (tab ?? 'requests'));
+
+    final client = found.firstOrNull ?? ClientSummary(clientId, '');
+    final name = client.name.isEmpty ? t.callClient : client.name;
+    final canCall = serverConfigured &&
+        (ref.watch(officeCallNowProvider(client.id)).value ?? false);
+    final start = tabs.indexOf(
+      tab == 'chat' ? 'appointments' : (tab ?? 'requests'),
+    );
+
     return DefaultTabController(
       length: tabs.length,
       initialIndex: start < 0 ? 0 : start,
       child: Scaffold(
+        backgroundColor: HululDesign.officeCanvas,
         appBar: AppBar(
-          title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(name, style: const TextStyle(fontWeight: FontWeight.w800)),
-            Text(
-              [if (c.phone.isNotEmpty) ltrIsolate(c.phone), clientNextLine(context, c)].join(' · '),
-              key: const Key('client-next'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: AppText.xs,
-                color: c.needsOffice ? AppColors.warning : AppColors.muted,
-                fontWeight: c.needsOffice ? FontWeight.w700 : FontWeight.w400,
+          backgroundColor: HululDesign.officeCanvas,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          titleSpacing: 16,
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: HululDesign.officeInk,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
+                ),
               ),
-            ),
-          ]),
+              Text(
+                [
+                  if (client.phone.isNotEmpty) ltrIsolate(client.phone),
+                  clientNextLine(context, client),
+                ].join(' · '),
+                key: const Key('client-next'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: client.needsOffice
+                      ? HululDesign.officeWarning
+                      : HululDesign.officeMuted,
+                  fontSize: 10,
+                  fontWeight:
+                      client.needsOffice ? FontWeight.w800 : FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
           actions: [
-            // During the booked call: the call inside the app; else the phone.
             if (canCall)
               IconButton(
                 key: const Key('client-call'),
                 tooltip: t.callButton,
-                icon: const Icon(Icons.call, color: AppColors.ok),
-                onPressed: () => context.push('/call-out/${c.id}', extra: c.name),
+                icon: const Icon(
+                  Icons.call,
+                  color: HululDesign.officeSuccess,
+                ),
+                onPressed: () =>
+                    context.push('/call-out/${client.id}', extra: client.name),
               )
-            else if (c.phone.isNotEmpty)
+            else if (client.phone.isNotEmpty)
               IconButton(
                 key: const Key('client-phone'),
                 tooltip: t.call,
-                icon: const Icon(Icons.phone_outlined),
-                onPressed: () => launchUrl(Uri(scheme: 'tel', path: c.phone)),
+                icon: const Icon(
+                  Icons.phone_outlined,
+                  color: HululDesign.officePrimary,
+                ),
+                onPressed: () => launchUrl(
+                  Uri(scheme: 'tel', path: client.phone),
+                ),
               ),
+            const SizedBox(width: 4),
           ],
           bottom: TabBar(
             labelPadding: EdgeInsets.zero,
+            indicatorColor: HululDesign.officePrimary,
+            indicatorWeight: 3,
+            labelColor: HululDesign.officePrimary,
+            unselectedLabelColor: HululDesign.officeMuted,
             tabs: [
               Tab(key: const Key('ct-requests'), text: t.clientFileRequests),
               Tab(key: const Key('ct-appointments'), text: t.clientFileBookings),
@@ -593,9 +777,9 @@ class ClientFileScreen extends ConsumerWidget {
         body: TabBarView(
           physics: const NeverScrollableScrollPhysics(),
           children: [
-            _RequestsTab(client: c),
-            _AppointmentsTab(client: c),
-            _PapersTab(client: c),
+            _RequestsTab(client: client),
+            _AppointmentsTab(client: client),
+            _PapersTab(client: client),
           ],
         ),
       ),
