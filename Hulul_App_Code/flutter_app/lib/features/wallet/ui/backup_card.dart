@@ -6,7 +6,7 @@ import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/share_link.dart';
-import '../../../core/theme/app_theme.dart';
+import '../../../core/design/hulul_design.dart';
 import '../../../core/vault.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../documents/data/attachment.dart';
@@ -110,75 +110,112 @@ class BackupCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: AppCard(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: AppColors.softBlue,
-                  borderRadius: BorderRadius.circular(AppRadius.tile),
-                  border: Border.all(color: AppColors.line),
-                ),
-                child: const Icon(Icons.shield_outlined, color: AppColors.primary, size: 22),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  t.bkTitle,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: AppText.m,
-                    color: AppColors.ink,
+      padding: const EdgeInsets.only(bottom: 10),
+      child: HululPanel(
+        color: HululDesign.clientSurface,
+        borderColor: HululDesign.clientLine,
+        radius: HululDesign.radiusLarge,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Container(
+                  width: 45,
+                  height: 45,
+                  decoration: BoxDecoration(
+                    color: HululDesign.clientRaised,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    Icons.enhanced_encryption_outlined,
+                    color: HululDesign.clientPrimary,
+                    size: 23,
                   ),
                 ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    t.bkTitle,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 15,
+                      height: 1.25,
+                      color: HululDesign.clientInk,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(13),
+              decoration: BoxDecoration(
+                color: HululDesign.clientRaised,
+                borderRadius: BorderRadius.circular(14),
               ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.all(11),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(AppRadius.button),
-            ),
-            child: Text(
-              t.bkNote,
-              style: const TextStyle(
-                fontSize: AppText.s,
-                color: AppColors.muted,
-                height: 1.5,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.info_outline_rounded,
+                    color: HululDesign.clientPrimary,
+                    size: 19,
+                  ),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Text(
+                      t.bkNote,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: HululDesign.clientMuted,
+                        height: 1.55,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              key: const Key('backup-save'),
-              onPressed: () => _save(context, ref),
-              icon: const Icon(Icons.save_alt, size: 20),
-              label: Text(t.bkSave),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                key: const Key('backup-save'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: HululDesign.clientPrimary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                onPressed: () => _save(context, ref),
+                icon: const Icon(Icons.lock_outline_rounded, size: 19),
+                label: Text(t.bkSave),
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              key: const Key('backup-restore'),
-              onPressed: () => _restore(context, ref),
-              icon: const Icon(Icons.restore, size: 20),
-              label: Text(t.bkRestore),
+            const SizedBox(height: 9),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                key: const Key('backup-restore'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: HululDesign.clientPrimary,
+                  backgroundColor: HululDesign.clientSurface,
+                  side: const BorderSide(color: HululDesign.clientLine),
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                onPressed: () => _restore(context, ref),
+                icon: const Icon(Icons.restore_rounded, size: 19),
+                label: Text(t.bkRestore),
+              ),
             ),
-          ),
-        ]),
+          ],
+        ),
       ),
     );
   }
-}
 
 class _PasswordDialog extends StatefulWidget {
   const _PasswordDialog({required this.twice});
@@ -205,55 +242,113 @@ class _PasswordDialogState extends State<_PasswordDialog> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
+    InputDecoration passwordDecoration(String label) => InputDecoration(
+          labelText: label,
+          filled: true,
+          fillColor: HululDesign.clientSurface,
+          labelStyle: const TextStyle(color: HululDesign.clientMuted),
+          contentPadding: const EdgeInsetsDirectional.fromSTEB(13, 15, 13, 15),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(13),
+            borderSide: const BorderSide(color: HululDesign.clientLine),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(13),
+            borderSide: const BorderSide(color: HululDesign.clientPrimary, width: 1.5),
+          ),
+          errorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(13),
+            borderSide: const BorderSide(color: Color(0xFFB64F50)),
+          ),
+        );
+
     return AlertDialog(
-      title: Text(widget.twice ? t.bkSave : t.bkRestore),
+      backgroundColor: HululDesign.clientCanvas,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      title: Text(
+        widget.twice ? t.bkSave : t.bkRestore,
+        style: const TextStyle(
+          color: HululDesign.clientInk,
+          fontSize: 19,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
       content: Form(
         key: _form,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          if (widget.twice) ...[
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: AppColors.errorSoft,
-                borderRadius: BorderRadius.circular(AppRadius.button),
-              ),
-              child: Text(
-                t.bkPwWarn,
-                style: const TextStyle(
-                  height: 1.5,
-                  color: AppColors.error,
-                  fontSize: AppText.s,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (widget.twice) ...[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: HululDesign.clientWarningBg,
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.warning_amber_rounded,
+                      color: HululDesign.clientWarning,
+                      size: 19,
+                    ),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: Text(
+                        t.bkPwWarn,
+                        style: const TextStyle(
+                          height: 1.5,
+                          color: HululDesign.clientInk,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-            const SizedBox(height: 10),
-          ],
-          TextFormField(
-            key: const Key('bk-pw'),
-            controller: _a,
-            obscureText: true,
-            textDirection: TextDirection.ltr,
-            decoration: InputDecoration(labelText: t.bkPw),
-            validator: (v) => widget.twice && (v ?? '').length < 8 ? t.accountPasswordShort : null,
-          ),
-          if (widget.twice) ...[
-            const SizedBox(height: 10),
+              const SizedBox(height: 13),
+            ],
             TextFormField(
-              key: const Key('bk-pw2'),
-              controller: _b,
+              key: const Key('bk-pw'),
+              controller: _a,
               obscureText: true,
               textDirection: TextDirection.ltr,
-              decoration: InputDecoration(labelText: t.accountPasswordAgain),
-              validator: (v) => v != _a.text ? t.accountPasswordMismatch : null,
+              decoration: passwordDecoration(t.bkPw),
+              validator: (value) =>
+                  widget.twice && (value ?? '').length < 8 ? t.accountPasswordShort : null,
             ),
+            if (widget.twice) ...[
+              const SizedBox(height: 11),
+              TextFormField(
+                key: const Key('bk-pw2'),
+                controller: _b,
+                obscureText: true,
+                textDirection: TextDirection.ltr,
+                decoration: passwordDecoration(t.accountPasswordAgain),
+                validator: (value) =>
+                    value != _a.text ? t.accountPasswordMismatch : null,
+              ),
+            ],
           ],
-        ]),
+        ),
       ),
+      actionsPadding: const EdgeInsetsDirectional.fromSTEB(18, 0, 18, 16),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(t.cancel)),
+        TextButton(
+          style: TextButton.styleFrom(foregroundColor: HululDesign.clientMuted),
+          onPressed: () => Navigator.pop(context),
+          child: Text(t.cancel),
+        ),
         FilledButton(
           key: const Key('bk-ok'),
+          style: FilledButton.styleFrom(
+            backgroundColor: HululDesign.clientPrimary,
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
           onPressed: () {
             if (_form.currentState!.validate() && _a.text.isNotEmpty) {
               Navigator.pop(context, _a.text);
@@ -263,5 +358,4 @@ class _PasswordDialogState extends State<_PasswordDialog> {
         ),
       ],
     );
-  }
-}
+  }}
