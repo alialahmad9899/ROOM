@@ -135,7 +135,7 @@ class _RenewScreenState extends State<RenewScreen> {
           decoration: BoxDecoration(
             color: AppColors.warningSoft,
             borderRadius: BorderRadius.circular(AppRadius.button),
-            border: Border.all(color: AppColors.warning.withOpacity(.18)),
+            border: Border.all(color: AppColors.warning.withValues(alpha: .18)),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
