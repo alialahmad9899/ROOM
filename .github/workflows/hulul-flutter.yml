@@ -25,7 +25,7 @@ concurrency:
 
 jobs:
   verify:
-    name: Analyze, test and build client/admin
+    name: Analyze and test Flutter
     runs-on: ubuntu-latest
     timeout-minutes: 60
     defaults:
