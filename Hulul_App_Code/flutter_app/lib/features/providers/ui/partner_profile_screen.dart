@@ -161,7 +161,7 @@ class PartnerProfileScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 7),
                 Text(
-                  providerKindLabel(t, p.kind) + ' · ' + p.city,
+                  '${providerKindLabel(t, p.kind)} · ${p.city}',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     color: HululDesign.clientMuted,
