@@ -44,7 +44,7 @@ class PushStatusTile extends ConsumerWidget {
               color: failed ? AppColors.errorSoft : AppColors.softBlue,
               borderRadius: BorderRadius.circular(AppRadius.button),
               border: Border.all(
-                color: failed ? AppColors.error.withOpacity(.22) : AppColors.line,
+                color: failed ? AppColors.error.withValues(alpha: .22) : AppColors.line,
               ),
             ),
             child: Row(
