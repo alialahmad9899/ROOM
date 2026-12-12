@@ -492,7 +492,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   if (step == _Step.signUpCode) ...[
                     const SizedBox(height: 10),
                     Text(
-                      t.authCodeHint,
+                      t.authSignUpCodeHint,
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontSize: 11,
