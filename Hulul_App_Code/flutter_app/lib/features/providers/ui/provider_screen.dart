@@ -390,7 +390,6 @@ class _FormState extends ConsumerState<_Form> {
         const SizedBox(height: 20),
         HululSectionHeading(
           title: t.provLangs,
-          description: t.provLangsErr,
           color: HululDesign.clientInk,
           mutedColor: HululDesign.clientMuted,
         ),
@@ -730,12 +729,7 @@ class _StatusState extends ConsumerState<_Status> {
         const SizedBox(height: 20),
         HululSectionHeading(
           title: application.name,
-          description: providerKindLabel(t, application.kind) +
-              (application.sworn ? ' · ' + t.intCertifiedTag : '') +
-              ' · ' +
-              application.city +
-              ' ' +
-              application.plz,
+          description: '${providerKindLabel(t, application.kind)}${application.sworn ? ' · ${t.intCertifiedTag}' : ''} · ${application.city} ${application.plz}',
           color: ink,
           mutedColor: muted,
         ),
