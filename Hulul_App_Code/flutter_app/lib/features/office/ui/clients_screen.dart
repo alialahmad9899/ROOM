@@ -418,7 +418,7 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
                       style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text(clientNextLine(context, c),
                       style: TextStyle(
-                          color: c.needsOffice ? AppColors.error : AppColors.muted,
+                          color: c.needsOffice ? AppColors.warning : AppColors.muted,
                           fontWeight: c.needsOffice ? FontWeight.w700 : FontWeight.w400)),
                   trailing: Icon(
                     Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right,
@@ -477,7 +477,7 @@ class ClientFileScreen extends ConsumerWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: AppText.xs,
-                color: c.needsOffice ? AppColors.error : AppColors.muted,
+                color: c.needsOffice ? AppColors.warning : AppColors.muted,
                 fontWeight: c.needsOffice ? FontWeight.w700 : FontWeight.w400,
               ),
             ),
