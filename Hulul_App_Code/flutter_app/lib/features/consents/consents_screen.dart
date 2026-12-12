@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:printing/printing.dart';
 
 import '../../core/format.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/design/hulul_design.dart';
 import '../../l10n/app_localizations.dart';
 import '../arrange/data/arrange_repository.dart';
 import '../chat/data/chat_repository.dart';
@@ -72,7 +72,7 @@ class ConsentsScreen extends ConsumerWidget {
     final yes = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        icon: const Icon(Icons.warning_amber_rounded, color: AppColors.error, size: 34),
+        icon: const Icon(Icons.warning_amber_rounded, color: HululDesign.clientWarning, size: 34),
         title: Text(t.consentWithdrawQ),
         content: Text(t.consentWithdrawText, style: const TextStyle(height: 1.6)),
         actions: [
@@ -86,7 +86,7 @@ class ConsentsScreen extends ConsumerWidget {
           TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t.cancel)),
           FilledButton(
             key: const Key('consent-withdraw-yes'),
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            style: FilledButton.styleFrom(backgroundColor: HululDesign.clientWarning, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(c, true),
             child: Text(t.consentWithdrawYes),
           ),
@@ -112,77 +112,266 @@ class ConsentsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context);
-    final c = ref.watch(consentProvider);
+    final consent = ref.watch(consentProvider);
+    final active = consent != null;
+
     return Scaffold(
-      appBar: AppBar(title: Text(t.consentTitle)),
-      body: ListView(padding: const EdgeInsets.all(AppSpace.m), children: [
-        AppCard(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              const Icon(Icons.shield_outlined, color: AppColors.primary),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(t.consentSensitive,
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppText.l)),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                decoration: BoxDecoration(
-                  color: c != null ? AppColors.okSoft : AppColors.line,
-                  borderRadius: BorderRadius.circular(20),
+      backgroundColor: HululDesign.clientCanvas,
+      appBar: AppBar(
+        backgroundColor: HululDesign.clientCanvas,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        title: Text(
+          t.consentTitle,
+          style: const TextStyle(
+            color: HululDesign.clientInk,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsetsDirectional.fromSTEB(17, 10, 17, 28),
+        children: [
+          HululPanel(
+            color: HululDesign.clientPrimaryDeep,
+            borderColor: HululDesign.clientPrimaryDeep,
+            padding: const EdgeInsets.all(18),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: const Color(0x26FFFFFF),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    Icons.shield_outlined,
+                    color: Color(0xFFE3EEE6),
+                    size: 25,
+                  ),
                 ),
-                child: Text(c != null ? t.consentOn : t.consentOff,
-                    style: TextStyle(
-                        fontSize: AppText.s,
-                        fontWeight: FontWeight.w700,
-                        color: c != null ? AppColors.ok : AppColors.muted)),
-              ),
-            ]),
-            const SizedBox(height: 8),
-            Text(t.consentSensitiveText, style: const TextStyle(height: 1.55)),
-            if (c != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                  t.consentGivenAt(
-                      formatDate(context, c.givenAt, time: true), westernDigits(c.version)),
-                  style: const TextStyle(fontSize: AppText.s, color: AppColors.muted)),
-            ],
-            const SizedBox(height: 12),
-            if (c != null) ...[
-              FilledButton.icon(
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        t.consentTitle,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 19,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        t.consentSensitiveText,
+                        style: const TextStyle(
+                          color: Color(0xFFE3EEE6),
+                          fontSize: 12,
+                          height: 1.55,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          HululSectionHeading(
+            title: t.consentSensitive,
+            color: HululDesign.clientInk,
+          ),
+          HululPanel(
+            color: HululDesign.clientSurface,
+            borderColor: HululDesign.clientLine,
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.verified_user_outlined,
+                      color: HululDesign.clientPrimary,
+                      size: 21,
+                    ),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: Text(
+                        t.consentSensitive,
+                        style: const TextStyle(
+                          color: HululDesign.clientInk,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    HululStatusTag(
+                      label: active ? t.consentOn : t.consentOff,
+                      foreground: active
+                          ? HululDesign.clientSuccess
+                          : HululDesign.clientMuted,
+                      background: active
+                          ? HululDesign.clientSuccessBg
+                          : HululDesign.clientRaised,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 13),
+                Text(
+                  t.consentSensitiveText,
+                  style: const TextStyle(
+                    color: HululDesign.clientInk,
+                    fontSize: 13,
+                    height: 1.65,
+                  ),
+                ),
+                if (consent != null) ...[
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 13),
+                    child: Divider(
+                      height: 1,
+                      color: HululDesign.clientLine,
+                    ),
+                  ),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.history,
+                        color: HululDesign.clientMuted,
+                        size: 17,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          t.consentGivenAt(
+                            formatDate(context, consent.givenAt, time: true),
+                            westernDigits(consent.version),
+                          ),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: HululDesign.clientMuted,
+                            height: 1.5,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          HululSectionHeading(
+            title: t.consentTitle,
+            description: t.consentSensitiveText,
+            color: HululDesign.clientInk,
+          ),
+          if (active) ...[
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
                 key: const Key('consent-export'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: HululDesign.clientPrimary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                ),
                 onPressed: () => _export(context, ref),
                 icon: const Icon(Icons.download_outlined),
-                label: Text(t.exportButton),
+                label: Text(
+                  t.exportButton,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
               ),
-              const SizedBox(height: 8),
-            ],
-            if (c != null)
-              OutlinedButton.icon(
+            ),
+            const SizedBox(height: 9),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
                 key: const Key('consent-withdraw'),
                 style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.error,
-                    side: const BorderSide(color: AppColors.error)),
+                  foregroundColor: HululDesign.clientWarning,
+                  side: const BorderSide(color: HululDesign.clientWarning),
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                ),
                 onPressed: () => _withdraw(context, ref),
                 icon: const Icon(Icons.remove_circle_outline),
-                label: Text(t.consentWithdraw),
-              )
-            else
-              FilledButton.icon(
+                label: Text(
+                  t.consentWithdraw,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
+            ),
+          ] else
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
                 key: const Key('consent-give'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: HululDesign.clientPrimary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                ),
                 onPressed: () => ref.read(consentProvider.notifier).give(),
                 icon: const Icon(Icons.check),
-                label: Text(t.consentAgree),
+                label: Text(
+                  t.consentAgree,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
               ),
-          ]),
-        ),
-        const SizedBox(height: 12),
-        TextButton.icon(
-          onPressed: () => context.push('/legal/privacy'),
-          icon: const Icon(Icons.privacy_tip_outlined),
-          label: Text(t.consentReadPrivacy),
-        ),
-      ]),
+            ),
+          const SizedBox(height: 15),
+          HululPanel(
+            color: HululDesign.clientRaised,
+            borderColor: HululDesign.clientRaised,
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.menu_book_outlined,
+                  color: HululDesign.clientPrimary,
+                  size: 20,
+                ),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: TextButton(
+                    style: TextButton.styleFrom(
+                      foregroundColor: HululDesign.clientPrimaryDeep,
+                      alignment: AlignmentDirectional.centerStart,
+                    ),
+                    onPressed: () => context.push('/legal/privacy'),
+                    child: Text(
+                      t.consentReadPrivacy,
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                ),
+                Icon(
+                  Directionality.of(context) == TextDirection.rtl
+                      ? Icons.chevron_left
+                      : Icons.chevron_right,
+                  color: HululDesign.clientMuted,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
