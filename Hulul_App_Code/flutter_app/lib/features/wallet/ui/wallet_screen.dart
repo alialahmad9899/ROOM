@@ -707,110 +707,203 @@ class _DocCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context);
     final state = expiryOf(doc.expiry, now);
-    final card = AppCard(
+
+    final tile = HululPanel(
       padding: EdgeInsets.zero,
+      color: HululDesign.clientSurface,
+      borderColor: HululDesign.clientLine,
+      radius: HululDesign.radiusMedium,
       child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadius.card),
+        borderRadius: BorderRadius.circular(HululDesign.radiusMedium),
         onTap: () => openDocEditor(context, doc: doc),
         child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 4, 14),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            // Filled = ticked (owner: "يتم تعليمها").
-            Stack(clipBehavior: Clip.none, children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: AppColors.softBlue,
-                  borderRadius: BorderRadius.circular(AppRadius.tile),
-                  border: Border.all(color: AppColors.line),
-                ),
-                child: Icon(docTypeIcon(doc.type), color: AppColors.primary, size: 22),
-              ),
-              const PositionedDirectional(
-                end: -4,
-                bottom: -4,
-                child: CircleAvatar(
-                  radius: 10,
-                  backgroundColor: Colors.white,
-                  child: Icon(Icons.check_circle, color: AppColors.ok, size: 19),
-                ),
-              ),
-            ]),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(docLabel(t, doc),
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppText.m)),
-                if (doc.number.isNotEmpty)
-                  Row(children: [
-                    Flexible(
-                      child: Text(doc.number,
-                          textDirection: TextDirection.ltr,
-                          style: const TextStyle(
-                              fontFeatures: [FontFeature.tabularFigures()], letterSpacing: .5)),
+          padding: const EdgeInsetsDirectional.fromSTEB(13, 13, 5, 13),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    width: 43,
+                    height: 43,
+                    decoration: BoxDecoration(
+                      color: HululDesign.clientRaised,
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    IconButton(
-                      visualDensity: VisualDensity.compact,
-                      tooltip: t.copy,
-                      icon: const Icon(Icons.copy, size: 18, color: AppColors.muted),
-                      onPressed: () {
-                        Clipboard.setData(ClipboardData(text: doc.number));
-                        ScaffoldMessenger.of(context)
-                            .showSnackBar(SnackBar(content: Text(t.copied)));
-                      },
+                    alignment: Alignment.center,
+                    child: Icon(
+                      docTypeIcon(doc.type),
+                      color: HululDesign.clientPrimary,
+                      size: 22,
                     ),
-                  ]),
-                const SizedBox(height: 4),
-                Wrap(spacing: 8, runSpacing: 4, children: [
-                  if (doc.expiry != null) _ExpiryPill(state: state, expiry: doc.expiry!, now: now),
-                  if (doc.files.isNotEmpty)
-                    Row(mainAxisSize: MainAxisSize.min, children: [
-                      const Icon(Icons.attach_file, size: 16, color: AppColors.muted),
-                      Text(westernDigits('${doc.files.length}'),
-                          style: const TextStyle(fontSize: AppText.s, color: AppColors.muted)),
-                    ]),
-                ]),
-              ]),
-            ),
-            IconButton(
-              key: ValueKey('doc-del-${doc.id}'),
-              tooltip: t.delete,
-              onPressed: () => _confirmDeleteDoc(context, ref, doc),
-              icon: const Icon(Icons.delete_outline, color: AppColors.muted),
-            ),
-          ]),
+                  ),
+                  const PositionedDirectional(
+                    end: -4,
+                    bottom: -4,
+                    child: CircleAvatar(
+                      radius: 9,
+                      backgroundColor: HululDesign.clientSurface,
+                      child: Icon(
+                        Icons.check_circle,
+                        color: HululDesign.clientSuccess,
+                        size: 17,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      docLabel(t, doc),
+                      style: const TextStyle(
+                        color: HululDesign.clientInk,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14,
+                      ),
+                    ),
+                    if (doc.number.isNotEmpty) ...[
+                      const SizedBox(height: 3),
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              doc.number,
+                              textDirection: TextDirection.ltr,
+                              style: const TextStyle(
+                                color: HululDesign.clientMuted,
+                                fontFeatures: [FontFeature.tabularFigures()],
+                                letterSpacing: .5,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            visualDensity: VisualDensity.compact,
+                            tooltip: t.copy,
+                            icon: const Icon(
+                              Icons.copy,
+                              size: 17,
+                              color: HululDesign.clientMuted,
+                            ),
+                            onPressed: () {
+                              Clipboard.setData(
+                                ClipboardData(text: doc.number),
+                              );
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(t.copied)),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                    ],
+                    const SizedBox(height: 5),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 5,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (doc.expiry != null)
+                          _ExpiryPill(
+                            state: state,
+                            expiry: doc.expiry!,
+                            now: now,
+                          ),
+                        if (doc.files.isNotEmpty)
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.attach_file,
+                                size: 15,
+                                color: HululDesign.clientMuted,
+                              ),
+                              Text(
+                                westernDigits('${doc.files.length}'),
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: HululDesign.clientMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                key: ValueKey('doc-del-${doc.id}'),
+                tooltip: t.delete,
+                onPressed: () => _confirmDeleteDoc(context, ref, doc),
+                icon: const Icon(
+                  Icons.delete_outline,
+                  color: HululDesign.clientMuted,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
-    if (state != ExpiryState.soon && state != ExpiryState.expired) return card;
-    // Ending soon: one tap sends the renewal to the Hulul office.
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      card,
-      const SizedBox(height: 6),
-      FilledButton.icon(
-        key: ValueKey('renew-${doc.id}'),
-        style: FilledButton.styleFrom(),
-        onPressed: () {
-          final who = doc.person.isEmpty ? '' : ' (${doc.person})';
-          final title = t.renewTitle(docTypeLabel(t, doc.type)) + who;
-          // Residence permit: first the list of papers to prepare.
-          if (doc.type == WalletDocType.residence) {
-            Navigator.of(context).push(MaterialPageRoute<void>(
-                builder: (_) => RenewScreen(title: title, expiry: doc.expiry!)));
-            return;
-          }
-          context.push('/new-request',
+
+    if (state != ExpiryState.soon && state != ExpiryState.expired) {
+      return tile;
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        tile,
+        const SizedBox(height: 6),
+        FilledButton.icon(
+          key: ValueKey('renew-${doc.id}'),
+          style: FilledButton.styleFrom(
+            backgroundColor: HululDesign.clientPrimary,
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+          onPressed: () {
+            final who = doc.person.isEmpty ? '' : ' (${doc.person})';
+            final title = t.renewTitle(docTypeLabel(t, doc.type)) + who;
+            if (doc.type == WalletDocType.residence) {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => RenewScreen(
+                    title: title,
+                    expiry: doc.expiry!,
+                  ),
+                ),
+              );
+              return;
+            }
+            context.push(
+              '/new-request',
               extra: RequestPrefill(
                 title: title,
-                details: t.renewDetails(fmtDate(context, numericDate, doc.expiry!)),
+                details: t.renewDetails(
+                  fmtDate(context, numericDate, doc.expiry!),
+                ),
                 deadline: doc.expiry!.isAfter(now) ? doc.expiry : null,
-              ));
-        },
-        icon: const Icon(Icons.autorenew),
-        label: Text(t.renewHelp),
-      ),
-    ]);
+              ),
+            );
+          },
+          icon: const Icon(Icons.autorenew),
+          label: Text(
+            t.renewHelp,
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+        ),
+      ],
+    );
   }
 }
 
