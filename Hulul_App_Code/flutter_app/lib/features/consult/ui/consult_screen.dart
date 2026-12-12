@@ -9,7 +9,6 @@ import 'package:intl/intl.dart';
 import '../../../core/berlin_time.dart';
 import '../../../core/format.dart';
 import '../../../core/design/hulul_design.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/choice_pill.dart';
 import '../../../l10n/app_localizations.dart';
 import '../data/booking.dart';
