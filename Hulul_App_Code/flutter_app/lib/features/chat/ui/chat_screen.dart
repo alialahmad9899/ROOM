@@ -645,9 +645,10 @@ class _SwipeToReplyState extends State<SwipeToReply> {
 }
 
 class _Empty extends StatelessWidget {
-  const _Empty({required this.text});
+  const _Empty({required this.text, this.office = false});
 
   final String text;
+  final bool office;
 
   @override
   // Scrolls when there is no room (landscape: 39 px cut at 640x360, full
@@ -661,14 +662,20 @@ class _Empty extends StatelessWidget {
           Container(
             width: 72,
             height: 72,
-            decoration: const BoxDecoration(color: HululDesign.clientPrimary, shape: BoxShape.circle),
+            decoration: BoxDecoration(
+              color: office ? HululDesign.officePrimary : HululDesign.clientPrimary,
+              shape: BoxShape.circle,
+            ),
             child: const Icon(Icons.forum_outlined, color: Colors.white, size: 34),
           ),
           const SizedBox(height: 14),
           Text(
             text,
             textAlign: TextAlign.center,
-            style: const TextStyle(height: 1.6, color: HululDesign.clientMuted),
+            style: TextStyle(
+              height: 1.6,
+              color: office ? HululDesign.officeMuted : HululDesign.clientMuted,
+            ),
           ),
         ],
       ),
@@ -687,9 +694,9 @@ class DayLabel extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: HululDesign.clientSurface,
         borderRadius: BorderRadius.circular(20),
-        boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 2)],
+        border: Border.all(color: HululDesign.clientLine),
       ),
       child: Text(
         fmtDate(context, numericDate, day),
@@ -728,9 +735,9 @@ class CallLogTile extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 6),
         padding: const EdgeInsets.fromLTRB(12, 8, 10, 8),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: HululDesign.clientSurface,
           borderRadius: BorderRadius.circular(16),
-          boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 1.5, offset: Offset(0, 1))],
+          border: Border.all(color: HululDesign.clientLine),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -1023,7 +1030,7 @@ class _ReplyPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     key: const Key('reply-preview'),
-    color: Colors.white,
+    color: HululDesign.clientRaised,
     padding: const EdgeInsets.fromLTRB(12, 8, 4, 0),
     child: Row(
       children: [
@@ -1059,7 +1066,6 @@ class ChatField extends StatelessWidget {
       color: HululDesign.clientSurface,
       borderRadius: BorderRadius.circular(HululDesign.radiusLarge),
       border: Border.all(color: HululDesign.clientLine),
-      boxShadow: const [],
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.end,
@@ -1182,11 +1188,11 @@ class _OfficeInbox extends ConsumerWidget {
               builder: (context) {
                 final async = ref.watch(officeConversationsProvider);
                 if (async.hasError && !async.hasValue) {
-                  return _Empty(text: t.authNetwork);
+                  return _Empty(text: t.authNetwork, office: true);
                 }
                 if (!async.hasValue) return const Center(child: CircularProgressIndicator());
                 final list = async.value!;
-                if (list.isEmpty) return _Empty(text: t.chatInboxEmpty);
+                if (list.isEmpty) return _Empty(text: t.chatInboxEmpty, office: true);
                 return RefreshIndicator(
                   onRefresh: () => ref.refresh(officeConversationsProvider.future),
                   child: ListView.separated(
