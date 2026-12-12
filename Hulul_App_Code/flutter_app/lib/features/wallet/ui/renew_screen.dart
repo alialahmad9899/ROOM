@@ -2,7 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format.dart';
-import '../../../core/theme/app_theme.dart';
+import '../../../core/design/hulul_design.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../requests/ui/new_request_screen.dart';
 import '../domain/renewal_checklist.dart';
@@ -53,116 +53,179 @@ class _RenewScreenState extends State<RenewScreen> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
+    final date = fmtDate(context, numericDate, widget.expiry);
+    final total = RenewItem.values.length;
+    final selected = _have.length;
     return Scaffold(
-      appBar: AppBar(title: Text(t.renewListTitle)),
-      body: ListView(padding: const EdgeInsets.all(AppSpace.m), children: [
-        Container(
-          padding: const EdgeInsets.all(13),
-          decoration: BoxDecoration(
-            color: AppColors.softBlue,
-            borderRadius: BorderRadius.circular(AppRadius.tile),
-            border: Border.all(color: AppColors.line),
+      backgroundColor: HululDesign.clientCanvas,
+      appBar: AppBar(
+        title: Text(t.renewListTitle),
+        backgroundColor: HululDesign.clientCanvas,
+        foregroundColor: HululDesign.clientInk,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+      ),
+      body: ListView(
+        padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 28),
+        children: [
+          Text(
+            widget.title,
+            style: const TextStyle(
+              color: HululDesign.clientInk,
+              fontSize: 22,
+              height: 1.25,
+              fontWeight: FontWeight.w800,
+            ),
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(Icons.fact_check_outlined, color: AppColors.primary, size: 21),
-              const SizedBox(width: 9),
-              Expanded(
-                child: Text(
-                  t.renewIntro,
-                  style: const TextStyle(
-                    height: 1.55,
-                    color: AppColors.ink,
-                    fontSize: AppText.s,
+          const SizedBox(height: 7),
+          Text(
+            t.renewDetails(date),
+            style: const TextStyle(
+              color: HululDesign.clientMuted,
+              fontSize: 13,
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: 17),
+          HululPanel(
+            color: HululDesign.clientRaised,
+            borderColor: HululDesign.clientLine,
+            radius: HululDesign.radiusLarge,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 41,
+                  height: 41,
+                  decoration: BoxDecoration(
+                    color: HululDesign.clientSurface,
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    Icons.fact_check_outlined,
+                    color: HululDesign.clientPrimary,
+                    size: 22,
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Text(
+                    t.renewIntro,
+                    style: const TextStyle(
+                      height: 1.55,
+                      color: HululDesign.clientInk,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-        const SizedBox(height: 14),
-        AppCard(
-          padding: EdgeInsets.zero,
-          child: Column(children: [
-            for (var index = 0; index < RenewItem.values.length; index++) ...[
-              CheckboxListTile(
-                key: ValueKey('renew-${RenewItem.values[index].name}'),
+          const SizedBox(height: 21),
+          HululSectionHeading(
+            title: t.renewListTitle,
+            description: t.renewCount(
+              westernDigits('$selected'),
+              westernDigits('$total'),
+            ),
+            color: HululDesign.clientInk,
+            mutedColor: HululDesign.clientMuted,
+            trailing: HululStatusTag(
+              label: '$selected/$total',
+              foreground: HululDesign.clientPrimaryDeep,
+              background: HululDesign.clientRaised,
+            ),
+          ),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: LinearProgressIndicator(
+              value: total == 0 ? 0 : selected / total,
+              minHeight: 7,
+              color: HululDesign.clientPrimary,
+              backgroundColor: HululDesign.clientRaised,
+            ),
+          ),
+          const SizedBox(height: 13),
+          for (var index = 0; index < total; index++) ...[
+            HululPanel(
+              key: ValueKey('renew-${RenewItem.values[index].name}'),
+              color: _have.contains(RenewItem.values[index])
+                  ? HululDesign.clientSuccessBg
+                  : HululDesign.clientSurface,
+              borderColor: _have.contains(RenewItem.values[index])
+                  ? HululDesign.clientSuccess
+                  : HululDesign.clientLine,
+              radius: HululDesign.radiusMedium,
+              padding: const EdgeInsetsDirectional.fromSTEB(10, 2, 12, 2),
+              child: CheckboxListTile(
                 controlAffinity: ListTileControlAffinity.leading,
+                contentPadding: EdgeInsets.zero,
+                activeColor: HululDesign.clientPrimary,
                 value: _have.contains(RenewItem.values[index]),
-                onChanged: (v) => setState(
-                  () => v == true
+                onChanged: (value) => setState(
+                  () => value == true
                       ? _have.add(RenewItem.values[index])
                       : _have.remove(RenewItem.values[index]),
                 ),
-                // Owner 2026-12-06: only the chosen language on screen.
                 title: Text(
                   renewLabel(t, RenewItem.values[index]),
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-              ),
-              if (index != RenewItem.values.length - 1)
-                const Divider(indent: 16, endIndent: 16, height: 1),
-            ],
-          ]),
-        ),
-        const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
-          decoration: BoxDecoration(
-            color: AppColors.softBlue,
-            borderRadius: BorderRadius.circular(AppRadius.tile),
-          ),
-          child: Row(
-            children: [
-              const Icon(Icons.checklist_rounded, color: AppColors.primary, size: 20),
-              const SizedBox(width: 9),
-              Expanded(
-                child: Text(
-                  t.renewCount(
-                    westernDigits('${_have.length}'),
-                    westernDigits('${RenewItem.values.length}'),
-                  ),
-                  style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: AppColors.warningSoft,
-            borderRadius: BorderRadius.circular(AppRadius.button),
-            border: Border.all(color: AppColors.warning.withValues(alpha: .18)),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(Icons.info_outline, color: AppColors.warning, size: 19),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  t.renewNote,
-                  style: const TextStyle(
-                    fontSize: AppText.s,
-                    color: AppColors.warning,
-                    height: 1.5,
+                  style: TextStyle(
+                    color: HululDesign.clientInk,
+                    fontSize: 13,
+                    height: 1.4,
+                    fontWeight: _have.contains(RenewItem.values[index])
+                        ? FontWeight.w800
+                        : FontWeight.w600,
                   ),
                 ),
               ),
-            ],
+            ),
+            const SizedBox(height: 8),
+          ],
+          const SizedBox(height: 10),
+          HululPanel(
+            color: HululDesign.clientWarningBg,
+            borderColor: HululDesign.clientWarningBg,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.info_outline_rounded,
+                  color: HululDesign.clientWarning,
+                  size: 20,
+                ),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Text(
+                    t.renewNote,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: HululDesign.clientWarning,
+                      height: 1.55,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-        const SizedBox(height: AppSpace.l),
-        FilledButton.icon(
-          key: const Key('renew-send'),
-          onPressed: _send,
-          icon: const Icon(Icons.send),
-          label: Text(t.renewSend),
-        ),
-      ]),
+          const SizedBox(height: 19),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              key: const Key('renew-send'),
+              style: FilledButton.styleFrom(
+                backgroundColor: HululDesign.clientPrimary,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 15),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+              ),
+              onPressed: _send,
+              icon: const Icon(Icons.send_rounded),
+              label: Text(t.renewSend),
+            ),
+          ),
+        ],
+      ),
     );
-  }
-}
+  }}
