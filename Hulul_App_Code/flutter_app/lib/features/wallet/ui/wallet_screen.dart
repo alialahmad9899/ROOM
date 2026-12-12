@@ -11,7 +11,6 @@ import '../../../core/widgets/pick_field.dart';
 import '../../consents/consent_store.dart';
 import '../../../core/format.dart';
 import '../../../core/design/hulul_design.dart';
-import '../../../core/design/hulul_design.dart';
 import '../../../l10n/app_localizations.dart';
 import 'package:go_router/go_router.dart';
 
