@@ -4,8 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/theme/app_theme.dart';
-import '../../core/widgets/choice_pill.dart';
+import '../../core/design/hulul_design.dart';
 import '../../l10n/app_localizations.dart';
 import '../consents/consent_store.dart';
 import '../profile/data/profile_repository.dart';
@@ -161,6 +160,32 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     context.go(complete ? to : '/signup?from=${Uri.encodeComponent(to)}');
   }
 
+  InputDecoration _authDecoration(String label) => InputDecoration(
+        labelText: label,
+        labelStyle: const TextStyle(
+          color: HululDesign.clientMuted,
+          fontSize: 13,
+        ),
+        filled: true,
+        fillColor: HululDesign.clientSurface,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 13, vertical: 14),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: HululDesign.clientLine),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: HululDesign.clientLine),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(
+            color: HululDesign.clientPrimary,
+            width: 1.5,
+          ),
+        ),
+      );
+
   Widget _passwordField(AppLocalizations t, {required bool isNew}) => TextField(
         key: const Key('auth-password'),
         controller: _password,
@@ -168,10 +193,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         textDirection: TextDirection.ltr,
         autofillHints: [isNew ? AutofillHints.newPassword : AutofillHints.password],
         onSubmitted: (_) => _submit(),
-        decoration: InputDecoration(
-          labelText: isNew ? t.authPasswordNew : t.authPassword,
+        decoration: _authDecoration(
+          isNew ? t.authPasswordNew : t.authPassword,
+        ).copyWith(
           suffixIcon: IconButton(
-            icon: Icon(_show ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+            color: HululDesign.clientMuted,
+            icon: Icon(
+              _show
+                  ? Icons.visibility_off_outlined
+                  : Icons.visibility_outlined,
+            ),
             onPressed: () => setState(() => _show = !_show),
           ),
         ),
@@ -186,185 +217,361 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         maxLength: 6,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         autofillHints: const [AutofillHints.oneTimeCode],
-        style: const TextStyle(fontSize: AppText.xxl, letterSpacing: 10),
-        decoration: InputDecoration(labelText: t.authCode, counterText: ''),
+        style: const TextStyle(
+          color: HululDesign.clientInk,
+          fontSize: 26,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 10,
+        ),
+        decoration: _authDecoration(t.authCode).copyWith(counterText: ''),
       );
-
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    final s = _step;
-    final codeStep = s == _Step.signUpCode || s == _Step.resetCode;
-    final intro = switch (s) {
+    final step = _step;
+    final codeStep = step == _Step.signUpCode || step == _Step.resetCode;
+    final intro = switch (step) {
       _Step.signIn => t.authIntroSignIn,
       _Step.signUp => t.authIntroSignUp,
       _Step.forgot => t.authForgotIntro,
       _Step.signUpCode || _Step.resetCode => t.authCodeSent(_email.text.trim()),
     };
-    final button = switch (s) {
+    final button = switch (step) {
       _Step.signIn => t.authSignInGo,
       _Step.signUp => t.authSignUpGo,
       _Step.signUpCode => t.authConfirm,
       _Step.forgot => t.authSendCode,
       _Step.resetCode => t.authResetGo,
     };
+
     return Scaffold(
+      backgroundColor: HululDesign.clientCanvas,
       appBar: AppBar(
-        title: Text(t.authTitle),
-        // Reached from a tab (no page below): a way back to home.
+        backgroundColor: HululDesign.clientCanvas,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        title: Text(
+          t.authTitle,
+          style: const TextStyle(
+            color: HululDesign.clientInk,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
         leading: context.canPop()
             ? null
             : IconButton(
                 key: const Key('auth-close'),
-                icon: const Icon(Icons.close),
+                icon: const Icon(
+                  Icons.close,
+                  color: HululDesign.clientInk,
+                ),
                 tooltip: t.cancel,
                 onPressed: () => context.go('/'),
               ),
       ),
       body: AutofillGroup(
-        child: ListView(padding: const EdgeInsets.all(AppSpace.l), children: [
-          // Round 20: the logo on top of the sign-in.
-          const Center(child: HululMark(key: Key('login-logo'), height: 64)),
-          const SizedBox(height: 14),
-          if (widget.from != null && (s == _Step.signIn || s == _Step.signUp)) ...[
-            Text(t.authGateTitle,
+        child: ListView(
+          padding: const EdgeInsetsDirectional.fromSTEB(18, 13, 18, 30),
+          children: [
+            const Center(
+              child: HululMark(key: Key('login-logo'), height: 62),
+            ),
+            const SizedBox(height: 17),
+            if (widget.from != null &&
+                (step == _Step.signIn || step == _Step.signUp)) ...[
+              HululPanel(
                 key: const Key('auth-gate'),
-                textAlign: TextAlign.center,
+                color: HululDesign.clientRaised,
+                borderColor: HululDesign.clientRaised,
+                child: Text(
+                  t.authGateTitle,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: HululDesign.clientPrimaryDeep,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+            ],
+            if (step == _Step.signIn || step == _Step.signUp)
+              Row(
+                children: [
+                  Expanded(
+                    child: _AuthTabButton(
+                      key: const Key('auth-tab-in'),
+                      label: t.authTabSignIn,
+                      selected: step == _Step.signIn,
+                      onTap: () => _go(_Step.signIn),
+                    ),
+                  ),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: _AuthTabButton(
+                      key: const Key('auth-tab-up'),
+                      label: t.authTabSignUp,
+                      selected: step == _Step.signUp,
+                      onTap: () => _go(_Step.signUp),
+                    ),
+                  ),
+                ],
+              )
+            else
+              HululPanel(
+                color: HululDesign.clientRaised,
+                borderColor: HululDesign.clientRaised,
+                radius: 15,
+                padding: const EdgeInsets.all(15),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.mark_email_read_outlined,
+                      size: 24,
+                      color: HululDesign.clientPrimary,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        codeStep ? t.authCode : t.authForgot,
+                        style: const TextStyle(
+                          color: HululDesign.clientInk,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 15),
+            HululPanel(
+              color: HululDesign.clientPrimaryDeep,
+              borderColor: HululDesign.clientPrimaryDeep,
+              padding: const EdgeInsets.all(15),
+              child: Text(
+                intro,
+                textAlign: TextAlign.start,
                 style: const TextStyle(
-                  fontSize: AppText.l,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.primaryStrong,
-                )),
-            const SizedBox(height: 14),
-          ],
-          if (s == _Step.signIn || s == _Step.signUp)
-            Row(children: [
-              Expanded(
-                child: ChoicePill(
-                  key: const Key('auth-tab-in'),
-                  expand: true,
-                  label: t.authTabSignIn,
-                  selected: s == _Step.signIn,
-                  onTap: () => _go(_Step.signIn),
+                  height: 1.55,
+                  color: Colors.white,
+                  fontSize: 13,
                 ),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: ChoicePill(
-                  key: const Key('auth-tab-up'),
-                  expand: true,
-                  label: t.authTabSignUp,
-                  selected: s == _Step.signUp,
-                  onTap: () => _go(_Step.signUp),
-                ),
-              ),
-            ])
-          else
-            Container(
-              width: 58,
-              height: 58,
-              decoration: BoxDecoration(
-                color: AppColors.softBlue,
-                borderRadius: BorderRadius.circular(AppRadius.tile),
-                border: Border.all(color: AppColors.line),
-              ),
-              child: const Icon(
-                Icons.mark_email_read_outlined,
-                size: 28,
-                color: AppColors.primary,
+            ),
+            const SizedBox(height: 18),
+            HululPanel(
+              padding: const EdgeInsets.all(15),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (!codeStep)
+                    TextField(
+                      key: const Key('auth-email'),
+                      controller: _email,
+                      keyboardType: TextInputType.emailAddress,
+                      textDirection: TextDirection.ltr,
+                      autofillHints: const [AutofillHints.email],
+                      decoration: _authDecoration(t.cardEmail),
+                    ),
+                  if (codeStep) _codeField(t),
+                  if (step == _Step.signIn ||
+                      step == _Step.signUp ||
+                      step == _Step.resetCode) ...[
+                    const SizedBox(height: 11),
+                    _passwordField(t, isNew: step != _Step.signIn),
+                  ],
+                  if (step == _Step.signIn)
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: TextButton(
+                        key: const Key('auth-forgot'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: HululDesign.clientPrimary,
+                        ),
+                        onPressed: () => _go(_Step.forgot),
+                        child: Text(t.authForgot),
+                      ),
+                    ),
+                  if (step == _Step.signUp) ...[
+                    const SizedBox(height: 9),
+                    Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: _terms
+                            ? HululDesign.clientRaised
+                            : HululDesign.clientSurface,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: CheckboxListTile(
+                        key: const Key('auth-terms'),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 5),
+                        controlAffinity: ListTileControlAffinity.leading,
+                        activeColor: HululDesign.clientPrimary,
+                        value: _terms,
+                        onChanged: (value) =>
+                            setState(() => _terms = value ?? false),
+                        title: Text(
+                          t.authTerms,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: HululDesign.clientInk,
+                            height: 1.4,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        TextButton(
+                          style: TextButton.styleFrom(
+                            foregroundColor: HululDesign.clientPrimary,
+                          ),
+                          onPressed: () => context.push('/legal/agb'),
+                          child: Text(t.legalAgb),
+                        ),
+                        TextButton(
+                          style: TextButton.styleFrom(
+                            foregroundColor: HululDesign.clientPrimary,
+                          ),
+                          onPressed: () => context.push('/legal/privacy'),
+                          child: Text(t.legalPrivacy),
+                        ),
+                      ],
+                    ),
+                  ],
+                  if (_error != null) ...[
+                    const SizedBox(height: 9),
+                    HululPanel(
+                      color: HululDesign.clientWarningBg,
+                      borderColor: HululDesign.clientWarningBg,
+                      radius: 11,
+                      padding: const EdgeInsets.all(11),
+                      child: Text(
+                        _error!,
+                        style: const TextStyle(
+                          color: HululDesign.clientWarning,
+                          fontSize: 12,
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 15),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      key: const Key('auth-go'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: HululDesign.clientPrimary,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                      ),
+                      onPressed: _busy ? null : _submit,
+                      child: _busy
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : Text(
+                              button,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                    ),
+                  ),
+                  if (step == _Step.signUpCode) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      t.authSignUpCodeHint,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: HululDesign.clientMuted,
+                        height: 1.4,
+                      ),
+                    ),
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        foregroundColor: HululDesign.clientPrimary,
+                      ),
+                      onPressed: _busy
+                          ? null
+                          : () => _run(
+                                () => _repo.resendSignUp(_email.text),
+                              ),
+                      child: Text(t.authResend),
+                    ),
+                  ],
+                  if (step != _Step.signIn && step != _Step.signUp)
+                    TextButton(
+                      key: const Key('auth-back'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: HululDesign.clientPrimary,
+                      ),
+                      onPressed: _busy ? null : () => _go(_Step.signIn),
+                      child: Text(t.authBack),
+                    ),
+                ],
               ),
             ),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(13),
-            decoration: BoxDecoration(
-              color: AppColors.softBlue,
-              borderRadius: BorderRadius.circular(AppRadius.tile),
-              border: Border.all(color: AppColors.line),
-            ),
-            child: Text(
-              intro,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                height: 1.55,
-                color: AppColors.ink,
-                fontSize: AppText.s,
-              ),
-            ),
-          ),
-          const SizedBox(height: 18),
-          if (!codeStep)
-            TextField(
-              key: const Key('auth-email'),
-              controller: _email,
-              keyboardType: TextInputType.emailAddress,
-              textDirection: TextDirection.ltr,
-              autofillHints: const [AutofillHints.email],
-              decoration: InputDecoration(labelText: t.cardEmail),
-            ),
-          if (codeStep) _codeField(t),
-          if (s == _Step.signIn || s == _Step.signUp || s == _Step.resetCode) ...[
-            const SizedBox(height: 10),
-            _passwordField(t, isNew: s != _Step.signIn),
           ],
-          if (s == _Step.signIn)
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: TextButton(
-                key: const Key('auth-forgot'),
-                onPressed: () => _go(_Step.forgot),
-                child: Text(t.authForgot),
-              ),
-            ),
-          if (s == _Step.signUp) ...[
-            const SizedBox(height: 8),
-            CheckboxListTile(
-              key: const Key('auth-terms'),
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-              value: _terms,
-              tileColor: _terms ? AppColors.softBlue : null,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.button),
-              ),
-              onChanged: (v) => setState(() => _terms = v ?? false),
-              title: Text(t.authTerms, style: const TextStyle(fontSize: AppText.s)),
-            ),
-            Wrap(spacing: 8, children: [
-              TextButton(onPressed: () => context.push('/legal/agb'), child: Text(t.legalAgb)),
-              TextButton(
-                  onPressed: () => context.push('/legal/privacy'), child: Text(t.legalPrivacy)),
-            ]),
-          ],
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Text(_error!, style: const TextStyle(color: AppColors.error)),
-            ),
-          const SizedBox(height: 18),
-          FilledButton(
-            key: const Key('auth-go'),
-            onPressed: _busy ? null : _submit,
-            child: Text(button),
-          ),
-          if (s == _Step.signUpCode) ...[
-            const SizedBox(height: 8),
-            Text(t.authSignUpCodeHint,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: AppText.s, color: AppColors.muted)),
-            TextButton(
-              onPressed: _busy ? null : () => _run(() => _repo.resendSignUp(_email.text)),
-              child: Text(t.authResend),
-            ),
-          ],
-          if (s != _Step.signIn && s != _Step.signUp)
-            TextButton(
-              key: const Key('auth-back'),
-              onPressed: _busy ? null : () => _go(_Step.signIn),
-              child: Text(t.authBack),
-            ),
-        ]),
+        ),
       ),
     );
   }
+}
+
+
+class _AuthTabButton extends StatelessWidget {
+  const _AuthTabButton({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: selected
+            ? HululDesign.clientPrimaryDeep
+            : HululDesign.clientSurface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(13),
+          side: BorderSide(
+            color: selected
+                ? HululDesign.clientPrimaryDeep
+                : HululDesign.clientLine,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 9),
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: selected ? Colors.white : HululDesign.clientInk,
+                fontWeight: FontWeight.w800,
+                fontSize: 13,
+              ),
+            ),
+          ),
+        ),
+      );
 }
