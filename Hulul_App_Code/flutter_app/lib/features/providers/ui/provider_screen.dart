@@ -656,7 +656,6 @@ class _StatusState extends ConsumerState<_Status> {
     final t = AppLocalizations.of(context);
     final application = widget.app;
     final office = widget.office;
-    final canvas = office ? HululDesign.officeCanvas : HululDesign.clientCanvas;
     final surface = office ? HululDesign.officeSurface : HululDesign.clientSurface;
     final raised = office ? HululDesign.officeRaised : HululDesign.clientRaised;
     final ink = office ? HululDesign.officeInk : HululDesign.clientInk;
