@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/biometric_unlock.dart';
 import '../../../core/vault.dart';
 import '../../../core/widgets/pick_field.dart';
+import '../../../core/widgets/choice_pill.dart';
 import '../../consents/consent_store.dart';
 import '../../../core/format.dart';
 import '../../../core/design/hulul_design.dart';
