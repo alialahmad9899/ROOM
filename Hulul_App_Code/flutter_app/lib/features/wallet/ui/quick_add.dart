@@ -310,5 +310,5 @@ class _NamePaperState extends ConsumerState<_NamePaper> {
         ),
       ),
     );
-   }
+  }
 }
