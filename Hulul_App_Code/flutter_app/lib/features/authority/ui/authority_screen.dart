@@ -342,7 +342,7 @@ class _AuthorityServiceScreenState extends ConsumerState<AuthorityServiceScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Icon(
-                      Icons.location_city_outlined,
+                      Icons.account_balance_outlined,
                       color: Color(0xFFD4E5D9),
                       size: 18,
                     ),
@@ -570,7 +570,7 @@ class _PaperRow extends ConsumerWidget {
                 t.authExpired,
                 const Color(0xFFB64C43),
                 const Color(0xFFF8E6E3),
-                Icons.event_busy_outlined,
+                Icons.event_busy,
               ),
             PaperState.check => (
                 t.authCheck,
