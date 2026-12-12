@@ -296,7 +296,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
               itemBuilder: (context, index) {
                 final item = items[index];
                 final isNew =
-                    _seenBefore == null || item.at.isAfter(_seenBefore!);
+                    _seenBefore == null || item.at.isAfter(_seenBefore);
 
                 final (icon, color, background, label) =
                     switch (item.kind) {
