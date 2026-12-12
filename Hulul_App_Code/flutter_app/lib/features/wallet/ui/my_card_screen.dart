@@ -10,7 +10,7 @@ import 'package:printing/printing.dart';
 
 import '../../../core/drafts.dart';
 import '../../../core/form_draft.dart';
-import '../../../core/theme/app_theme.dart';
+import '../../../core/design/hulul_design.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../profile/data/profile.dart';
 import '../../profile/data/profile_repository.dart';
@@ -284,126 +284,281 @@ class _MyCardScreenState extends ConsumerState<MyCardScreen> {
         : memberProfile(member, card);
     final body = _edit ? _editor(t, profile) : _viewer(t, profile, card);
     if (widget.embedded) return body;
-    return Scaffold(appBar: AppBar(title: Text(t.cardTitle)), body: body);
+    return Scaffold(
+      backgroundColor: HululDesign.clientCanvas,
+      appBar: AppBar(
+        title: Text(t.cardTitle),
+        backgroundColor: HululDesign.clientCanvas,
+        foregroundColor: HululDesign.clientInk,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+      ),
+      body: body,
+    );
   }
 
   Widget _viewer(AppLocalizations t, Profile p, Map<CardField, String> card) {
     final groups = [
-      for (final g in CardGroup.values)
-        (g, _groupLines(t, g, p, card).where((l) => l.value.trim().isNotEmpty).toList()),
+      for (final group in CardGroup.values)
+        (
+          group,
+          _groupLines(t, group, p, card)
+              .where((line) => line.value.trim().isNotEmpty)
+              .toList(),
+        ),
     ];
-    final filled = [for (final x in groups) if (x.$2.isNotEmpty) x];
-    final empty = [for (final x in groups) if (x.$2.isEmpty) x.$1];
-    return ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 32), children: [
-      Container(
-        padding: const EdgeInsets.all(13),
-        decoration: BoxDecoration(
-          color: AppColors.softBlue,
-          borderRadius: BorderRadius.circular(AppRadius.tile),
-          border: Border.all(color: AppColors.line),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Icon(Icons.info_outline_rounded, color: AppColors.primary, size: 20),
-            const SizedBox(width: 9),
-            Expanded(
-              child: Text(
-                t.cardNote,
-                style: const TextStyle(color: AppColors.ink, height: 1.5, fontSize: AppText.s),
+    final filled = [for (final entry in groups) if (entry.$2.isNotEmpty) entry];
+    final empty = [for (final entry in groups) if (entry.$2.isEmpty) entry.$1];
+
+    return ListView(
+      padding: const EdgeInsetsDirectional.fromSTEB(20, 10, 20, 30),
+      children: [
+        HululPanel(
+          color: HululDesign.clientRaised,
+          borderColor: HululDesign.clientLine,
+          radius: HululDesign.radiusLarge,
+          padding: const EdgeInsets.all(17),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 45,
+                    height: 45,
+                    decoration: BoxDecoration(
+                      color: HululDesign.clientSurface,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    alignment: Alignment.center,
+                    child: const Icon(
+                      Icons.badge_outlined,
+                      color: HululDesign.clientPrimary,
+                      size: 23,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      p.name.trim().isEmpty ? t.cardTitle : p.name,
+                      style: const TextStyle(
+                        color: HululDesign.clientInk,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  HululStatusTag(
+                    label: filled.length.toString() + '/' + CardGroup.values.length.toString(),
+                    foreground: HululDesign.clientPrimaryDeep,
+                    background: HululDesign.clientSurface,
+                  ),
+                ],
               ),
-            ),
-          ],
+              const SizedBox(height: 12),
+              Text(
+                t.cardNote,
+                style: const TextStyle(
+                  color: HululDesign.clientMuted,
+                  fontSize: 12,
+                  height: 1.55,
+                ),
+              ),
+              const SizedBox(height: 13),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: LinearProgressIndicator(
+                  value: CardGroup.values.isEmpty ? 0 : filled.length / CardGroup.values.length,
+                  minHeight: 7,
+                  backgroundColor: HululDesign.clientSurface,
+                  color: HululDesign.clientPrimary,
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
-      const SizedBox(height: 14),
-      FilledButton.icon(
-        key: const Key('card-edit'),
-        style: FilledButton.styleFrom(),
-        onPressed: () => _startEdit(card, p),
-        icon: const Icon(Icons.edit_outlined),
-        label: Text(t.cardFill),
-      ),
-      const SizedBox(height: 12),
-      for (final (g, lines) in filled)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: _GroupCard(
-            group: g,
+        const SizedBox(height: 16),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            key: const Key('card-edit'),
+            style: FilledButton.styleFrom(
+              backgroundColor: HululDesign.clientPrimary,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            ),
+            onPressed: () => _startEdit(card, p),
+            icon: const Icon(Icons.edit_outlined),
+            label: Text(t.cardFill),
+          ),
+        ),
+        if (filled.isEmpty) ...[
+          const SizedBox(height: 13),
+          HululPanel(
+            color: HululDesign.clientSurface,
+            borderColor: HululDesign.clientLine,
+            child: Column(
+              children: [
+                const Icon(
+                  Icons.note_add_outlined,
+                  color: HululDesign.clientPrimary,
+                  size: 29,
+                ),
+                const SizedBox(height: 9),
+                Text(
+                  t.cardAddMore,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: HululDesign.clientInk,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+        for (final (group, lines) in filled) ...[
+          const SizedBox(height: 13),
+          _GroupCard(
+            group: group,
             lines: lines,
-            missing: _missing(t, g, p, card),
+            missing: _missing(t, group, p, card),
             onCopy: _copy,
             onFix: () => _startEdit(card, p),
           ),
-        ),
-      if (empty.isNotEmpty) ...[
-        const SizedBox(height: 4),
-        Text(t.cardAddMore, style: const TextStyle(fontSize: AppText.s, color: AppColors.muted)),
-        const SizedBox(height: 6),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final g in empty)
-            ActionChip(
-              key: ValueKey('card-add-${g.name}'),
-              avatar: Icon(cardGroupIcon(g), size: 18, color: AppColors.primary),
-              label: Text(cardGroupLabel(t, g)),
-              onPressed: () => _startEdit(card, p),
+        ],
+        if (empty.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          HululSectionHeading(
+            title: t.cardAddMore,
+            color: HululDesign.clientInk,
+            mutedColor: HululDesign.clientMuted,
+          ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final group in empty)
+                ActionChip(
+                  key: ValueKey('card-add-${group.name}'),
+                  avatar: Icon(
+                    cardGroupIcon(group),
+                    size: 18,
+                    color: HululDesign.clientPrimary,
+                  ),
+                  label: Text(cardGroupLabel(t, group)),
+                  backgroundColor: HululDesign.clientSurface,
+                  side: const BorderSide(color: HululDesign.clientLine),
+                  labelStyle: const TextStyle(
+                    color: HululDesign.clientInk,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  onPressed: () => _startEdit(card, p),
+                ),
+            ],
+          ),
+        ],
+        if (widget.memberId.isEmpty) ...[
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: HululDesign.clientPrimary,
+              side: const BorderSide(color: HululDesign.clientLine),
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
             ),
-        ]),
+            onPressed: () => context.push('/profile'),
+            icon: const Icon(Icons.person_outline_rounded),
+            label: Text(t.cardFromProfile),
+          ),
+        ],
+        if (filled.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              key: const Key('card-copy-all'),
+              style: FilledButton.styleFrom(
+                backgroundColor: HululDesign.clientPrimary,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 13),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              onPressed: () => _copy(
+                [for (final (group, lines) in filled) _groupText(group, lines)].join('\n\n'),
+              ),
+              icon: const Icon(Icons.copy_all_rounded),
+              label: Text(t.cardCopyAll),
+            ),
+          ),
+          const SizedBox(height: 9),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              key: const Key('card-pdf'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: HululDesign.clientPrimary,
+                side: const BorderSide(color: HululDesign.clientLine),
+                padding: const EdgeInsets.symmetric(vertical: 13),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              onPressed: () => _sharePdf(filled),
+              icon: const Icon(Icons.picture_as_pdf_outlined),
+              label: Text(t.cardPdf),
+            ),
+          ),
+        ],
       ],
-      const SizedBox(height: 12),
-      if (widget.memberId.isEmpty)
-        TextButton.icon(
-          onPressed: () => context.push('/profile'),
-          icon: const Icon(Icons.badge_outlined),
-          label: Text(t.cardFromProfile),
-        ),
-      if (filled.isNotEmpty) ...[
-        const SizedBox(height: 8),
-        FilledButton.icon(
-          key: const Key('card-copy-all'),
-          onPressed: () => _copy([for (final (g, lines) in filled) _groupText(g, lines)].join('\n\n')),
-          icon: const Icon(Icons.copy_all),
-          label: Text(t.cardCopyAll),
-        ),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          key: const Key('card-pdf'),
-          onPressed: () => _sharePdf(filled),
-          icon: const Icon(Icons.picture_as_pdf_outlined),
-          label: Text(t.cardPdf),
-        ),
-      ],
-    ]);
+    );
   }
 
   Widget _editor(AppLocalizations t, Profile p) {
-    final label = Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800);
-    Widget field(CardField f) {
-      // The number this name belongs to (bank name -> IBAN ...).
-      CardField? number;
-      for (final e in cardInstitutionOf.entries) {
-        if (e.value == f) number = e.key;
+    Widget field(CardField field) {
+      // The institution name belongs beside its corresponding number.
+      CardField? relatedNumber;
+      for (final entry in cardInstitutionOf.entries) {
+        if (entry.value == field) relatedNumber = entry.key;
       }
+
       return Padding(
-        padding: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.only(bottom: 11),
         child: TextFormField(
-          key: ValueKey('card-${f.name}'),
-          controller: _ctl[f],
-          textDirection: cardLtr(f) ? TextDirection.ltr : null,
-          keyboardType: f == CardField.email
+          key: ValueKey('card-${field.name}'),
+          controller: _ctl[field],
+          textDirection: cardLtr(field) ? TextDirection.ltr : null,
+          keyboardType: field == CardField.email
               ? TextInputType.emailAddress
-              : (f == CardField.steuerId ? TextInputType.number : TextInputType.text),
+              : (field == CardField.steuerId ? TextInputType.number : TextInputType.text),
           decoration: InputDecoration(
-            labelText: cardLabel(t, f),
-            helperText: cardGerman[f],
-            hintText: cardHint(f),
+            labelText: cardLabel(t, field),
+            helperText: cardGerman[field],
+            hintText: cardHint(field),
             hintTextDirection: TextDirection.ltr,
+            filled: true,
+            fillColor: HululDesign.clientSurface,
+            labelStyle: const TextStyle(color: HululDesign.clientMuted),
+            helperStyle: const TextStyle(color: HululDesign.clientMuted, fontSize: 11),
+            contentPadding: const EdgeInsetsDirectional.fromSTEB(13, 15, 13, 15),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(13),
+              borderSide: const BorderSide(color: HululDesign.clientLine),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(13),
+              borderSide: const BorderSide(color: HululDesign.clientPrimary, width: 1.5),
+            ),
+            errorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(13),
+              borderSide: const BorderSide(color: Color(0xFFB64F50)),
+            ),
           ),
-          validator: (v) {
-            if (!cardValueOk(f, v ?? '')) return t.cardBadFormat;
-            // A number needs its office/company next to it (owner 2026-11-24).
-            if (number != null && _ctl[number]!.text.trim().isNotEmpty && (v ?? '').trim().isEmpty) {
-              return t.cardNeedsName(cardLabel(t, f));
+          validator: (value) {
+            if (!cardValueOk(field, value ?? '')) return t.cardBadFormat;
+            if (relatedNumber != null &&
+                _ctl[relatedNumber]!.text.trim().isNotEmpty &&
+                (value ?? '').trim().isEmpty) {
+              return t.cardNeedsName(cardLabel(t, field));
             }
             return null;
           },
@@ -413,79 +568,146 @@ class _MyCardScreenState extends ConsumerState<MyCardScreen> {
 
     return Form(
       key: _form,
-      child: ListView(padding: const EdgeInsets.all(AppSpace.m), children: [
-        for (final g in CardGroup.values) ...[
-          Padding(
-            padding: const EdgeInsets.only(top: 6, bottom: 10),
-            child: Row(children: [
-              Container(
+      child: ListView(
+        padding: const EdgeInsetsDirectional.fromSTEB(20, 10, 20, 28),
+        children: [
+          Text(
+            t.cardTitle,
+            style: const TextStyle(
+              color: HululDesign.clientInk,
+              fontSize: 24,
+              height: 1.2,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 7),
+          Text(
+            t.cardNote,
+            style: const TextStyle(
+              color: HululDesign.clientMuted,
+              fontSize: 13,
+              height: 1.55,
+            ),
+          ),
+          const SizedBox(height: 19),
+          for (final group in CardGroup.values) ...[
+            HululSectionHeading(
+              title: cardGroupLabel(t, group),
+              description: cardGroupGerman[group],
+              color: HululDesign.clientInk,
+              mutedColor: HululDesign.clientMuted,
+              trailing: Container(
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  color: AppColors.softBlue,
-                  borderRadius: BorderRadius.circular(AppRadius.button),
-                  border: Border.all(color: AppColors.line),
+                  color: HululDesign.clientRaised,
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(cardGroupIcon(g), color: AppColors.primary, size: 20),
+                alignment: Alignment.center,
+                child: Icon(
+                  cardGroupIcon(group),
+                  color: HululDesign.clientPrimary,
+                  size: 20,
+                ),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(cardGroupLabel(t, g), style: label),
-                    Text(
-                      cardGroupGerman[g]!,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: AppText.xs, color: AppColors.muted),
+            ),
+            HululPanel(
+              padding: const EdgeInsets.all(13),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (group == CardGroup.personal && widget.memberId.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 11),
+                      child: Text(
+                        t.cardFromProfile,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: HululDesign.clientMuted,
+                          height: 1.45,
+                        ),
+                      ),
+                    ),
+                  if (group == CardGroup.health) ...[
+                    TextFormField(
+                      key: const Key('card-insurer'),
+                      controller: _insurer,
+                      decoration: InputDecoration(
+                        labelText: t.cardInsurer,
+                        helperText: 'Krankenkasse',
+                        hintText: 'AOK PLUS',
+                        filled: true,
+                        fillColor: HululDesign.clientSurface,
+                        labelStyle: const TextStyle(color: HululDesign.clientMuted),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(13),
+                          borderSide: const BorderSide(color: HululDesign.clientLine),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(13),
+                          borderSide: const BorderSide(color: HululDesign.clientPrimary, width: 1.5),
+                        ),
+                      ),
+                      validator: (value) =>
+                          _insNo.text.trim().isNotEmpty && (value ?? '').trim().isEmpty
+                              ? t.cardNeedsName(t.cardInsurer)
+                              : null,
+                    ),
+                    const SizedBox(height: 11),
+                    TextFormField(
+                      key: const Key('card-kvnr'),
+                      controller: _insNo,
+                      textDirection: TextDirection.ltr,
+                      decoration: InputDecoration(
+                        labelText: t.cardKvnr,
+                        helperText: 'Krankenversichertennummer',
+                        hintText: 'A123456789',
+                        filled: true,
+                        fillColor: HululDesign.clientSurface,
+                        labelStyle: const TextStyle(color: HululDesign.clientMuted),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(13),
+                          borderSide: const BorderSide(color: HululDesign.clientLine),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(13),
+                          borderSide: const BorderSide(color: HululDesign.clientPrimary, width: 1.5),
+                        ),
+                      ),
+                      validator: (value) => kvnrOk(value ?? '') ? null : t.cardBadFormat,
                     ),
                   ],
-                ),
-              ),
-            ]),
-          ),
-          if (g == CardGroup.personal && widget.memberId.isEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Text(t.cardFromProfile,
-                  style: const TextStyle(fontSize: AppText.s, color: AppColors.muted)),
-            ),
-          if (g == CardGroup.health) ...[
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: TextFormField(
-                key: const Key('card-insurer'),
-                controller: _insurer,
-                decoration: InputDecoration(
-                    labelText: t.cardInsurer, helperText: 'Krankenkasse', hintText: 'AOK PLUS'),
-                validator: (v) => _insNo.text.trim().isNotEmpty && (v ?? '').trim().isEmpty
-                    ? t.cardNeedsName(t.cardInsurer)
-                    : null,
+                  for (final fieldValue in cardGroups[group]!) field(fieldValue),
+                ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: TextFormField(
-                key: const Key('card-kvnr'),
-                controller: _insNo,
-                textDirection: TextDirection.ltr,
-                decoration: InputDecoration(
-                    labelText: t.cardKvnr,
-                    helperText: 'Krankenversichertennummer',
-                    hintText: 'A123456789'),
-                validator: (v) => kvnrOk(v ?? '') ? null : t.cardBadFormat,
-              ),
-            ),
+            const SizedBox(height: 17),
           ],
-          for (final f in cardGroups[g]!) field(f),
-          const Divider(height: 18),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              key: const Key('card-save'),
+              style: FilledButton.styleFrom(
+                backgroundColor: HululDesign.clientPrimary,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 15),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              onPressed: () => _save(p),
+              child: Text(t.save),
+            ),
+          ),
+          const SizedBox(height: 7),
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: HululDesign.clientMuted),
+            onPressed: () => setState(() => _edit = false),
+            child: Text(t.cancel),
+          ),
         ],
-        const SizedBox(height: 8),
-        FilledButton(key: const Key('card-save'), onPressed: () => _save(p), child: Text(t.save)),
-        TextButton(onPressed: () => setState(() => _edit = false), child: Text(t.cancel)),
-      ]),
+      ),
     );
   }
+
 }
 
 /// One group: heading, each number with its name, copy one or the group.
@@ -507,97 +729,149 @@ class _GroupCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    return AppCard(
+    return HululPanel(
       key: ValueKey('card-group-${group.name}'),
-      padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 6, 10),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: AppColors.softBlue,
-              borderRadius: BorderRadius.circular(AppRadius.button),
-              border: Border.all(color: AppColors.line),
-            ),
-            child: Icon(cardGroupIcon(group), color: AppColors.primary, size: 20),
+      color: HululDesign.clientSurface,
+      borderColor: HululDesign.clientLine,
+      radius: HululDesign.radiusLarge,
+      padding: const EdgeInsetsDirectional.fromSTEB(15, 13, 13, 13),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 39,
+                height: 39,
+                decoration: BoxDecoration(
+                  color: HululDesign.clientRaised,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  cardGroupIcon(group),
+                  color: HululDesign.clientPrimary,
+                  size: 21,
+                ),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Text(
+                  cardGroupLabel(t, group),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                    color: HululDesign.clientInk,
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: t.cardCopyGroup,
+                icon: const Icon(Icons.copy_all_rounded, size: 20),
+                color: HululDesign.clientMuted,
+                onPressed: () => onCopy(_groupText(group, lines)),
+              ),
+            ],
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              cardGroupLabel(t, group),
-              style: const TextStyle(
-                fontWeight: FontWeight.w800,
-                fontSize: AppText.m,
-                color: AppColors.ink,
+          const SizedBox(height: 8),
+          for (var index = 0; index < lines.length; index++) ...[
+            if (index > 0) Divider(height: 1, color: HululDesign.clientLine),
+            InkWell(
+              onTap: () => onCopy(lines[index].value),
+              borderRadius: BorderRadius.circular(10),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Wrap(
+                            spacing: 7,
+                            runSpacing: 3,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                lines[index].ar,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: HululDesign.clientInk,
+                                ),
+                              ),
+                              Text(
+                                lines[index].de,
+                                textDirection: TextDirection.ltr,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: HululDesign.clientMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            lines[index].value,
+                            textDirection: lines[index].ltr ? TextDirection.ltr : null,
+                            style: const TextStyle(
+                              color: HululDesign.clientPrimaryDeep,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const Icon(
+                      Icons.content_copy_rounded,
+                      size: 17,
+                      color: HululDesign.clientMuted,
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-          IconButton(
-            tooltip: t.cardCopyGroup,
-            icon: const Icon(Icons.copy_all, size: 20, color: AppColors.muted),
-            onPressed: () => onCopy(_groupText(group, lines)),
-          ),
-        ]),
-        for (final l in lines)
-          InkWell(
-            onTap: () => onCopy(l.value),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Row(children: [
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Row(children: [
-                      Flexible(
-                        child: Text(l.ar,
-                            style: const TextStyle(fontSize: AppText.s, fontWeight: FontWeight.w700)),
-                      ),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(l.de,
-                            textDirection: TextDirection.ltr,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
-                      ),
-                    ]),
-                    Text(l.value,
-                        textDirection: l.ltr ? TextDirection.ltr : null,
+          ],
+          if (missing.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            InkWell(
+              key: ValueKey('card-missing-${group.name}'),
+              borderRadius: BorderRadius.circular(12),
+              onTap: onFix,
+              child: Container(
+                padding: const EdgeInsets.all(11),
+                decoration: BoxDecoration(
+                  color: HululDesign.clientWarningBg,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.info_outline_rounded,
+                      size: 18,
+                      color: HululDesign.clientWarning,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        t.cardMissingName(missing.join('، ')),
                         style: const TextStyle(
-                            fontSize: AppText.l,
-                            fontWeight: FontWeight.w600,
-                            fontFeatures: [FontFeature.tabularFigures()])),
-                  ]),
+                          fontSize: 12,
+                          color: HululDesign.clientWarning,
+                          height: 1.45,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const Padding(
-                  padding: EdgeInsets.all(8),
-                  child: Icon(Icons.copy, size: 18, color: AppColors.muted),
-                ),
-              ]),
-            ),
-          ),
-        if (missing.isNotEmpty)
-          InkWell(
-            key: ValueKey('card-missing-${group.name}'),
-            onTap: onFix,
-            child: Container(
-              margin: const EdgeInsetsDirectional.only(top: 4, end: 8),
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: AppColors.warningSoft,
-                borderRadius: BorderRadius.circular(AppRadius.button),
-                border: Border.all(color: AppColors.warning.withValues(alpha: .18)),
               ),
-              child: Row(children: [
-                const Icon(Icons.info_outline, size: 18, color: AppColors.warning),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(t.cardMissingName(missing.join('، ')),
-                      style: const TextStyle(fontSize: AppText.s, color: AppColors.warning, height: 1.4)),
-                ),
-              ]),
             ),
-          ),
-      ]),
+          ],
+        ],
+      ),
     );
-  }
-}
+  }}
