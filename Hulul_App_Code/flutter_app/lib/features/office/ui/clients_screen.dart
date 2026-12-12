@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/berlin_time.dart' show berlinNow;
+import '../../../core/design/hulul_design.dart';
 import '../../../core/format.dart';
 import '../../../core/router/app_router.dart' show SettingsIconButton;
 import '../../../core/server_config.dart';
@@ -113,6 +114,7 @@ final officeClientsProvider = Provider.autoDispose<List<ClientSummary>>((ref) {
 });
 
 /// Admin app "اليوم": only what needs action now, each line opens the item.
+/// The administration home is a live work queue, not a client-style home.
 class OfficeDashboard extends ConsumerWidget {
   const OfficeDashboard({super.key});
 
@@ -126,80 +128,137 @@ class OfficeDashboard extends ConsumerWidget {
     final arranged = ref.watch(arrangeProvider).value ?? const <AppointmentRequest>[];
     final interpret = ref.watch(interpretProvider);
     final now = berlinNow();
-    bool today(DateTime d) => d.year == now.year && d.month == now.month && d.day == now.day;
-    String who(Booking b) {
-      final n = clients.where((c) => c.id == b.userId).firstOrNull?.name ?? b.clientName;
-      return n.isEmpty ? t.callClient : n;
+
+    bool today(DateTime date) =>
+        date.year == now.year && date.month == now.month && date.day == now.day;
+
+    String who(Booking booking) {
+      final name =
+          clients.where((client) => client.id == booking.userId).firstOrNull?.name ??
+              booking.clientName;
+      return name.isEmpty ? t.callClient : name;
     }
 
-    Widget bookingLine(Booking b, IconData icon) => _Line(
-          key: ValueKey('today-booking-${b.id}'),
+    Widget bookingLine(Booking booking, IconData icon) => _Line(
+          key: ValueKey('today-booking-\${booking.id}'),
           icon: icon,
-          title: who(b),
-          sub: westernDigits('${dayLabel(context, b.start)} ${hm(context, b.start)} · ${modeLabel(t, b.mode)}'),
-          onTap: () => context.push('/booking/${b.id}'),
+          title: who(booking),
+          sub: westernDigits(
+            '\${dayLabel(context, booking.start)} \${hm(context, booking.start)} · \${modeLabel(t, booking.mode)}',
+          ),
+          onTap: () => context.push('/booking/\${booking.id}'),
         );
 
+    final paymentWait = books.where((booking) =>
+        (booking.status == BookingStatus.awaitingPayment ||
+            bookingWaitsPayment(booking)) &&
+        bookingUpcoming(booking, now)).toList();
+
+    final todayBookings = books.where((booking) =>
+        booking.status == BookingStatus.confirmed &&
+        today(booking.start) &&
+        bookingUpcoming(booking, now)).toList();
+
+    final waitingClients = clients.where((client) => client.waiting).toList();
+    final freshRequests = reqs.where((request) => turnOf(request) == Turn.fresh).toList();
+
     final sections = <(String, List<Widget>)>[
-      (t.todayConfirm, [
-        for (final b in books)
-          // Round 14: bookings confirm themselves; left here = not paid yet.
-          if ((b.status == BookingStatus.awaitingPayment || bookingWaitsPayment(b)) && bookingUpcoming(b, now))
-            bookingLine(b, Icons.event_available_outlined),
-      ]),
-      (t.todayCalls, [
-        for (final b in books)
-          if (b.status == BookingStatus.confirmed && today(b.start) && bookingUpcoming(b, now))
-            bookingLine(b, b.mode == ConsultMode.call ? Icons.call_outlined : Icons.storefront_outlined),
-      ]),
-      (t.todayReply, [
-        for (final c in clients)
-          if (c.waiting)
+      (
+        t.todayConfirm,
+        [
+          for (final booking in paymentWait)
+            bookingLine(booking, Icons.event_available_outlined),
+        ],
+      ),
+      (
+        t.todayCalls,
+        [
+          for (final booking in todayBookings)
+            bookingLine(
+              booking,
+              booking.mode == ConsultMode.call
+                  ? Icons.call_outlined
+                  : Icons.storefront_outlined,
+            ),
+        ],
+      ),
+      (
+        t.todayReply,
+        [
+          for (final client in waitingClients)
             _Line(
-              key: ValueKey('today-chat-${c.id}'),
+              key: ValueKey('today-chat-\${client.id}'),
               icon: Icons.mark_chat_unread_outlined,
-              title: c.name.isEmpty ? t.callClient : c.name,
+              title: client.name.isEmpty ? t.callClient : client.name,
               sub: t.nextWaitReply,
-              onTap: () => context.push('/client/${c.id}?tab=appointments'),
+              onTap: () => context.push('/client/\${client.id}?tab=appointments'),
             ),
-      ]),
-      (t.todayRequests, [
-        for (final r in reqs)
-          if (turnOf(r) == Turn.fresh)
+        ],
+      ),
+      (
+        t.todayRequests,
+        [
+          for (final request in freshRequests)
             _Line(
-              key: ValueKey('today-request-${r.id}'),
+              key: ValueKey('today-request-\${request.id}'),
               icon: Icons.assignment_outlined,
-              title: r.clientName.isEmpty ? r.title : r.clientName,
-              sub: '${agencyLabel(t, r.agency)} · ${r.title}',
-              onTap: () => context.push('/request/${r.id}'),
+              title: request.clientName.isEmpty ? request.title : request.clientName,
+              sub: '\${agencyLabel(t, request.agency)} · \${request.title}',
+              onTap: () => context.push('/request/\${request.id}'),
             ),
-      ]),
-      (t.todayArrange, [
-        for (final a in arranged)
-          if (a.status == ArrangeStatus.searching)
-            _Line(
-              key: ValueKey('today-arrange-${a.id}'),
-              icon: Icons.event_note_outlined,
-              title: categoryLabel(t, a.category),
-              sub: a.reason,
-              onTap: () => context.push('/arranged/${a.id}'),
-            ),
-      ]),
-      (t.todayInterpret, [
-        for (final r in interpret)
-          if (r.status == InterpretStatus.searching) InterpretCard(request: r),
-      ]),
+        ],
+      ),
+      (
+        t.todayArrange,
+        [
+          for (final item in arranged)
+            if (item.status == ArrangeStatus.searching)
+              _Line(
+                key: ValueKey('today-arrange-\${item.id}'),
+                icon: Icons.event_note_outlined,
+                title: categoryLabel(t, item.category),
+                sub: item.reason,
+                onTap: () => context.push('/arranged/\${item.id}'),
+              ),
+        ],
+      ),
+      (
+        t.todayInterpret,
+        [
+          for (final request in interpret)
+            if (request.status == InterpretStatus.searching)
+              InterpretCard(request: request),
+        ],
+      ),
     ];
-    final any = sections.any((s) => s.$2.isNotEmpty);
+
+    final hasWork = sections.any((section) => section.$2.isNotEmpty);
+    final localeDate = MaterialLocalizations.of(context).formatMediumDate(now);
+
     return Scaffold(
+      backgroundColor: HululDesign.officeCanvas,
       appBar: AppBar(
-        // Round 20: the logo in the admin app too.
-        title: Row(mainAxisSize: MainAxisSize.min, children: [
-          const HululMark(key: Key('admin-logo'), height: 26),
-          const SizedBox(width: 8),
-          Flexible(child: Text(t.officeDashTitle)),
-        ]),
-        actions: const [SettingsIconButton()],
+        backgroundColor: HululDesign.officeCanvas,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const HululMark(key: Key('admin-logo'), height: 27),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text(
+                t.officeDashTitle,
+                style: const TextStyle(
+                  color: HululDesign.officeInk,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 18,
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: const [SettingsIconButton(), SizedBox(width: 8)],
       ),
       body: RefreshIndicator(
         onRefresh: () async {
@@ -210,78 +269,144 @@ class OfficeDashboard extends ConsumerWidget {
             ..invalidate(officeConversationsProvider);
         },
         child: ListView(
-          padding: const EdgeInsets.all(AppSpace.m),
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 28),
           children: [
-            // Round 18 (owner point 11): the numbers + directory checks.
-            const OfficeNumbersPanel(),
-            if (!any)
-              Padding(
-                padding: const EdgeInsets.only(top: 60),
-                child: Text(t.todayNothing,
-                    key: const Key('today-nothing'),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: AppColors.muted, fontSize: AppText.l)),
+            Text(
+              localeDate,
+              style: const TextStyle(
+                color: HululDesign.officeMuted,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
               ),
-            for (final (title, rows) in sections)
-              if (rows.isNotEmpty) ...[
-                Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(2, 4, 2, 7),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 3,
-                        height: 18,
-                        decoration: BoxDecoration(
-                          color: AppColors.primary,
-                          borderRadius: BorderRadius.circular(3),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          title,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: AppText.m,
-                            color: AppColors.ink,
-                          ),
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: AppColors.softBlue,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: AppColors.line),
-                        ),
-                        child: Text(
-                          westernDigits('${rows.length}'),
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: AppText.s,
-                            color: AppColors.primaryStrong,
-                          ),
-                        ),
-                      ),
-                    ],
+            ),
+            const SizedBox(height: 5),
+            Text(
+              t.officeDashTitle,
+              style: const TextStyle(
+                color: HululDesign.officeInk,
+                fontSize: 25,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 15),
+            Row(
+              children: [
+                Expanded(
+                  child: HululDashboardMetric(
+                    label: t.todayRequests,
+                    value: westernDigits('\${freshRequests.length}'),
+                    note: t.nextNewRequest,
+                    accent: HululDesign.officePrimary,
                   ),
                 ),
-                if (rows.every((w) => w is _Line))
-                  AppCard(
+                const SizedBox(width: 8),
+                Expanded(
+                  child: HululDashboardMetric(
+                    label: t.todayReply,
+                    value: westernDigits('\${waitingClients.length}'),
+                    note: t.nextWaitReply,
+                    accent: HululDesign.officeWarning,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: HululDashboardMetric(
+                    label: t.todayCalls,
+                    value: westernDigits('\${todayBookings.length}'),
+                    note: t.todayCalls,
+                    accent: HululDesign.officeAccent,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+
+            // Existing office statistics and directory checks remain connected.
+            const OfficeNumbersPanel(),
+            const SizedBox(height: 20),
+
+            HululSectionHeading(
+              title: t.todayRequests,
+              description: hasWork ? t.officeDashTitle : t.todayNothing,
+              color: HululDesign.officeInk,
+              mutedColor: HululDesign.officeMuted,
+            ),
+
+            if (!hasWork)
+              HululPanel(
+                key: const Key('today-nothing'),
+                color: HululDesign.officeSurface,
+                borderColor: HululDesign.officeLine,
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.task_alt_rounded,
+                      color: HululDesign.officeSuccess,
+                      size: 25,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        t.todayNothing,
+                        style: const TextStyle(
+                          color: HululDesign.officeInk,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+            for (final section in sections)
+              if (section.$2.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        section.$1,
+                        style: const TextStyle(
+                          color: HululDesign.officeInk,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    HululStatusTag(
+                      label: westernDigits('\${section.$2.length}'),
+                      foreground: HululDesign.officePrimary,
+                      background: const Color(0xFFE1EAF1),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                if (section.$2.every((widget) => widget is _Line))
+                  HululPanel(
                     padding: EdgeInsets.zero,
+                    color: HululDesign.officeSurface,
+                    borderColor: HululDesign.officeLine,
                     child: Column(
                       children: [
-                        for (var i = 0; i < rows.length; i++) ...[
-                          rows[i],
-                          if (i < rows.length - 1)
-                            const Divider(height: 1, indent: 60, endIndent: 12),
+                        for (var i = 0; i < section.$2.length; i++) ...[
+                          section.$2[i],
+                          if (i < section.$2.length - 1)
+                            const Padding(
+                              padding: EdgeInsetsDirectional.only(start: 64, end: 14),
+                              child: Divider(
+                                height: 1,
+                                color: HululDesign.officeLine,
+                              ),
+                            ),
                         ],
                       ],
                     ),
                   )
                 else
-                  for (final w in rows) ...[w, const SizedBox(height: 8)],
-                const SizedBox(height: 10),
+                  for (final widget in section.$2) ...[
+                    widget,
+                    const SizedBox(height: 8),
+                  ],
               ],
           ],
         ),
@@ -291,75 +416,33 @@ class OfficeDashboard extends ConsumerWidget {
 }
 
 class _Line extends StatelessWidget {
-  const _Line({super.key, required this.icon, required this.title, required this.sub, required this.onTap});
+  const _Line({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.sub,
+    required this.onTap,
+  });
+
   final IconData icon;
   final String title;
   final String sub;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final arrow = Directionality.of(context) == TextDirection.rtl
-        ? Icons.chevron_left
-        : Icons.chevron_right;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadius.button),
+  Widget build(BuildContext context) => HululActionRow(
+        icon: icon,
+        title: title,
+        detail: sub,
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(12, 11, 12, 11),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: AppColors.softBlue,
-                  borderRadius: BorderRadius.circular(AppRadius.button),
-                ),
-                alignment: Alignment.center,
-                child: Icon(icon, color: AppColors.primary, size: 21),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.ink,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      sub,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.muted,
-                        fontSize: AppText.s,
-                        height: 1.3,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Icon(arrow, color: AppColors.muted, size: 21),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+        accent: HululDesign.officePrimary,
+        iconBackground: HululDesign.officeRaised,
+        titleColor: HululDesign.officeInk,
+        detailColor: HululDesign.officeMuted,
+        padding: const EdgeInsetsDirectional.fromSTEB(13, 12, 13, 12),
+      );
 }
 
-/// All clients: search by name or phone; who waits for the office first.
 class ClientsScreen extends ConsumerStatefulWidget {
   const ClientsScreen({super.key});
 
