@@ -28,7 +28,7 @@ void main() {
 
   test('an unselected filter chip has dark text, a selected one white', () {
     final color = buildTheme().chipTheme.labelStyle!.color! as WidgetStateColor;
-    expect(color.resolve({}), AppColors.navy);
+    expect(color.resolve({}), AppColors.ink);
     expect(color.resolve({WidgetState.selected}), Colors.white);
   });
 
