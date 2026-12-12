@@ -167,7 +167,7 @@ class SettingsScreen extends ConsumerWidget {
           // The office account is not deleted from inside the office app.
           if (!isAdminApp) ...[
             const DeleteAccountButton(),
-            const SizedBox(height: AppSpace.s),
+            const SizedBox(height: 8),
           ],
           Center(
             child: Text('${t.appName} · ${t.version(appVersion)}\n${t.privateOfficeNote}\n${t.osmAttribution}',
@@ -447,94 +447,6 @@ class _ProfileHeader extends ConsumerWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _ProfileHeader extends ConsumerWidget {
-  const _ProfileHeader();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final t = AppLocalizations.of(context);
-    final email = ref.watch(authEmailProvider).value;
-    final name = ref.watch(profileProvider).value?.name.trim() ?? '';
-    final sub = ref.watch(isSubscriberProvider);
-    final initial = name.isNotEmpty ? name.characters.first : '';
-    return Container(
-      key: const Key('settings-header'),
-      padding: const EdgeInsets.all(16),
-      // Light look (owner 2026-12-02): soft blue, no dark block.
-      decoration: BoxDecoration(
-        color: AppColors.softBlue,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: AppColors.line),
-        boxShadow: appShadow,
-      ),
-      child: Row(children: [
-        Container(
-          width: 56,
-          height: 56,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: AppColors.card,
-            shape: BoxShape.circle,
-            border: Border.all(color: AppColors.line),
-          ),
-          child: initial.isEmpty
-              ? const Icon(Icons.person_rounded, color: AppColors.primary, size: 30)
-              : Text(
-                  initial,
-                  style: const TextStyle(
-                    color: AppColors.primaryStrong,
-                    fontSize: AppText.xxl,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(name.isEmpty ? t.setGuest : name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                    color: AppColors.ink, fontSize: AppText.xl, fontWeight: FontWeight.w800)),
-            Text(email ?? t.setGuestSub,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: AppColors.muted, fontSize: AppText.s)),
-            if (!isAdminApp) const SizedBox(height: 8),
-            // Status only (phase 8, 2026-11-26): the row "اشتراك حلول" below
-            // is the one way to the plans page.
-            if (!isAdminApp) Container(
-                key: const Key('settings-header-plan'),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: sub ? AppColors.okSoft : AppColors.softBlue,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(sub ? t.setSubActive : t.setSubNone,
-                    style: TextStyle(
-                        color: sub ? AppColors.okInk : AppColors.primaryStrong,
-                        fontSize: AppText.s,
-                        fontWeight: FontWeight.w700)),
-              ),
-            // Owner round 14: "استعملت X من 10 هالشهر" for subscribers.
-            if (!isAdminApp && sub) ...[
-              const SizedBox(height: 6),
-              Text(
-                  t.planUsed(
-                      mattersThisMonth(
-                          [for (final r in ref.watch(requestsProvider).value ?? const <ServiceRequest>[]) r.createdAt],
-                          DateTime.now()),
-                      mattersCap(ref.watch(subscriptionPeopleProvider))),
-                  key: const Key('settings-plan-used'),
-                  style: const TextStyle(color: AppColors.muted, fontSize: AppText.s)),
-            ],
-          ]),
-        ),
-      ]),
     );
   }
 }
