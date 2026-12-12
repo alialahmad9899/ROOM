@@ -7,6 +7,7 @@ import '../../../core/widgets/pick_field.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/design/hulul_design.dart';
 import '../../directory/data/place.dart' show lawyerSpecs;
 import 'lawyer_case_actions.dart' show lawConsentMark;
 import '../../directory/ui/directory_screen.dart' show specLabel;
@@ -578,144 +579,271 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen> with Widget
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    final label = Theme.of(context).textTheme.titleSmall?.copyWith(
-      fontWeight: FontWeight.w800,
-      fontSize: AppText.m,
-      color: AppColors.ink,
-    );
-    Widget sectionTitle(String value, {Key? key}) => Padding(
-      padding: const EdgeInsets.only(top: 2, bottom: 1),
-      child: Row(
-        children: [
-          Container(
-            width: 4,
-            height: 20,
-            decoration: BoxDecoration(
-              color: AppColors.primary,
-              borderRadius: BorderRadius.circular(4),
-            ),
-          ),
-          const SizedBox(width: 9),
-          Expanded(child: Text(value, key: key, style: label)),
-        ],
-      ),
-    );
+    final title =
+        _kind == RequestKind.lawyerCase ? kindLabel(t, _kind) : t.homeMainLetter;
 
     return Scaffold(
+      backgroundColor: HululDesign.clientCanvas,
       appBar: AppBar(
-          title: Text(_kind == RequestKind.lawyerCase ? kindLabel(t, _kind) : t.homeMainLetter)),
+        backgroundColor: HululDesign.clientCanvas,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        title: Text(
+          title,
+          style: const TextStyle(
+            color: HululDesign.clientInk,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
       body: Form(
         key: _form,
         child: ListView(
-          padding: const EdgeInsets.all(AppSpace.m),
+          padding: const EdgeInsetsDirectional.fromSTEB(18, 10, 18, 28),
           children: [
             const LocalNote(),
-            const SizedBox(height: AppSpace.m),
-            // Round 14: the first question is the topic (agency); post and
-            // forms are one entry; the lawyer case has its own home button.
-            if (_kind == RequestKind.lawyerCase) _lawSection(t, label),
+            HululPanel(
+              color: HululDesign.clientPrimaryDeep,
+              borderColor: HululDesign.clientPrimaryDeep,
+              padding: const EdgeInsets.all(17),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    _kind == RequestKind.lawyerCase
+                        ? Icons.gavel_outlined
+                        : Icons.assignment_outlined,
+                    color: const Color(0xFFD7E6DC),
+                    size: 24,
+                  ),
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          t.reqStoryHow,
+                          style: const TextStyle(
+                            color: Color(0xFFE1EBE4),
+                            fontSize: 12,
+                            height: 1.45,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 22),
+
+            if (_kind == RequestKind.lawyerCase)
+              _lawSection(t, const TextStyle(
+                color: HululDesign.clientInk,
+                fontWeight: FontWeight.w800,
+                fontSize: 14,
+              )),
+
             if (_kind != RequestKind.lawyerCase) ...[
-            sectionTitle(t.reqAgency),
-            const SizedBox(height: AppSpace.s),
-            // One short dropdown instead of 11 pills (owner review 2026-11-24).
-            Container(
-              key: _agencyKey,
-              decoration: _agencyMissing
-                  ? BoxDecoration(
-                      border: Border.all(color: AppColors.error, width: 1.5),
-                      borderRadius: BorderRadius.circular(AppRadius.button))
-                  : null,
-              child: PickField<Agency>(
-              key: const Key('agency-pick'),
-              title: t.reqAgency,
-              value: _agency,
-              items: [
-                for (final a in Agency.values) PickItem(a, agencyPickLabel(t, a), icon: agencyIcon(a)),
-              ],
-              onChanged: (a) => setState(() {
-                _agency = a;
-                _agencyMissing = false;
-              }),
-            ),
-            ),
-            if (_agencyMissing)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(t.reqAgencyNeeded,
+              HululSectionHeading(
+                title: t.reqAgency,
+                color: HululDesign.clientInk,
+              ),
+              HululPanel(
+                key: _agencyKey,
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
+                borderColor: _agencyMissing
+                    ? HululDesign.clientWarning
+                    : HululDesign.clientLine,
+                child: PickField<Agency>(
+                  key: const Key('agency-pick'),
+                  title: t.reqAgency,
+                  value: _agency,
+                  items: [
+                    for (final agency in Agency.values)
+                      PickItem(
+                        agency,
+                        agencyPickLabel(t, agency),
+                        icon: agencyIcon(agency),
+                      ),
+                  ],
+                  onChanged: (agency) => setState(() {
+                    _agency = agency;
+                    _agencyMissing = false;
+                  }),
+                ),
+              ),
+              if (_agencyMissing)
+                Padding(
+                  padding: const EdgeInsets.only(top: 5),
+                  child: Text(
+                    t.reqAgencyNeeded,
                     key: const Key('agency-missing'),
-                    style: const TextStyle(color: AppColors.error, fontSize: AppText.s)),
+                    style: const TextStyle(
+                      color: HululDesign.clientWarning,
+                      fontSize: 11,
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 20),
+            ],
+
+            HululSectionHeading(
+              title: t.reqDetails,
+              color: HululDesign.clientInk,
+            ),
+            Text(
+              t.reqStoryHow,
+              style: const TextStyle(
+                fontSize: 12,
+                color: HululDesign.clientMuted,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 9),
+            HululPanel(
+              key: _storyKey,
+              padding: const EdgeInsets.all(10),
+              borderColor: _storyMissing
+                  ? HululDesign.clientWarning
+                  : HululDesign.clientLine,
+              child: TextFormField(
+                key: const Key('req-details'),
+                controller: _details,
+                minLines: 4,
+                maxLines: 8,
+                maxLength: _kind == RequestKind.lawyerCase ? 1600 : 2000,
+                onChanged: (_) {
+                  if (_storyMissing) setState(() => _storyMissing = false);
+                },
+                decoration: InputDecoration(
+                  hintText: t.reqDetailsHint,
+                  hintStyle: const TextStyle(
+                    color: HululDesign.clientMuted,
+                    fontSize: 13,
+                  ),
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  counterStyle: const TextStyle(
+                    color: HululDesign.clientMuted,
+                    fontSize: 10,
+                  ),
+                  suffixIcon: _voice == null
+                      ? Padding(
+                          padding: const EdgeInsetsDirectional.only(end: 4),
+                          child: VoiceRecordButton(
+                            key: const Key('req-voice'),
+                            compact: true,
+                            onDone: (voice) => setState(() {
+                              _voice = voice;
+                              _storyMissing = false;
+                            }),
+                          ),
+                        )
+                      : null,
+                ),
+              ),
+            ),
+            if (_voice != null) ...[
+              const SizedBox(height: 7),
+              RecordedVoiceChip(
+                voice: _voice!,
+                onRemove: () => setState(() => _voice = null),
               ),
             ],
-            const SizedBox(height: AppSpace.m),
-            sectionTitle(t.reqDetails, key: _storyKey),
-            const SizedBox(height: 4),
-            Text(t.reqStoryHow, style: const TextStyle(fontSize: AppText.s, color: AppColors.muted)),
-            const SizedBox(height: AppSpace.s),
-            TextFormField(
-              key: const Key('req-details'),
-              controller: _details,
-              minLines: 4,
-              maxLines: 8,
-              maxLength: _kind == RequestKind.lawyerCase ? 1600 : 2000, // room for the case lines (server max 2000)
-              onChanged: (_) {
-                if (_storyMissing) setState(() => _storyMissing = false);
-              },
-              decoration: InputDecoration(
-                hintText: t.reqDetailsHint,
-                // Round 18: empty story (no text, no voice) = red box.
-                enabledBorder: _storyMissing
-                    ? OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.button),
-                        borderSide: const BorderSide(color: AppColors.error, width: 1.5))
-                    : null,
-                // Round 16 (owner): the mic sits INSIDE the writing box, like WhatsApp.
-                suffixIcon: _voice == null
-                    ? Padding(
-                        padding: const EdgeInsetsDirectional.only(end: 4),
-                        child: VoiceRecordButton(
-                          key: const Key('req-voice'),
-                          compact: true,
-                          onDone: (v) => setState(() {
-                            _voice = v;
-                            _storyMissing = false;
-                          }),
-                        ),
-                      )
-                    : null,
-              ),
-            ),
-            if (_voice != null)
-              RecordedVoiceChip(voice: _voice!, onRemove: () => setState(() => _voice = null)),
             if (_storyMissing)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
-                child: Text(t.reqStoryNeeded,
-                    key: const Key('story-missing'),
-                    style: const TextStyle(color: AppColors.error, fontSize: AppText.s)),
+                child: Text(
+                  t.reqStoryNeeded,
+                  key: const Key('story-missing'),
+                  style: const TextStyle(
+                    color: HululDesign.clientWarning,
+                    fontSize: 11,
+                  ),
+                ),
               ),
-            const SizedBox(height: AppSpace.s),
-            sectionTitle(t.attTitle),
-            const SizedBox(height: AppSpace.s),
-            AttachmentsPicker(files: _files, onChanged: (f) => setState(() => _files = f)),
-            const SizedBox(height: AppSpace.m),
-            sectionTitle(t.reqDeadline),
-            const SizedBox(height: AppSpace.s),
-            _deadlineSection(t),
-            const SizedBox(height: 10),
-            AppCard(
-              padding: EdgeInsets.zero,
-              child: SwitchListTile(
-                value: _urgent,
-                onChanged: (v) => setState(() => _urgent = v),
-                title: Text(t.reqUrgent, style: const TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: Text(t.reqUrgentSub),
+
+            const SizedBox(height: 21),
+            HululSectionHeading(
+              title: t.attTitle,
+              color: HululDesign.clientInk,
+            ),
+            HululPanel(
+              child: AttachmentsPicker(
+                files: _files,
+                onChanged: (files) => setState(() => _files = files),
               ),
             ),
-            const SizedBox(height: AppSpace.l),
-            FilledButton(
-              key: const Key('req-send'),
-              onPressed: _sending ? null : _send,
-              child: Text(t.send),
+
+            const SizedBox(height: 21),
+            HululSectionHeading(
+              title: t.reqDeadline,
+              color: HululDesign.clientInk,
+            ),
+            _deadlineSection(t),
+
+            const SizedBox(height: 12),
+            HululPanel(
+              color: _urgent
+                  ? HululDesign.clientWarningBg
+                  : HululDesign.clientSurface,
+              borderColor: _urgent
+                  ? HululDesign.clientWarningBg
+                  : HululDesign.clientLine,
+              padding: const EdgeInsetsDirectional.fromSTEB(12, 3, 12, 3),
+              child: SwitchListTile(
+                value: _urgent,
+                activeThumbColor: HululDesign.clientWarning,
+                onChanged: (value) => setState(() => _urgent = value),
+                title: Text(
+                  t.reqUrgent,
+                  style: const TextStyle(
+                    color: HululDesign.clientInk,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13,
+                  ),
+                ),
+                subtitle: Text(
+                  t.reqUrgentSub,
+                  style: const TextStyle(
+                    color: HululDesign.clientMuted,
+                    fontSize: 11,
+                    height: 1.35,
+                  ),
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 22),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                key: const Key('req-send'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: HululDesign.clientPrimary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 15),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                ),
+                onPressed: _sending ? null : _send,
+                child: Text(
+                  t.send,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
             ),
           ],
         ),
