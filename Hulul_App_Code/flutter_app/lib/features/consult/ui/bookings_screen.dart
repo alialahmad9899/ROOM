@@ -137,7 +137,7 @@ class _BookingsScreenState extends ConsumerState<BookingsScreen> {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(AppRadius.tile),
                         side: BorderSide(
-                          color: _f == BookingFilter.unpaid ? AppColors.primary : AppColors.warning.withOpacity(.22),
+                          color: _f == BookingFilter.unpaid ? AppColors.primary : AppColors.warning.withValues(alpha: .22),
                         ),
                       ),
                       clipBehavior: Clip.antiAlias,
