@@ -87,10 +87,10 @@ The previous Ice / Modern / Categories / Tech direction has been cancelled. Do n
 `app_theme.dart`, its color aliases, AppCard, spacing/radius tokens, old navigation styling or old
 screen layouts as the design source for new work.
 
-Read `../docs/hulul/NEW_DESIGN_RESET.md` before any client or admin UI changes. The new design
-will be discovered and established independently, then implemented screen by screen. Existing
-screens may keep their current appearance temporarily until replaced; this is a migration state,
-not approval to reuse their visual components.
+Read `../docs/hulul/NEW_DESIGN_RESET.md` before any client or admin UI changes. The approved direction is Personal Assistant for the client, Digital Workspace for the office,
+and Editorial for documents and guidance. Follow `../docs/hulul/REDESIGN_PROGRESS.md` for the
+implemented and remaining screens. Existing screens may keep their current appearance temporarily
+until replaced; this is a migration state, not approval to reuse their visual components.
 
 Preserve current routes, deep links, notification destinations, role checks, form contracts,
 providers, repositories, data contracts, payment flows and Supabase behavior.
@@ -98,7 +98,7 @@ providers, repositories, data contracts, payment flows and Supabase behavior.
 ## Change boundaries
 
 - Work on branch `HLUL`; do not modify or merge into `main` without separate approval.
-- Read `../README_FIRST.txt` and `../docs/hulul/REDESIGN_PLAN.md` before changing screens.
+- Read `../README_FIRST.txt`, `../docs/hulul/NEW_DESIGN_RESET.md`, `../docs/hulul/SCREEN_INVENTORY.md`, and `../docs/hulul/REDESIGN_PROGRESS.md` before changing screens.
 - Do not modify Supabase migrations, RLS policies, Edge Functions, schema, authentication or payment behavior as part of a visual redesign.
 - Do not claim tests, builds or device checks passed unless they were actually run and their results inspected.
 - Do not create or send APKs unless explicitly requested.
