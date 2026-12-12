@@ -26,10 +26,10 @@ void main() {
     expect(appointmentOf('هاد البوست'), isNull);
   });
 
-  test('an unselected filter chip has dark text, a selected one white', () {
+  test('filter chip labels use dark text and Ice-blue selected text', () {
     final color = buildTheme().chipTheme.labelStyle!.color! as WidgetStateColor;
     expect(color.resolve({}), AppColors.ink);
-    expect(color.resolve({WidgetState.selected}), Colors.white);
+    expect(color.resolve({WidgetState.selected}), AppColors.primaryStrong);
   });
 
   testWidgets('a page opened from a notification has a way back', (tester) async {
