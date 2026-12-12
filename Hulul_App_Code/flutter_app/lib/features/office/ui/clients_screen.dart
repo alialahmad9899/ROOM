@@ -971,80 +971,340 @@ class _PapersTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context);
-    final messages = ref.watch(clientThreadProvider(client.id)).value ?? const <ChatMessage>[];
+    final messages =
+        ref.watch(clientThreadProvider(client.id)).value ?? const <ChatMessage>[];
     final groups = <String, (List<Attachment>, String?)>{};
-    for (final r in sortRequests(client.requests)) {
+
+    for (final request in sortRequests(client.requests)) {
       final files = [
-        ...r.attachments,
-        for (final e in r.entries)
-          if (e.by == EntryBy.client) ...e.files,
+        ...request.attachments,
+        for (final entry in request.entries)
+          if (entry.by == EntryBy.client) ...entry.files,
       ];
       if (files.isNotEmpty) {
         final seen = <String>{};
-        groups[t.papersFromRequest(r.title)] =
-            ([for (final f in files) if (seen.add(f.id)) f], '/request/${r.id}');
+        groups[t.papersFromRequest(request.title)] = (
+          [for (final file in files) if (seen.add(file.id)) file],
+          '/request/${request.id}',
+        );
       }
     }
-    // Paper lines the client shared from أوراقي ("• Aufenthaltstitel – Nr ...").
-    // Since 2026-12-06 shares go into a request (no general chat), so the
-    // client's request lines count too.
-    final lines = <(String, String)>[
-      for (final m in messages)
-        if (m.fromClient && _sharedLine.hasMatch(m.shown)) (m.id, m.shown),
-      for (final r in client.requests)
-        for (final e in r.entries)
-          if (e.by == EntryBy.client && _sharedLine.hasMatch(e.text)) (e.id, e.text),
+
+    // Shared wallet details remain lines; private wallet content stays locked
+    // on the client's device and is never fetched as part of this tab.
+    final sharedLines = <(String, String)>[
+      for (final message in messages)
+        if (message.fromClient && _sharedLine.hasMatch(message.shown))
+          (message.id, message.shown),
+      for (final request in client.requests)
+        for (final entry in request.entries)
+          if (entry.by == EntryBy.client && _sharedLine.hasMatch(entry.text))
+            (entry.id, entry.text),
     ];
-    for (final m in messages) {
-      if (!m.fromClient || m.files.isEmpty) continue;
-      final b = client.bookings.where((b) => b.id == m.appointmentId).firstOrNull;
-      final title = b == null
+
+    for (final message in messages) {
+      if (!message.fromClient || message.files.isEmpty) continue;
+      final booking = client.bookings
+          .where((item) => item.id == message.appointmentId)
+          .firstOrNull;
+      final title = booking == null
           ? t.papersFromChat
-          : t.papersFromAppt(westernDigits('${b.start.day}/${b.start.month}'));
-      final have = groups[title]?.$1 ?? const <Attachment>[];
-      groups[title] = ([...have, ...m.files], b == null ? null : '/booking/${b.id}');
+          : t.papersFromAppt(
+              westernDigits('${booking.start.day}/${booking.start.month}'),
+            );
+      final existing = groups[title]?.$1 ?? const <Attachment>[];
+      groups[title] = (
+        [...existing, ...message.files],
+        booking == null ? null : '/booking/${booking.id}',
+      );
     }
-    return ListView(padding: const EdgeInsets.all(AppSpace.m), children: [
-      // Owner 2026-12-06: the whole wallet copy when the client shares it.
-      OfficeProfileButton(clientId: client.id),
-      if (lines.isNotEmpty) ...[
-        Text(t.clientSharedLines, style: const TextStyle(fontWeight: FontWeight.w800)),
-        const SizedBox(height: 6),
-        for (final m in lines.reversed)
-          AppCard(
-            key: ValueKey('shared-lines-${m.$1}'),
-            child: SelectableText(m.$2, style: const TextStyle(height: 1.45)),
+
+    final allFiles = <Attachment>[];
+    final seenFiles = <String>{};
+    for (final group in groups.values) {
+      for (final file in group.$1) {
+        if (seenFiles.add(file.id)) allFiles.add(file);
+      }
+    }
+
+    return ListView(
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 14, 22),
+      children: [
+        HululPanel(
+          color: HululDesign.officeSurface,
+          borderColor: HululDesign.officeLine,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              HululSectionHeading(
+                title: t.clientFilePapers,
+                color: HululDesign.officeInk,
+              ),
+              OfficeProfileButton(clientId: client.id),
+              const SizedBox(height: 5),
+              Text(
+                t.clientPapersNote,
+                style: const TextStyle(
+                  color: HululDesign.officeMuted,
+                  fontSize: 11,
+                  height: 1.4,
+                ),
+              ),
+            ],
           ),
-        const SizedBox(height: 14),
-      ],
-      if (groups.isEmpty && lines.isEmpty)
-        Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(t.papersEmpty,
-              textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted)),
         ),
-      // Round 16 (owner): ONE list of everything he sent (requests, chat,
-      // appointments), not papers split per request.
-      if (groups.isNotEmpty) ...[
-        Text(t.clientAllPapers, style: const TextStyle(fontWeight: FontWeight.w800)),
-        const SizedBox(height: 6),
-        AttachmentsList(files: () {
-          final seen = <String>{};
-          return [
-            for (final g in groups.values)
-              for (final f in g.$1)
-                if (seen.add(f.id)) f
-          ];
-        }()),
-        const SizedBox(height: 14),
+        if (sharedLines.isNotEmpty) ...[
+          const SizedBox(height: 17),
+          HululSectionHeading(
+            title: t.clientSharedLines,
+            color: HululDesign.officeInk,
+            trailing: HululStatusTag(
+              label: westernDigits('${sharedLines.length}'),
+              foreground: HululDesign.officePrimary,
+              background: HululDesign.officeRaised,
+            ),
+          ),
+          for (final item in sharedLines.reversed) ...[
+            const SizedBox(height: 7),
+            HululPanel(
+              key: ValueKey('shared-lines-${item.$1}'),
+              color: HululDesign.officeSurface,
+              borderColor: HululDesign.officeLine,
+              padding: const EdgeInsets.all(13),
+              child: SelectableText(
+                item.$2,
+                style: const TextStyle(
+                  color: HululDesign.officeInk,
+                  height: 1.5,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+          ],
+        ],
+        if (allFiles.isEmpty && sharedLines.isEmpty) ...[
+          const SizedBox(height: 15),
+          HululPanel(
+            color: HululDesign.officeSurface,
+            borderColor: HululDesign.officeLine,
+            padding: const EdgeInsets.all(22),
+            child: Column(
+              children: [
+                const Icon(
+                  Icons.folder_open_outlined,
+                  size: 30,
+                  color: HululDesign.officeMuted,
+                ),
+                const SizedBox(height: 9),
+                Text(
+                  t.papersEmpty,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: HululDesign.officeMuted,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+        if (allFiles.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          HululSectionHeading(
+            title: t.clientAllPapers,
+            color: HululDesign.officeInk,
+            trailing: HululStatusTag(
+              label: westernDigits('${allFiles.length}'),
+              foreground: HululDesign.officePrimary,
+              background: HululDesign.officeRaised,
+            ),
+          ),
+          HululPanel(
+            color: HululDesign.officeSurface,
+            borderColor: HululDesign.officeLine,
+            child: AttachmentsList(files: allFiles),
+          ),
+        ],
       ],
-      Text(t.clientPapersNote, style: const TextStyle(color: AppColors.muted, fontSize: AppText.s)),
-    ]);
+    );
   }
 }
 
 /// Office (owner round 14): the client's plan, and switching it on after he
 /// paid at the office or by transfer (payments are not live yet).
+class _SubscriptionCard extends ConsumerWidget {
+  const _SubscriptionCard({required this.clientId});
+  final String clientId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppLocalizations.of(context);
+    final sub = ref.watch(clientSubscriptionProvider(clientId)).value;
+    final active = sub?.activeOn(DateTime.now()) ?? false;
+    final until = sub?.paidUntil;
+    final endDate = until == null
+        ? '–'
+        : westernDigits('${until.day}/${until.month}/${until.year}');
+
+    return HululPanel(
+      key: const Key('client-sub'),
+      color: HululDesign.officeSurface,
+      borderColor: HululDesign.officeLine,
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 43,
+            height: 43,
+            decoration: BoxDecoration(
+              color: active
+                  ? HululDesign.officeSuccessBg
+                  : HululDesign.officeRaised,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            alignment: Alignment.center,
+            child: Icon(
+              Icons.workspace_premium_outlined,
+              color: active
+                  ? HululDesign.officeSuccess
+                  : HululDesign.officePrimary,
+              size: 23,
+            ),
+          ),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  t.officeSubTitle,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: HululDesign.officeInk,
+                    fontSize: 13,
+                  ),
+                ),
+                const SizedBox(height: 7),
+                HululStatusTag(
+                  label: active
+                      ? t.officeSubActive(endDate)
+                      : t.officeSubNone,
+                  foreground: active
+                      ? HululDesign.officeSuccess
+                      : HululDesign.officeMuted,
+                  background: active
+                      ? HululDesign.officeSuccessBg
+                      : HululDesign.officeRaised,
+                ),
+                if (sub?.cancelled ?? false) ...[
+                  const SizedBox(height: 7),
+                  Text(
+                    t.officeSubCancelled(westernDigits(
+                      '${(sub!.cancelEffective ?? sub.cancelRequestedAt!).day}/'
+                      '${(sub.cancelEffective ?? sub.cancelRequestedAt!).month}/'
+                      '${(sub.cancelEffective ?? sub.cancelRequestedAt!).year}',
+                    )),
+                    key: const Key('client-sub-cancelled'),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: HululDesign.officeWarning,
+                      fontWeight: FontWeight.w700,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 5),
+          TextButton(
+            key: const Key('client-sub-toggle'),
+            style: TextButton.styleFrom(
+              foregroundColor: active
+                  ? HululDesign.officeWarning
+                  : HululDesign.officePrimary,
+              textStyle: const TextStyle(fontWeight: FontWeight.w800),
+            ),
+            onPressed: () => active ? _off(context, ref) : _on(context, ref),
+            child: Text(active ? t.officeSubOff : t.officeSubOn),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _off(BuildContext context, WidgetRef ref) async {
+    final t = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await officeSetSubscription(clientId: clientId, active: false);
+      ref.invalidate(clientSubscriptionProvider(clientId));
+      messenger.showSnackBar(SnackBar(content: Text(t.officeSubDone)));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(t.bkFailed)));
+    }
+  }
+
+  Future<void> _on(BuildContext context, WidgetRef ref) async {
+    final t = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    var people = 1;
+    var billing = Billing.monthly;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          title: Text(t.officeSubOn),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            Row(children: [
+              Expanded(child: Text(t.planPeopleCount(people, people - 1))),
+              IconButton(
+                  onPressed: people > 1 ? () => setD(() => people--) : null,
+                  icon: const Icon(Icons.remove_circle_outline)),
+              IconButton(
+                  key: const Key('client-sub-plus'),
+                  onPressed: people < maxPeople ? () => setD(() => people++) : null,
+                  icon: const Icon(Icons.add_circle_outline)),
+            ]),
+            SegmentedButton<Billing>(
+              segments: [
+                ButtonSegment(value: Billing.monthly, label: Text(t.planMonthly)),
+                ButtonSegment(value: Billing.yearly, label: Text(t.planYearly)),
+              ],
+              selected: {billing},
+              onSelectionChanged: (v) => setD(() => billing = v.first),
+            ),
+          ]),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(t.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(t.ok),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    try {
+      await officeSetSubscription(
+        clientId: clientId,
+        active: true,
+        people: people,
+        billing: billing,
+      );
+      ref.invalidate(clientSubscriptionProvider(clientId));
+      messenger.showSnackBar(SnackBar(content: Text(t.officeSubDone)));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(t.bkFailed)));
+    }
+  }
+}
+
 class _SubscriptionCard extends ConsumerWidget {
   const _SubscriptionCard({required this.clientId});
   final String clientId;
