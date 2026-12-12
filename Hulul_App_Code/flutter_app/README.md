@@ -57,6 +57,18 @@ flutter build apk --flavor admin --dart-define=APP_FLAVOR=admin --dart-define-fr
 
 GitHub Actions currently runs static analysis and both Flutter test suites. APK builds are kept out of CI because the hosted runner previously did not provide the Android SDK 37 platform required by this project. A passing test workflow must not be described as a successful APK build.
 
+### Device preview APKs
+
+The `HULUL_PREVIEW=true` environment variable creates isolated package IDs and app labels
+(`.preview`) so a preview can be installed beside a production app without replacing it.
+The device-preview workflow builds ARM64 client and administration APKs for the TECNO Spark 20C.
+
+These preview APKs intentionally omit `server.json` and Firebase/Supabase build definitions.
+They therefore run in the app's local-only mode: online authentication, synchronization and push
+notifications are not configured. Without the private upload keystore, the release variant uses
+the Android debug signing key. These files are for on-device UI review, not production rollout
+or updating a production-signed installation.
+
 ## Source layout
 
 - `lib/core/` — app flavor, account gate, router, design tokens and shared widgets.
