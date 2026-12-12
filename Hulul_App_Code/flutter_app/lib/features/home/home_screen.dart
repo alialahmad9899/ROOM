@@ -1,34 +1,28 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
-import '../../core/router/app_router.dart' show SettingsIconButton;
-import '../../core/widgets/hulul_mark.dart';
-
 import 'package:material_ui/material_ui.dart';
 
-import '../notifications/inbox.dart';
-import 'announcement_card.dart';
-import '../settings/locale_controller.dart';
-import '../wallet/data/wallet_repository.dart';
-import '../wallet/domain/wallet_rules.dart';
 import '../../core/berlin_time.dart';
+import '../../core/design/hulul_design.dart';
 import '../../core/hidden_services.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/router/app_router.dart' show SettingsIconButton;
+import '../../core/widgets/hulul_mark.dart';
 import '../../l10n/app_localizations.dart';
 import '../consult/data/booking.dart';
 import '../consult/data/bookings_repository.dart';
 import '../consult/domain/booking_rules.dart';
+import '../notifications/inbox.dart';
+import '../profile/data/profile_repository.dart';
 import '../settings/language_button.dart';
+import '../settings/locale_controller.dart';
 import '../subscription/data/subscription_state.dart';
 import '../subscription/domain/plan_rules.dart' show basePrice;
-import '../profile/data/profile_repository.dart';
+import '../wallet/data/wallet_repository.dart';
+import '../wallet/domain/wallet_rules.dart';
+import 'announcement_card.dart';
 
-const _pageBg = AppColors.background;
-
-/// Earliest free office consultation (10 min) today or tomorrow, as
-/// "اليوم 14:30" / "بكرة 10:00"; null while loading or when nothing is free.
-/// Same rule as the booking screen (freeSlots), so the home never promises
-/// a time the booking screen would not offer.
+/// Earliest free office consultation (10 min) today or tomorrow.
+/// Uses the same slot rules as the booking screen.
 String? _nextConsult(WidgetRef ref, AppLocalizations t) {
   final now = berlinNow();
   final today = DateTime(now.year, now.month, now.day);
@@ -43,10 +37,10 @@ String? _nextConsult(WidgetRef ref, AppLocalizations t) {
       now: now,
     );
     if (slots.isNotEmpty) {
-      final s = slots.first;
-      final hm =
-          '${s.hour.toString().padLeft(2, '0')}:${s.minute.toString().padLeft(2, '0')}';
-      return '${i == 0 ? t.homeToday : t.homeTomorrow} ${t.homeAtHour} $hm';
+      final slot = slots.first;
+      final time =
+          '\${slot.hour.toString().padLeft(2, '0')}:\${slot.minute.toString().padLeft(2, '0')}';
+      return '\${i == 0 ? t.homeToday : t.homeTomorrow} \${t.homeAtHour} $time';
     }
   }
   return null;
@@ -58,214 +52,339 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final note = theme.textTheme.bodySmall?.copyWith(color: AppColors.muted);
     final now = DateTime.now();
-    // Watch the wallet so the banner updates after changes; read only the
-    // end dates (no details, works while the wallet is locked).
+
+    // Watch wallet changes, but inspect only the expiry index. The wallet may
+    // remain PIN-locked and its private document contents are never opened here.
     ref.watch(walletProvider);
     final papersEnding = readExpiryIndex(ref.watch(sharedPreferencesProvider))
-        .where(
-          (e) => {
-            ExpiryState.soon,
-            ExpiryState.expired,
-          }.contains(expiryOf(e, now)),
-        )
+        .where((entry) => {
+              ExpiryState.soon,
+              ExpiryState.expired,
+            }.contains(expiryOf(entry, now)))
         .length;
-    final next = _nextConsult(ref, t);
 
+    final nextConsultation = _nextConsult(ref, t);
     final name =
         ref.watch(profileProvider).value?.name.trim().split(' ').first ?? '';
 
     return Scaffold(
-      // Ice / Modern Tech home: clear hierarchy and service categories.
-      backgroundColor: _pageBg,
+      backgroundColor: HululDesign.clientCanvas,
       appBar: AppBar(
-        // Round 20: the logo next to the name.
-        title: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
+        backgroundColor: HululDesign.clientCanvas,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        titleSpacing: 20,
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
             const HululMark(key: Key('home-logo'), height: 28),
-            const SizedBox(width: 8),
-            BrandTitle(a: t.brandA, b: t.brandB, color: AppColors.primary),
-          ]),
+            const SizedBox(width: 9),
+            Flexible(
+              child: Text.rich(
+                TextSpan(children: [
+                  TextSpan(
+                    text: t.brandA,
+                    style: const TextStyle(
+                      color: HululDesign.clientInk,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  TextSpan(
+                    text: ' \${t.brandB}',
+                    style: const TextStyle(
+                      color: HululDesign.clientPrimary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ]),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
         ),
-        // Round 11: "حسابي" moved from the bottom bar to this round icon.
-        actions: const [InboxBell(), LanguageButton(), SettingsIconButton()],
+        actions: const [
+          InboxBell(),
+          LanguageButton(),
+          SettingsIconButton(),
+          SizedBox(width: 6),
+        ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(AppSpace.m, 18, AppSpace.m, AppSpace.xl),
+        padding: const EdgeInsetsDirectional.fromSTEB(20, 12, 20, 30),
         children: [
-          Text.rich(
+          Text(
+            name.isEmpty ? t.homeHi : t.homeHiName(name),
             key: const Key('home-greeting'),
-            TextSpan(
+            style: const TextStyle(
+              color: HululDesign.clientInk,
+              fontSize: 26,
+              fontWeight: FontWeight.w800,
+              height: 1.25,
+            ),
+          ),
+          const SizedBox(height: 7),
+          Text(
+            t.homeAsk,
+            style: const TextStyle(
+              color: HululDesign.clientMuted,
+              fontSize: 15,
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: 20),
+
+          // Search is a way into the service catalogue, not a decorative field.
+          HululPanel(
+            key: const Key('home-search'),
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
+            onTap: () => context.push('/directory'),
+            child: Row(
               children: [
-                TextSpan(
-                  text: name.isEmpty ? t.homeHi : t.homeHiName(name),
-                  style: const TextStyle(
-                    color: AppColors.ink,
-                    fontWeight: FontWeight.w800,
+                const Icon(Icons.search, color: HululDesign.clientMuted, size: 22),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Text(
+                    t.homeSearchHint,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: HululDesign.clientMuted,
+                      fontSize: 14,
+                    ),
                   ),
                 ),
-                TextSpan(
-                  text: ' ${t.homeAsk}',
-                  style: const TextStyle(color: AppColors.muted),
+                Icon(
+                  Directionality.of(context) == TextDirection.rtl
+                      ? Icons.chevron_left
+                      : Icons.chevron_right,
+                  size: 20,
+                  color: HululDesign.clientMuted,
                 ),
               ],
             ),
-            style: const TextStyle(fontSize: AppText.xl, height: 1.35),
           ),
           const SizedBox(height: 16),
-          _SearchBox(
-            hint: t.homeSearchHint,
-            onTap: () => context.push('/directory'),
-          ),
-          const SizedBox(height: 18),
           const AnnouncementCard(),
+
           if (papersEnding > 0) ...[
-            Material(
-              color: AppColors.errorSoft,
-              borderRadius: BorderRadius.circular(AppRadius.tile),
-              child: InkWell(
-                key: const Key('home-papers-warn'),
-                borderRadius: BorderRadius.circular(AppRadius.tile),
-                onTap: () => context.go('/wallet'),
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.description_outlined, color: AppColors.error),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          t.homePapersWarn,
-                          style: const TextStyle(
-                            color: AppColors.error,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+            const SizedBox(height: 14),
+            HululPanel(
+              key: const Key('home-papers-warn'),
+              color: HululDesign.clientWarningBg,
+              borderColor: HululDesign.clientWarningBg,
+              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
+              onTap: () => context.go('/wallet'),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.description_outlined,
+                    color: HululDesign.clientWarning,
+                    size: 23,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      t.homePapersWarn,
+                      style: const TextStyle(
+                        color: HululDesign.clientWarning,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        height: 1.4,
                       ),
-                      Icon(
-                        Directionality.of(context) == TextDirection.rtl
-                            ? Icons.chevron_left
-                            : Icons.chevron_right,
-                        color: AppColors.error,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    color: HululDesign.clientWarning,
+                    size: 15,
+                  ),
+                ],
+              ),
+            ),
+          ],
+
+          const SizedBox(height: 22),
+
+          // A single next step gives a new user a clear entry point.
+          HululPanel(
+            color: HululDesign.clientPrimaryDeep,
+            borderColor: HululDesign.clientPrimaryDeep,
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 17),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.near_me_outlined,
+                      color: Color(0xFFCFE2D4),
+                      size: 19,
+                    ),
+                    const SizedBox(width: 7),
+                    Text(
+                      t.homeAllServices,
+                      style: const TextStyle(
+                        color: Color(0xFFCFE2D4),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
                       ),
-                    ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 9),
+                Text(
+                  t.homeMainLetter,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-              ),
-            ),
-            const SizedBox(height: 18),
-          ],
-          Text(
-            t.homeAllServices,
-            style: const TextStyle(
-              color: AppColors.ink,
-              fontSize: AppText.xl,
-              fontWeight: FontWeight.w800,
+                const SizedBox(height: 5),
+                Text(
+                  t.homeHeroSub,
+                  style: const TextStyle(
+                    color: Color(0xFFE1EBE4),
+                    fontSize: 13,
+                    height: 1.45,
+                  ),
+                ),
+                const SizedBox(height: 15),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: FilledButton(
+                    key: const Key('home-letter'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFFFFFDFA),
+                      foregroundColor: HululDesign.clientPrimaryDeep,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 12,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: () => context.push('/new-request'),
+                    child: Text(
+                      t.homeMainLetter,
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 12),
-          _ServiceCategoryCard(
-            icon: Icons.assignment_outlined,
+          const SizedBox(height: 26),
+
+          HululSectionHeading(
             title: t.categoryRequests,
-            subtitle: t.categoryRequestsSub,
+            description: t.categoryRequestsSub,
+          ),
+          _HomeServiceGroup(
             children: [
-              _ServiceAction(
-                tapKey: const Key('home-letter'),
-                icon: Icons.mail_outline,
-                title: t.homeMainLetter,
-                subtitle: t.homeHeroSub,
-                primary: true,
-                onTap: () => context.push('/new-request'),
-              ),
               if (showAuthority)
-                _ServiceAction(
-                  tapKey: const Key('home-authority'),
+                _HomeService(
+                  key: const Key('home-authority'),
                   icon: Icons.account_balance_outlined,
                   title: t.authTile,
-                  subtitle: t.authTileSub,
+                  detail: t.authTileSub,
                   onTap: () => context.push('/authority'),
                 ),
-              _ServiceAction(
-                tapKey: const Key('home-lawyer'),
+              _HomeService(
+                key: const Key('home-lawyer'),
                 icon: Icons.gavel_outlined,
                 title: t.homeLawyer,
-                subtitle: t.homeLawyerSub,
+                detail: t.homeLawyerSub,
                 onTap: () => context.push('/new-request?kind=lawyer'),
               ),
             ],
           ),
-          _ServiceCategoryCard(
-            icon: Icons.support_agent,
+
+          const SizedBox(height: 22),
+          HululSectionHeading(
             title: t.categoryAdvice,
-            subtitle: t.categoryAdviceSub,
+            description: t.categoryAdviceSub,
+          ),
+          _HomeServiceGroup(
             children: [
-              _ServiceAction(
-                tapKey: const Key('home-consult'),
-                icon: Icons.headset_mic_outlined,
+              _HomeService(
+                key: const Key('home-consult'),
+                icon: Icons.support_agent_outlined,
                 title: t.homeBook,
-                subtitle: next ?? t.consultSub,
-                positive: next != null,
+                detail: nextConsultation ?? t.consultSub,
+                detailColor: nextConsultation == null
+                    ? HululDesign.clientMuted
+                    : HululDesign.clientSuccess,
                 onTap: () => context.push('/consult'),
               ),
-              _ServiceAction(
-                tapKey: const Key('home-help'),
-                icon: Icons.medical_services_outlined,
+              _HomeService(
+                key: const Key('home-help'),
+                icon: Icons.help_outline_rounded,
                 title: t.homeHelpShort,
-                subtitle: t.homeHelpShortSub,
+                detail: t.homeHelpShortSub,
                 onTap: () => context.push('/help'),
               ),
               if (showArrangeEntries)
-                _ServiceAction(
-                  tapKey: const Key('home-arrange'),
+                _HomeService(
+                  key: const Key('home-arrange'),
                   icon: Icons.event_available_outlined,
                   title: t.serviceArrange,
-                  subtitle: t.cardArrangeSub,
+                  detail: t.cardArrangeSub,
                   onTap: () => context.push('/arrange'),
                 ),
               if (showAskTranslator)
-                _ServiceAction(
-                  tapKey: const Key('home-interpret'),
-                  icon: Icons.translate,
+                _HomeService(
+                  key: const Key('home-interpret'),
+                  icon: Icons.translate_rounded,
                   title: t.serviceInterpret,
-                  subtitle: t.cardInterpretSub,
+                  detail: t.cardInterpretSub,
                   onTap: () => context.push('/translators'),
                 ),
               if (showLetters)
-                _ServiceAction(
-                  tapKey: const Key('home-letters'),
-                  icon: Icons.edit_note,
+                _HomeService(
+                  key: const Key('home-letters'),
+                  icon: Icons.edit_note_rounded,
                   title: t.lettersTile,
-                  subtitle: t.homeLettersSub,
+                  detail: t.homeLettersSub,
                   onTap: () => context.push('/letters'),
                 ),
             ],
           ),
-          _ServiceCategoryCard(
-            icon: Icons.location_on_outlined,
+
+          const SizedBox(height: 22),
+          HululSectionHeading(
             title: t.categoryDirectory,
-            subtitle: t.categoryDirectorySub,
+            description: t.categoryDirectorySub,
+          ),
+          _HomeServiceGroup(
             children: [
-              _ServiceAction(
-                tapKey: const Key('home-directory'),
+              _HomeService(
+                key: const Key('home-directory'),
                 icon: Icons.travel_explore_outlined,
                 title: t.homeDirectorySection,
-                subtitle: t.homeSearchHint,
+                detail: t.homeSearchHint,
                 onTap: () => context.push('/directory'),
               ),
             ],
           ),
+
           if (!ref.watch(isSubscriberProvider)) ...[
-            const SizedBox(height: 4),
-            const _PlanCard(),
+            const SizedBox(height: 24),
+            _MembershipInvitation(onTap: () => context.push('/plans')),
           ],
-          const SizedBox(height: 20),
+          const SizedBox(height: 22),
           Text(
             t.socialNote,
             textAlign: TextAlign.center,
-            style: note?.copyWith(fontSize: AppText.xs, height: 1.5),
+            style: const TextStyle(
+              color: HululDesign.clientMuted,
+              fontSize: 11,
+              height: 1.5,
+            ),
           ),
         ],
       ),
@@ -273,329 +392,169 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-/// A category groups related actions so the home screen stays easy to scan.
-class _ServiceCategoryCard extends StatelessWidget {
-  const _ServiceCategoryCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.children,
-  });
+class _HomeServiceGroup extends StatelessWidget {
+  const _HomeServiceGroup({required this.children});
 
-  final IconData icon;
-  final String title;
-  final String subtitle;
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: AppCard(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: AppColors.softBlue,
-                      borderRadius: BorderRadius.circular(AppRadius.button),
-                    ),
-                    child: Icon(icon, color: AppColors.primary, size: 23),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: const TextStyle(
-                            color: AppColors.ink,
-                            fontSize: AppText.l,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          subtitle,
-                          style: const TextStyle(
-                            color: AppColors.muted,
-                            fontSize: AppText.s,
-                            height: 1.35,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              for (var i = 0; i < children.length; i++) ...[
-                Divider(
-                  height: 1,
-                  color: AppColors.line,
-                  indent: 56,
+  Widget build(BuildContext context) => HululPanel(
+        padding: EdgeInsets.zero,
+        child: Column(
+          children: [
+            for (var i = 0; i < children.length; i++) ...[
+              if (i > 0)
+                const Padding(
+                  padding: EdgeInsetsDirectional.only(start: 68, end: 14),
+                  child: Divider(height: 1, color: HululDesign.clientLine),
                 ),
-                children[i],
-              ],
+              children[i],
             ],
-          ),
+          ],
         ),
       );
 }
 
-/// One clear action inside a service category.
-class _ServiceAction extends StatelessWidget {
-  const _ServiceAction({
-    required this.tapKey,
+class _HomeService extends StatelessWidget {
+  const _HomeService({
+    super.key,
     required this.icon,
     required this.title,
-    required this.subtitle,
+    required this.detail,
     required this.onTap,
-    this.primary = false,
-    this.positive = false,
+    this.detailColor = HululDesign.clientMuted,
   });
 
-  final Key tapKey;
   final IconData icon;
   final String title;
-  final String subtitle;
+  final String detail;
   final VoidCallback onTap;
-  final bool primary;
-  final bool positive;
+  final Color detailColor;
+
+  @override
+  Widget build(BuildContext context) => HululActionRow(
+        icon: icon,
+        title: title,
+        detail: detail,
+        onTap: onTap,
+        accent: HululDesign.clientPrimary,
+        iconBackground: HululDesign.clientRaised,
+        titleColor: HululDesign.clientInk,
+        detailColor: detailColor,
+      );
+}
+
+class _MembershipInvitation extends StatelessWidget {
+  const _MembershipInvitation({required this.onTap});
+
+  final VoidCallback onTap;
+
+  Widget _benefit(String label) => HululStatusTag(
+        label: label,
+        foreground: HululDesign.clientPrimary,
+        background: HululDesign.clientRaised,
+      );
 
   @override
   Widget build(BuildContext context) {
-    final tint = primary ? AppColors.primary : AppColors.softBlue;
-    final iconColor = primary ? Colors.white : AppColors.primary;
-    final arrow = Directionality.of(context) == TextDirection.rtl
-        ? Icons.chevron_left
-        : Icons.chevron_right;
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        key: tapKey,
-        borderRadius: BorderRadius.circular(AppRadius.button),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 11),
-          child: Row(
+    final t = AppLocalizations.of(context);
+    return HululPanel(
+      key: const Key('home-plan'),
+      onTap: onTap,
+      color: const Color(0xFFF0E7DA),
+      borderColor: const Color(0xFFE4D7C5),
+      padding: const EdgeInsets.all(17),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: tint,
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: Icon(icon, color: iconColor, size: 22),
+              const Icon(
+                Icons.workspace_premium_outlined,
+                color: HululDesign.clientPrimaryDeep,
+                size: 27,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 11),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      title,
-                      style: TextStyle(
-                        color: AppColors.ink,
-                        fontSize: AppText.m,
-                        fontWeight: primary ? FontWeight.w800 : FontWeight.w700,
+                      t.homePlanTitle,
+                      style: const TextStyle(
+                        color: HululDesign.clientInk,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 5),
                     Text(
-                      subtitle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: positive ? AppColors.ok : AppColors.muted,
-                        fontSize: AppText.s,
-                        height: 1.35,
+                      t.homePlanBody,
+                      style: const TextStyle(
+                        color: HululDesign.clientMuted,
+                        fontSize: 12,
+                        height: 1.45,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
-              Icon(arrow, color: AppColors.muted, size: 21),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Subscription invitation: a focused brand-gradient card with the key
-/// benefits, price and one clear action. Tap anywhere = plans.
-class _PlanCard extends StatelessWidget {
-  const _PlanCard();
-
-  @override
-  Widget build(BuildContext context) {
-    final t = AppLocalizations.of(context);
-    Widget point(IconData icon, String text) => Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: AppColors.card,
-            borderRadius: BorderRadius.circular(AppRadius.pill),
-            border: Border.all(color: AppColors.line),
+          const SizedBox(height: 13),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              _benefit(t.homePlanChip1),
+              _benefit(t.homePlanChip2),
+              _benefit(t.homePlanChip3),
+            ],
           ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 16, color: AppColors.primary),
-            const SizedBox(width: 6),
-            Text(text,
-                style: const TextStyle(
-                  color: AppColors.ink,
-                  fontSize: AppText.s,
-                  fontWeight: FontWeight.w600,
-                )),
-          ]),
-        );
-    return Material(
-      color: Colors.transparent,
-      child: Ink(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppRadius.tile + 4),
-          color: AppColors.softBlue,
-          border: Border.all(color: AppColors.line),
-          boxShadow: appShadow,
-        ),
-        child: InkWell(
-          key: const Key('home-plan'),
-          borderRadius: BorderRadius.circular(AppRadius.tile + 4),
-          onTap: () => context.push('/plans'),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: AppColors.card,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.line),
-                  ),
-                  child: const Icon(
-                    Icons.workspace_premium_outlined,
-                    color: AppColors.primary,
-                    size: 25,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(t.homePlanTitle,
-                        style: const TextStyle(
-                            color: AppColors.ink,
-                            fontSize: AppText.l,
-                            fontWeight: FontWeight.w800,
-                            height: 1.3,
-                          )),
-                    const SizedBox(height: 4),
-                    Text(t.homePlanBody,
-                        style: TextStyle(
-                            color: AppColors.muted,
-                            fontSize: AppText.s,
-                            height: 1.45,
-                          )),
-                  ]),
-                ),
-              ]),
-              const SizedBox(height: 12),
-              Wrap(spacing: 6, runSpacing: 6, children: [
-                point(Icons.mark_email_read_outlined, t.homePlanChip1),
-                point(Icons.support_agent, t.homePlanChip2),
-                point(Icons.family_restroom, t.homePlanChip3),
-              ]),
-              const SizedBox(height: 14),
-              Row(children: [
-                Expanded(
-                  child: Text.rich(TextSpan(children: [
+          const SizedBox(height: 15),
+          Row(
+            children: [
+              Expanded(
+                child: Text.rich(
+                  TextSpan(children: [
                     TextSpan(
-                        text: '$basePrice €',
-                        style: const TextStyle(
-                          color: AppColors.primaryStrong,
-                          fontSize: AppText.xl,
-                          fontWeight: FontWeight.w800,
-                        )),
+                      text: '$basePrice €',
+                      style: const TextStyle(
+                        color: HululDesign.clientPrimaryDeep,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                     TextSpan(
-                        text: ' ${t.homePlanPerMonth}',
-                        style: const TextStyle(color: AppColors.muted, fontSize: AppText.s)),
-                  ])),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary,
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                  ),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Text(t.homePlanGo,
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-                    const SizedBox(width: 4),
-                    Icon(
-                      Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right,
-                      color: Colors.white,
-                      size: 20,
+                      text: ' \${t.homePlanPerMonth}',
+                      style: const TextStyle(
+                        color: HululDesign.clientMuted,
+                        fontSize: 12,
+                      ),
                     ),
                   ]),
                 ),
-              ]),
-            ]),
+              ),
+              Text(
+                t.homePlanGo,
+                style: const TextStyle(
+                  color: HululDesign.clientPrimary,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(width: 4),
+              Icon(
+                Directionality.of(context) == TextDirection.rtl
+                    ? Icons.chevron_left
+                    : Icons.chevron_right,
+                size: 18,
+                color: HululDesign.clientPrimary,
+              ),
+            ],
           ),
-        ),
+        ],
       ),
     );
   }
 }
-
-/// Search field look (thin line); opens the directory search.
-class _SearchBox extends StatelessWidget {
-  const _SearchBox({required this.hint, required this.onTap});
-
-  final String hint;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.white,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(AppRadius.tile),
-      side: const BorderSide(color: AppColors.line),
-    ),
-    child: InkWell(
-      key: const Key('home-search'),
-      borderRadius: BorderRadius.circular(AppRadius.tile),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-        child: Row(
-          children: [
-            const Icon(Icons.search, color: AppColors.muted),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                hint,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColors.muted,
-                  fontSize: AppText.m,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
