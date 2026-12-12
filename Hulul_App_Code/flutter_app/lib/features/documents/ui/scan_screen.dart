@@ -4,7 +4,7 @@ import 'package:image_picker/image_picker.dart' hide PickedFile;
 import 'package:material_ui/material_ui.dart';
 
 import '../../consents/consent_gate.dart';
-import '../../../core/theme/app_theme.dart';
+import '../../../core/design/hulul_design.dart';
 import '../../../core/vault.dart' show whilePicking;
 import '../../../l10n/app_localizations.dart';
 import '../data/attachment.dart';
@@ -99,76 +99,215 @@ class _ScanScreenState extends State<ScanScreen> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(t.scanTitle)),
-      body: Stack(children: [
-        ListView(padding: const EdgeInsets.all(AppSpace.m), children: [
-          AppCard(
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Icon(Icons.document_scanner_outlined, color: AppColors.primary),
-              const SizedBox(width: 10),
-              Expanded(child: Text(t.scanTip, style: const TextStyle(height: 1.5))),
-            ]),
-          ),
-          const SizedBox(height: AppSpace.m),
-          if (_pages.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 24),
-              child: Text(t.scanEmpty,
-                  textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted)),
-            )
-          else
-            Wrap(spacing: 10, runSpacing: 10, children: [
-              for (var i = 0; i < _pages.length; i++)
-                _PageThumb(
-                  bytes: _pages[i],
-                  label: t.scanPage(i + 1),
-                  onRemove: () => setState(() => _pages.removeAt(i)),
+      backgroundColor: HululDesign.clientCanvas,
+      appBar: AppBar(
+        title: Text(t.scanTitle),
+        backgroundColor: HululDesign.clientCanvas,
+        foregroundColor: HululDesign.clientInk,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+      ),
+      body: Stack(
+        children: [
+          ListView(
+            padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 30),
+            children: [
+              HululPanel(
+                color: HululDesign.clientRaised,
+                borderColor: HululDesign.clientLine,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: HululDesign.clientSurface,
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                      alignment: Alignment.center,
+                      child: const Icon(
+                        Icons.document_scanner_outlined,
+                        color: HululDesign.clientPrimary,
+                        size: 22,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        t.scanTip,
+                        style: const TextStyle(
+                          color: HululDesign.clientInk,
+                          height: 1.55,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-            ]),
-          const SizedBox(height: AppSpace.m),
-          if (_left > 0) ...[
-            FilledButton.icon(
-              key: const Key('scan-camera'),
-              style: FilledButton.styleFrom(),
-              onPressed: _busy ? null : _camera,
-              icon: const Icon(Icons.photo_camera_outlined),
-              label: Text(t.scanCamera),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: _busy ? null : _gallery,
-              icon: const Icon(Icons.photo_library_outlined),
-              label: Text(t.scanGallery),
-            ),
-          ],
-          const SizedBox(height: AppSpace.l),
-          FilledButton.icon(
-            key: const Key('scan-done'),
-            onPressed: _busy || _pages.isEmpty ? null : _done,
-            icon: const Icon(Icons.picture_as_pdf_outlined),
-            label: Text(t.scanDone),
+              ),
+              const SizedBox(height: 19),
+              Row(
+                children: [
+                  Expanded(
+                    child: HululSectionHeading(
+                      title: t.scanTitle,
+                      color: HululDesign.clientInk,
+                      mutedColor: HululDesign.clientMuted,
+                    ),
+                  ),
+                  HululStatusTag(
+                    label: '${_pages.length} / $maxScanPages',
+                    foreground: HululDesign.clientPrimaryDeep,
+                    background: HululDesign.clientRaised,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              if (_pages.isEmpty)
+                HululPanel(
+                  color: HululDesign.clientSurface,
+                  borderColor: HululDesign.clientLine,
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 27),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 58,
+                        height: 58,
+                        decoration: BoxDecoration(
+                          color: HululDesign.clientRaised,
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        alignment: Alignment.center,
+                        child: const Icon(
+                          Icons.photo_library_outlined,
+                          size: 27,
+                          color: HululDesign.clientMuted,
+                        ),
+                      ),
+                      const SizedBox(height: 13),
+                      Text(
+                        t.scanEmpty,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: HululDesign.clientMuted,
+                          height: 1.5,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                HululPanel(
+                  padding: const EdgeInsets.all(12),
+                  child: Wrap(
+                    spacing: 10,
+                    runSpacing: 12,
+                    children: [
+                      for (var i = 0; i < _pages.length; i++)
+                        _PageThumb(
+                          bytes: _pages[i],
+                          label: t.scanPage(i + 1),
+                          onRemove: () => setState(() => _pages.removeAt(i)),
+                        ),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 19),
+              if (_left > 0) ...[
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton.icon(
+                        key: const Key('scan-camera'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: HululDesign.clientPrimary,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 8),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(13),
+                          ),
+                        ),
+                        onPressed: _busy ? null : _camera,
+                        icon: const Icon(Icons.photo_camera_outlined),
+                        label: Text(t.scanCamera),
+                      ),
+                    ),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        key: const Key('scan-gallery'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: HululDesign.clientPrimary,
+                          backgroundColor: HululDesign.clientSurface,
+                          side: const BorderSide(color: HululDesign.clientLine),
+                          padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 8),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(13),
+                          ),
+                        ),
+                        onPressed: _busy ? null : _gallery,
+                        icon: const Icon(Icons.photo_library_outlined),
+                        label: Text(t.scanGallery),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  key: const Key('scan-done'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: HululDesign.clientPrimary,
+                    foregroundColor: Colors.white,
+                    disabledBackgroundColor: HululDesign.clientLine,
+                    padding: const EdgeInsets.symmetric(vertical: 15),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: _busy || _pages.isEmpty ? null : _done,
+                  icon: const Icon(Icons.picture_as_pdf_outlined),
+                  label: Text(t.scanDone),
+                ),
+              ),
+            ],
           ),
-        ]),
-        if (_busy)
-          Positioned.fill(
-            child: ColoredBox(
-              color: const Color(0x66FFFFFF),
-              child: Center(
-                child: AppCard(
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    const CircularProgressIndicator(),
-                    const SizedBox(height: 12),
-                    Text(t.scanWorking),
-                  ]),
+          if (_busy)
+            Positioned.fill(
+              child: ColoredBox(
+                color: const Color(0x880D1B25),
+                child: Center(
+                  child: HululPanel(
+                    color: HululDesign.clientSurface,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const CircularProgressIndicator(
+                          color: HululDesign.clientPrimary,
+                        ),
+                        const SizedBox(height: 13),
+                        Text(
+                          t.scanWorking,
+                          style: const TextStyle(
+                            color: HululDesign.clientInk,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-      ]),
+        ],
+      ),
     );
   }
 }
-
 class _PageThumb extends StatelessWidget {
   const _PageThumb({required this.bytes, required this.label, required this.onRemove});
 
@@ -179,31 +318,51 @@ class _PageThumb extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
         width: 96,
-        child: Column(children: [
-          Stack(children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(AppRadius.button),
-              child: Image.memory(bytes, width: 96, height: 128, fit: BoxFit.cover),
-            ),
-            PositionedDirectional(
-              top: 2,
-              end: 2,
-              child: Material(
-                color: Colors.white,
-                shape: const CircleBorder(),
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: onRemove,
-                  child: const Padding(
-                    padding: EdgeInsets.all(4),
-                    child: Icon(Icons.close, size: 18, color: AppColors.error),
+        child: Column(
+          children: [
+            Stack(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(13),
+                  child: Image.memory(
+                    bytes,
+                    width: 96,
+                    height: 128,
+                    fit: BoxFit.cover,
                   ),
                 ),
+                PositionedDirectional(
+                  top: 5,
+                  end: 5,
+                  child: Material(
+                    color: HululDesign.clientSurface,
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: onRemove,
+                      child: const Padding(
+                        padding: EdgeInsets.all(5),
+                        child: Icon(
+                          Icons.close_rounded,
+                          size: 17,
+                          color: Color(0xFFB64F50),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 11,
+                color: HululDesign.clientMuted,
+                fontWeight: FontWeight.w600,
               ),
             ),
-          ]),
-          const SizedBox(height: 4),
-          Text(label, style: const TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
-        ]),
+          ],
+        ),
       );
 }
