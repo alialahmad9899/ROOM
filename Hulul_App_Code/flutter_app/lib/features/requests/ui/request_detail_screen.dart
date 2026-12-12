@@ -37,7 +37,7 @@ class RequestDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context);
     final requests = ref.watch(requestsProvider);
-    final office = ref.watch(officeTestModeProvider);
+    final office = isAdminApp || ref.watch(officeTestModeProvider);
     final hidden = ref.watch(threadHiddenProvider);
     final mine = requests.value?.where((e) => e.id == id).firstOrNull;
     return Scaffold(
@@ -859,9 +859,9 @@ class _ReplyBarState extends ConsumerState<_ReplyBar> {
         if (ref.watch(threadReplyProvider) case (final rid, final quoted) when rid == widget.request.id)
           Container(
             key: const Key('reply-preview'),
-            color: AppColors.card,
             padding: const EdgeInsets.fromLTRB(12, 10, 4, 2),
             decoration: const BoxDecoration(
+              color: AppColors.card,
               border: Border(top: BorderSide(color: AppColors.line)),
             ),
             child: Row(children: [
