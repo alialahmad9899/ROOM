@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/berlin_time.dart' show berlinNow;
 import '../../../core/format.dart';
-import '../../../core/theme/app_theme.dart';
+import '../../../core/design/hulul_design.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../consult/data/booking.dart';
 import '../../consult/data/bookings_repository.dart';
@@ -105,32 +105,190 @@ class _PickTarget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    return ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), children: [
-      Text(t.sendWhereTitle, style: const TextStyle(fontSize: AppText.l, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 4),
-      Text(t.sendWhereNote, style: const TextStyle(color: AppColors.muted, height: 1.4)),
-      const SizedBox(height: 10),
-      ListTile(
-        key: const Key('send-new-request'),
-        leading: const Icon(Icons.add_circle_outline, color: AppColors.primary),
-        title: Text(t.sendWhereNew, style: const TextStyle(fontWeight: FontWeight.w700)),
-        onTap: () => Navigator.pop(context, const ToNewRequest()),
+    return SafeArea(
+      child: ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsetsDirectional.fromSTEB(20, 3, 20, 22),
+        children: [
+          Text(
+            t.sendWhereTitle,
+            style: const TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.w800,
+              color: HululDesign.clientInk,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            t.sendWhereNote,
+            style: const TextStyle(
+              color: HululDesign.clientMuted,
+              height: 1.5,
+              fontSize: 13,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Material(
+            color: HululDesign.clientRaised,
+            borderRadius: BorderRadius.circular(14),
+            child: InkWell(
+              key: const Key('send-new-request'),
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => Navigator.pop(context, const ToNewRequest()),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: HululDesign.clientSurface,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      alignment: Alignment.center,
+                      child: const Icon(
+                        Icons.add_circle_outline_rounded,
+                        color: HululDesign.clientPrimary,
+                      ),
+                    ),
+                    const SizedBox(width: 11),
+                    Expanded(
+                      child: Text(
+                        t.sendWhereNew,
+                        style: const TextStyle(
+                          color: HululDesign.clientInk,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      color: HululDesign.clientMuted,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (requests.isNotEmpty) ...[
+            const SizedBox(height: 19),
+            HululSectionHeading(
+              title: t.chatToRequests,
+              color: HululDesign.clientInk,
+              mutedColor: HululDesign.clientMuted,
+            ),
+            for (final request in requests)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Material(
+                  color: HululDesign.clientSurface,
+                  borderRadius: BorderRadius.circular(14),
+                  child: InkWell(
+                    key: ValueKey('send-req-${request.id}'),
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () => Navigator.pop(context, ToRequest(request.id)),
+                    child: Padding(
+                      padding: const EdgeInsets.all(13),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: HululDesign.clientRaised,
+                              borderRadius: BorderRadius.circular(11),
+                            ),
+                            alignment: Alignment.center,
+                            child: const Icon(
+                              Icons.folder_outlined,
+                              color: HululDesign.clientPrimary,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              request.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: HululDesign.clientInk,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                          const Icon(
+                            Icons.chevron_right_rounded,
+                            color: HululDesign.clientMuted,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+          if (bookings.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            HululSectionHeading(
+              title: t.caseBooking,
+              color: HululDesign.clientInk,
+              mutedColor: HululDesign.clientMuted,
+            ),
+            for (final booking in bookings)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Material(
+                  color: HululDesign.clientSurface,
+                  borderRadius: BorderRadius.circular(14),
+                  child: InkWell(
+                    key: ValueKey('send-bk-${booking.id}'),
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () => Navigator.pop(context, ToBooking(booking.id)),
+                    child: Padding(
+                      padding: const EdgeInsets.all(13),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: HululDesign.clientRaised,
+                              borderRadius: BorderRadius.circular(11),
+                            ),
+                            alignment: Alignment.center,
+                            child: const Icon(
+                              Icons.event_outlined,
+                              color: HululDesign.clientPrimary,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              t.sendWhereBooking(
+                                westernDigits('${dayLabel(context, booking.start)} ${hm(context, booking.start)}'),
+                              ),
+                              style: const TextStyle(
+                                color: HululDesign.clientInk,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                          const Icon(
+                            Icons.chevron_right_rounded,
+                            color: HululDesign.clientMuted,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ],
       ),
-      for (final r in requests)
-        ListTile(
-          key: ValueKey('send-req-${r.id}'),
-          leading: const Icon(Icons.folder_outlined, color: AppColors.primary),
-          title: Text(r.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-          onTap: () => Navigator.pop(context, ToRequest(r.id)),
-        ),
-      for (final b in bookings)
-        ListTile(
-          key: ValueKey('send-bk-${b.id}'),
-          leading: const Icon(Icons.event_outlined, color: AppColors.primary),
-          title: Text(t.sendWhereBooking(
-              westernDigits('${dayLabel(context, b.start)} ${hm(context, b.start)}'))),
-          onTap: () => Navigator.pop(context, ToBooking(b.id)),
-        ),
-    ]);
-  }
-}
+    );
+  }}
