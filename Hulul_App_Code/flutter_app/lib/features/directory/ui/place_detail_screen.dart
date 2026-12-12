@@ -5,7 +5,6 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/format.dart' show ltrIsolate;
 import '../../../core/design/hulul_design.dart';
 import '../../../l10n/app_localizations.dart';
-import 'directory_screen.dart' show ArabicBadge;
 
 /// What the detail page shows: a doctor, lawyer, translation office ...
 /// from the open directory (owner round 9: tap the name -> its own page,
@@ -118,7 +117,7 @@ class PlaceDetailScreen extends StatelessWidget {
                       background: const Color(0xFFE3EEE6),
                     ),
                     if (info.arabic)
-                      const HululStatusTag(
+                      HululStatusTag(
                         label: t.arabicSpeaks,
                         foreground: HululDesign.clientPrimaryDeep,
                         background: Color(0xFFF0E5D4),
