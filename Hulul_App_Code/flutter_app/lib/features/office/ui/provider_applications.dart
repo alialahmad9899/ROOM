@@ -144,7 +144,7 @@ class ProviderApplications extends ConsumerWidget {
                         runSpacing: 7,
                         children: [
                           HululStatusTag(
-                            label: application.city + ' · ' + application.plz,
+                            label: '${application.city} · ${application.plz}',
                             foreground: HululDesign.officePrimaryDeep,
                             background: HululDesign.officeRaised,
                           ),
