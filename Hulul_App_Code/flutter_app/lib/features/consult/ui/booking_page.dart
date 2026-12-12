@@ -7,8 +7,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/berlin_time.dart' show berlinNow;
 import '../../../core/format.dart';
+import '../../../core/design/hulul_design.dart';
 import '../../../core/server_config.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../call/domain/call_rules.dart';
@@ -18,7 +18,6 @@ import '../../chat/ui/chat_screen.dart' show CallLogTile, ChatBubble;
 import '../../chat/ui/thread_composer.dart';
 import '../../office/ui/clients_screen.dart' show officeClientsProvider;
 import '../../requests/data/requests_repository.dart' show officeTestModeProvider;
-import '../../requests/ui/request_widgets.dart' show Pill;
 import '../data/booking.dart';
 import '../data/bookings_repository.dart';
 import 'bookings_screen.dart' show bookingWaitsPayment;
@@ -51,10 +50,18 @@ class BookingDetailScreen extends ConsumerWidget {
     final office = isAdminApp || ref.watch(officeTestModeProvider);
     final all = ref.watch(bookingsProvider);
     final b = all.value?.where((e) => e.id == id).firstOrNull;
+    final canvas = office ? HululDesign.officeCanvas : HululDesign.clientCanvas;
+    final ink = office ? HululDesign.officeInk : HululDesign.clientInk;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: canvas,
       appBar: AppBar(
-        title: Text(t.bookingTitle),
+        backgroundColor: canvas,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        title: Text(
+          t.bookingTitle,
+          style: TextStyle(color: ink, fontWeight: FontWeight.w800),
+        ),
         actions: [if (b != null && b.status != BookingStatus.cancelled) _More(booking: b, office: office)],
       ),
       body: b != null
@@ -113,7 +120,7 @@ class _More extends ConsumerWidget {
           PopupMenuItem(
               key: const Key('booking-cancel'),
               value: 'cancel',
-              child: Text(t.officeBookingCancel, style: const TextStyle(color: AppColors.error))),
+              child: Text(t.officeBookingCancel, style: const TextStyle(color: HululDesign.officeWarning))),
       ],
     );
   }
@@ -160,63 +167,92 @@ class _BodyState extends ConsumerState<_Body> {
     final t = AppLocalizations.of(context);
     final b = widget.booking;
     final office = widget.office;
-    // The office reads the client's conversation; the client reads their own.
     final threadId = office ? (b.userId ?? '') : '';
     final all = ref.watch(clientThreadProvider(threadId)).value ?? const [];
-    final mine = [for (final m in all) if (m.appointmentId == b.id) m];
-    // Owner round 14: voice, photos and messages only BEFORE and during the
-    // appointment; after its end the conversation is closed (the server
-    // refuses it too, 0033).
+    final mine = [for (final message in all) if (message.appointmentId == b.id) message];
     final open = bookingThreadOpen(b, berlinNow());
-    return Column(children: [
-      Expanded(
-        child: ListView(
-          controller: _scroll,
-          padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
-          children: [
-            _Head(booking: b, office: office),
-            const SizedBox(height: 14),
-            Text(t.apptTitle,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink)),
-            const SizedBox(height: 4),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Text(office ? t.apptHintOffice : t.apptHint,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: AppText.s, color: AppColors.muted, height: 1.5)),
+    final canvas =
+        office ? HululDesign.officeCanvas : HululDesign.clientCanvas;
+
+    return ColoredBox(
+      color: canvas,
+      child: Column(
+        children: [
+          Expanded(
+            child: ListView(
+              controller: _scroll,
+              padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 14, 14),
+              children: [
+                _Head(booking: b, office: office),
+                const SizedBox(height: 18),
+                HululSectionHeading(
+                  title: t.apptTitle,
+                  color: office ? HululDesign.officeInk : HululDesign.clientInk,
+                ),
+                Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(3, 0, 3, 8),
+                  child: Text(
+                    office ? t.apptHintOffice : t.apptHint,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: office
+                          ? HululDesign.officeMuted
+                          : HululDesign.clientMuted,
+                      height: 1.5,
+                    ),
+                  ),
+                ),
+                for (final message in mine)
+                  KeyedSubtree(
+                    key: ValueKey('appt-msg-${message.id}'),
+                    child: message.callId != null
+                        ? CallLogTile(
+                            message: message,
+                            mine: message.fromClient != office,
+                          )
+                        : ChatBubble(
+                            message: message,
+                            mine: message.fromClient != office,
+                            tag: false,
+                          ),
+                  ),
+              ],
             ),
-            const SizedBox(height: 10),
-            for (final m in mine)
-              KeyedSubtree(
-                key: ValueKey('appt-msg-${m.id}'),
-                child: m.callId != null
-                    ? CallLogTile(message: m, mine: m.fromClient != office)
-                    : ChatBubble(message: m, mine: m.fromClient != office, tag: false),
-              ),
-          ],
-        ),
+          ),
+          if (!open)
+            _Closed(booking: b, office: office)
+          else
+            ThreadComposer(
+              office: office,
+              hint: t.apptWrite,
+              onSend: (text, files) async {
+                await ref
+                    .read(clientThreadProvider(threadId).notifier)
+                    .send(
+                      forAppointment(b.id, text),
+                      files: files,
+                      fromClient: !office,
+                    );
+                _toEnd();
+              },
+              onVoice: (file, secs, wave) async {
+                await ref
+                    .read(clientThreadProvider(threadId).notifier)
+                    .sendVoice(
+                      file,
+                      secs,
+                      text: appointmentMark(b.id),
+                      wave: wave,
+                      fromClient: !office,
+                    );
+                _toEnd();
+              },
+            ),
+        ],
       ),
-      if (!open)
-        _Closed(booking: b, office: office)
-      else
-        ThreadComposer(
-          office: office,
-          hint: t.apptWrite,
-          onSend: (text, files) async {
-            await ref
-                .read(clientThreadProvider(threadId).notifier)
-                .send(forAppointment(b.id, text), files: files, fromClient: !office);
-            _toEnd();
-          },
-          onVoice: (file, secs, wave) async {
-            await ref.read(clientThreadProvider(threadId).notifier).sendVoice(file, secs,
-                text: appointmentMark(b.id), wave: wave, fromClient: !office);
-            _toEnd();
-          },
-        ),
-    ]);
+    );
   }
+
 }
 
 /// Booking conversation open? Not cancelled and the booked end not reached.
@@ -232,35 +268,67 @@ class _Closed extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
+    final cancelled = booking.status == BookingStatus.cancelled;
     return Material(
-      color: Colors.white,
+      color: office ? HululDesign.officeSurface : HululDesign.clientSurface,
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [
-              const Icon(Icons.lock_outline, color: AppColors.muted, size: 20),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                    booking.status == BookingStatus.cancelled
-                        ? t.apptClosedCancelled
-                        : (office ? t.apptClosedOffice : t.apptClosed),
-                    key: const Key('appt-closed'),
-                    style: const TextStyle(color: AppColors.muted, height: 1.4)),
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 11, 16, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.lock_outline,
+                    color: office
+                        ? HululDesign.officeMuted
+                        : HululDesign.clientMuted,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Text(
+                      cancelled
+                          ? t.apptClosedCancelled
+                          : (office ? t.apptClosedOffice : t.apptClosed),
+                      key: const Key('appt-closed'),
+                      style: TextStyle(
+                        color: office
+                            ? HululDesign.officeMuted
+                            : HululDesign.clientMuted,
+                        height: 1.4,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ]),
-            if (!office) ...[
-              const SizedBox(height: 10),
-              FilledButton.icon(
-                key: const Key('appt-book-again'),
-                onPressed: () => context.push('/consult'),
-                icon: const Icon(Icons.headset_mic_outlined),
-                label: Text(t.apptBookAgain),
-              ),
+              if (!office) ...[
+                const SizedBox(height: 10),
+                FilledButton.icon(
+                  key: const Key('appt-book-again'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: HululDesign.clientPrimary,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: () => context.push('/consult'),
+                  icon: const Icon(Icons.support_agent),
+                  label: Text(
+                    t.apptBookAgain,
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ],
             ],
-          ]),
+          ),
         ),
       ),
     );
@@ -302,35 +370,53 @@ class _HeadState extends ConsumerState<_Head> {
     final waiting = bookingWaitsPayment(b);
     final call = b.mode == ConsultMode.call;
     final confirmed = b.status == BookingStatus.confirmed;
-    final callNow = serverConfigured && call && confirmed && callWindowOpen(b.start, b.end, now);
+    final callNow = serverConfigured &&
+        call &&
+        confirmed &&
+        callWindowOpen(b.start, b.end, now);
     final client = office && b.userId != null
-        ? ref.watch(officeClientsProvider).where((c) => c.id == b.userId).firstOrNull
+        ? ref.watch(officeClientsProvider)
+            .where((item) => item.id == b.userId)
+            .firstOrNull
         : null;
     final name = client?.name ?? b.clientName;
-    return AppCard(
+    final ink = office ? HululDesign.officeInk : HululDesign.clientInk;
+    final muted = office ? HululDesign.officeMuted : HululDesign.clientMuted;
+    final primary =
+        office ? HululDesign.officePrimary : HululDesign.clientPrimary;
+    final raised =
+        office ? HululDesign.officeRaised : HululDesign.clientRaised;
+    final success =
+        office ? HululDesign.officeSuccess : HululDesign.clientSuccess;
+    final successBg =
+        office ? HululDesign.officeSuccessBg : HululDesign.clientSuccessBg;
+    final warning =
+        office ? HululDesign.officeWarning : HululDesign.clientWarning;
+    final warningBg =
+        office ? HululDesign.officeWarningBg : HululDesign.clientWarningBg;
+
+    return HululPanel(
       padding: EdgeInsets.zero,
+      color: office ? HululDesign.officeSurface : HululDesign.clientSurface,
+      borderColor: office ? HululDesign.officeLine : HululDesign.clientLine,
+      radius: HululDesign.radiusLarge,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            padding: const EdgeInsets.all(AppSpace.m),
-            decoration: const BoxDecoration(
-              color: AppColors.softBlue,
-              borderRadius: BorderRadius.vertical(
-                top: Radius.circular(AppRadius.card),
-              ),
-            ),
+          Padding(
+            padding: const EdgeInsets.all(16),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Container(
-                  width: 48,
-                  height: 48,
+                  width: 49,
+                  height: 49,
                   decoration: BoxDecoration(
-                    color: AppColors.card,
-                    borderRadius: BorderRadius.circular(AppRadius.tile),
+                    color: raised,
+                    borderRadius: BorderRadius.circular(13),
                   ),
-                  child: Icon(modeIcon(b.mode), color: AppColors.primary, size: 25),
+                  alignment: Alignment.center,
+                  child: Icon(modeIcon(b.mode), color: primary, size: 25),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -340,20 +426,22 @@ class _HeadState extends ConsumerState<_Head> {
                       if (office && name.isNotEmpty) ...[
                         Text(
                           name,
-                          style: const TextStyle(
-                            fontSize: AppText.l,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 14,
                             fontWeight: FontWeight.w800,
-                            color: AppColors.ink,
+                            color: ink,
                           ),
                         ),
-                        const SizedBox(height: 3),
+                        const SizedBox(height: 4),
                       ],
                       Text(
                         '${dayLabel(context, b.start)} · ${hm(context, b.start)}–${hm(context, b.end)}',
-                        style: const TextStyle(
-                          fontSize: AppText.l,
+                        style: TextStyle(
+                          fontSize: 15,
                           fontWeight: FontWeight.w800,
-                          color: AppColors.ink,
+                          color: ink,
                         ),
                       ),
                     ],
@@ -363,63 +451,69 @@ class _HeadState extends ConsumerState<_Head> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.all(AppSpace.m),
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  '${modeLabel(t, b.mode)} · ${t.minutes(b.minutes)} · ${topicLabel(t, b.topic)} · '
+                  '${modeLabel(t, b.mode)} · ${t.minutes(b.minutes)} · ${topicLabel(t, b.topic)}',
+                  style: TextStyle(
+                    color: muted,
+                    fontSize: 12,
+                    height: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
                   '${euro(context, b.priceEuro)} · ${payMethodLabel(t, b.payMethod)}',
-                  style: const TextStyle(
-                    color: AppColors.muted,
-                    fontSize: AppText.s,
-                    height: 1.55,
+                  style: TextStyle(
+                    color: muted,
+                    fontSize: 12,
+                    height: 1.5,
                   ),
                 ),
                 if (!cancelled) ...[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 13),
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+                    padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 10),
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(AppRadius.tile),
+                      color: callNow ? successBg : raised,
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
                       westernDigits(bookingCountdown(t, b, now)),
                       key: const Key('booking-countdown'),
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: AppText.xl,
+                        fontSize: 22,
                         fontWeight: FontWeight.w800,
-                        color: callWindowOpen(b.start, b.end, now)
-                            ? AppColors.ok
-                            : AppColors.primaryStrong,
+                        color: callNow ? success : primary,
                       ),
                     ),
                   ),
                 ],
-                const SizedBox(height: 10),
-                Center(
-                  child: Pill(
-                    key: const Key('booking-status'),
-                    text: bookingStatusText(t, b),
-                    bg: cancelled
-                        ? AppColors.surface
-                        : (waiting ? AppColors.warningSoft : AppColors.okSoft),
-                    fg: cancelled
-                        ? AppColors.muted
-                        : (waiting ? AppColors.warning : AppColors.ok),
+                const SizedBox(height: 12),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: HululStatusTag(
+                    label: bookingStatusText(t, b),
+                    foreground: cancelled
+                        ? muted
+                        : (waiting ? warning : success),
+                    background: cancelled
+                        ? raised
+                        : (waiting ? warningBg : successBg),
                   ),
                 ),
                 if (!cancelled && call && !callNow && now.isBefore(b.end)) ...[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 9),
                   Text(
                     confirmed ? t.callOpensHint : t.callWaitConfirm,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: AppColors.muted,
-                      fontSize: AppText.s,
+                    textAlign: TextAlign.start,
+                    style: TextStyle(
+                      color: muted,
+                      fontSize: 11,
                       height: 1.4,
                     ),
                   ),
@@ -430,9 +524,13 @@ class _HeadState extends ConsumerState<_Head> {
                     paymentsLive &&
                     !b.paid &&
                     b.payMethod == PayMethod.online) ...[
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 11),
                   FilledButton.icon(
                     key: const Key('booking-pay'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: HululDesign.clientPrimary,
+                      foregroundColor: Colors.white,
+                    ),
                     onPressed: () => payNow(context, b.id),
                     icon: const Icon(Icons.lock_outline),
                     label: Text(t.payNow),
@@ -442,6 +540,10 @@ class _HeadState extends ConsumerState<_Head> {
                   const SizedBox(height: 10),
                   FilledButton.icon(
                     key: const Key('booking-confirm'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: HululDesign.officePrimary,
+                      foregroundColor: Colors.white,
+                    ),
                     onPressed: () => ref
                         .read(bookingsProvider.notifier)
                         .setStatus(b.id, BookingStatus.confirmed),
@@ -453,7 +555,12 @@ class _HeadState extends ConsumerState<_Head> {
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
                     key: const Key('booking-mark-paid'),
-                    onPressed: () => ref.read(bookingsProvider.notifier).markPaid(b.id),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: HululDesign.officePrimary,
+                      side: const BorderSide(color: HululDesign.officeLine),
+                    ),
+                    onPressed: () =>
+                        ref.read(bookingsProvider.notifier).markPaid(b.id),
                     icon: const Icon(Icons.payments_outlined),
                     label: Text(t.officeMarkPaid),
                   ),
@@ -462,7 +569,10 @@ class _HeadState extends ConsumerState<_Head> {
                   const SizedBox(height: 10),
                   FilledButton.icon(
                     key: Key(office ? 'booking-call-client' : 'booking-call'),
-                    style: FilledButton.styleFrom(backgroundColor: AppColors.ok),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: success,
+                      foregroundColor: Colors.white,
+                    ),
                     onPressed: () => office
                         ? context.push('/call-out/${b.userId}?booking=${b.id}', extra: name)
                         : context.push('/call-office'),
@@ -474,6 +584,10 @@ class _HeadState extends ConsumerState<_Head> {
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
                     key: const Key('booking-client-file'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: HululDesign.officePrimary,
+                      side: const BorderSide(color: HululDesign.officeLine),
+                    ),
                     onPressed: () => context.push('/client/${b.userId}'),
                     icon: const Icon(Icons.folder_shared_outlined),
                     label: Text(t.officeClientFile),
