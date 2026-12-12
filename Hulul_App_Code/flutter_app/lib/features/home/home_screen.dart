@@ -39,8 +39,8 @@ String? _nextConsult(WidgetRef ref, AppLocalizations t) {
     if (slots.isNotEmpty) {
       final slot = slots.first;
       final time =
-          '\${slot.hour.toString().padLeft(2, '0')}:\${slot.minute.toString().padLeft(2, '0')}';
-      return '\${i == 0 ? t.homeToday : t.homeTomorrow} \${t.homeAtHour} $time';
+          '${slot.hour.toString().padLeft(2, '0')}:${slot.minute.toString().padLeft(2, '0')}';
+      return '${i == 0 ? t.homeToday : t.homeTomorrow} ${t.homeAtHour} $time';
     }
   }
   return null;
@@ -91,7 +91,7 @@ class HomeScreen extends ConsumerWidget {
                     ),
                   ),
                   TextSpan(
-                    text: ' \${t.brandB}',
+                    text: ' ${t.brandB}',
                     style: const TextStyle(
                       color: HululDesign.clientPrimary,
                       fontWeight: FontWeight.w700,
@@ -527,7 +527,7 @@ class _MembershipInvitation extends StatelessWidget {
                       ),
                     ),
                     TextSpan(
-                      text: ' \${t.homePlanPerMonth}',
+                      text: ' ${t.homePlanPerMonth}',
                       style: const TextStyle(
                         color: HululDesign.clientMuted,
                         fontSize: 12,
