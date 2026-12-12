@@ -13,7 +13,6 @@ import '../wallet/data/wallet_repository.dart';
 import '../wallet/domain/wallet_rules.dart';
 import '../../core/berlin_time.dart';
 import '../../core/hidden_services.dart';
-import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../consult/data/booking.dart';
