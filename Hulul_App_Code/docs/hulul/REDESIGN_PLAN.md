@@ -1204,3 +1204,20 @@
 
 **التحقق:** هذه إصلاحات استجابة لنتيجة تشغيل Flutter 3.50.1 الفعلية؛ يلزم إعادة التحليل والاختبارات للتأكد من زوال الأخطاء.
 
+### 2026-12-12 — تنظيف تحذيرات واجهة Flutter 3.50
+
+**التحديثات المرئية:**
+- استبدال استدعاءات `withOpacity` الستة في شاشات المواعيد والتقارير والإشعارات والمحفظة بـ`withValues(alpha: ...)` مع الحفاظ على قيم الشفافية نفسها.
+- إزالة معامل cache غير المدعوم من إعداد GitHub Actions حتى لا يبقى تحذير إعداد غير مرتبط بالتطبيق.
+
+**الملفات المعدلة:**
+- `features/consult/ui/bookings_screen.dart`
+- `features/office/ui/office_reports_screens.dart`
+- `features/settings/push_status_tile.dart`
+- `features/wallet/ui/my_card_screen.dart`
+- `features/wallet/ui/profile_share_card.dart`
+- `features/wallet/ui/renew_screen.dart`
+- `.github/workflows/hulul-flutter.yml`
+
+**حماية السلوك:** قيم الشفافية بقيت نفسها؛ لا تغيير في شروط الفلاتر أو الدفع أو الإشعارات أو بيانات المحفظة أو مشاركة الملفات.
+
