@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/design/hulul_design.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../documents/data/attachment.dart';
 import '../../documents/data/attachments_repository.dart';
@@ -342,7 +343,7 @@ class _RoundButton extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     this.onTap,
-    this.color = AppColors.primary,
+    this.color = HululDesign.clientPrimary,
     this.iconColor = Colors.white,
   });
 
@@ -493,9 +494,9 @@ class _StripBox extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     height: 48,
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: HululDesign.clientSurface,
       borderRadius: BorderRadius.circular(26),
-      boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 2)],
+      border: Border.all(color: HululDesign.clientLine),
     ),
     child: child,
   );
