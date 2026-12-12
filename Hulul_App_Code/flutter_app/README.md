@@ -49,7 +49,7 @@ Use the real `server.json` only in the local build environment:
 
 ```powershell
 # Client app
-flutter build apk --dart-define-from-file=server.json
+flutter build apk --flavor client --dart-define-from-file=server.json
 
 # Administration app
 flutter build apk --flavor admin --dart-define=APP_FLAVOR=admin --dart-define-from-file=server.json
