@@ -9,7 +9,6 @@ import '../../../core/design/hulul_design.dart';
 import '../../../core/format.dart';
 import '../../../core/router/app_router.dart' show SettingsIconButton;
 import '../../../core/server_config.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../arrange/data/appointment_request.dart';
