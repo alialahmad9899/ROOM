@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../core/theme/app_theme.dart';
+import '../../core/design/hulul_design.dart';
 import '../../l10n/app_localizations.dart';
 import 'help_numbers.dart';
 
@@ -42,27 +42,6 @@ class HelpScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    final h = Theme.of(context).textTheme.titleMedium?.copyWith(
-      fontWeight: FontWeight.w800,
-      color: AppColors.ink,
-    );
-    Widget sectionTitle(String value) => Padding(
-      padding: const EdgeInsets.only(top: 2, bottom: 1),
-      child: Row(
-        children: [
-          Container(
-            width: 4,
-            height: 20,
-            decoration: BoxDecoration(
-              color: AppColors.primary,
-              borderRadius: BorderRadius.circular(4),
-            ),
-          ),
-          const SizedBox(width: 9),
-          Expanded(child: Text(value, style: h)),
-        ],
-      ),
-    );
     final faq = [
       (t.faqQ1, t.faqA1),
       (t.faqQ2, t.faqA2),
@@ -71,71 +50,226 @@ class HelpScreen extends StatelessWidget {
       (t.faqQ5, t.faqA5),
       (t.faqQ6, t.faqA6),
     ];
+
     return Scaffold(
-      appBar: AppBar(title: Text(t.helpTitle)),
-      body: ListView(padding: const EdgeInsets.all(AppSpace.m), children: [
-        sectionTitle(t.helpNumbersTitle),
-        const SizedBox(height: 4),
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: AppColors.softBlue,
-            borderRadius: BorderRadius.circular(AppRadius.tile),
-            border: Border.all(color: AppColors.line),
-          ),
-          child: Text(
-            t.helpNumbersSub,
-            style: const TextStyle(color: AppColors.ink, fontSize: AppText.s, height: 1.45),
+      backgroundColor: HululDesign.clientCanvas,
+      appBar: AppBar(
+        backgroundColor: HululDesign.clientCanvas,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        title: Text(
+          t.helpTitle,
+          style: const TextStyle(
+            color: HululDesign.clientInk,
+            fontWeight: FontWeight.w800,
           ),
         ),
-        const SizedBox(height: 10),
-        for (final l in HelpLine.values)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: AppCard(
-              padding: EdgeInsets.zero,
-              child: ListTile(
-                key: ValueKey('help-${l.name}'),
-                onTap: () => _call(context, l),
-                leading: CircleAvatar(
-                  backgroundColor:
-                      isUrgentLine(l) ? AppColors.errorSoft : AppColors.softBlue,
-                  child: Icon(
-                    Icons.call_outlined,
-                    color: isUrgentLine(l) ? AppColors.error : AppColors.primary,
+      ),
+      body: ListView(
+        padding: const EdgeInsetsDirectional.fromSTEB(17, 8, 17, 28),
+        children: [
+          HululPanel(
+            color: HululDesign.clientPrimaryDeep,
+            borderColor: HululDesign.clientPrimaryDeep,
+            padding: const EdgeInsets.all(18),
+            child: Row(
+              children: [
+                Container(
+                  width: 49,
+                  height: 49,
+                  decoration: BoxDecoration(
+                    color: const Color(0x26FFFFFF),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    Icons.support_agent,
+                    size: 27,
+                    color: Color(0xFFE3EEE6),
                   ),
                 ),
-                title: Text(helpTitle(t, l), style: const TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(helpNumbers[l]!.shown,
-                      textDirection: TextDirection.ltr,
-                      style: TextStyle(
-                          fontSize: AppText.l,
-                          fontWeight: FontWeight.w700,
-                          color: isUrgentLine(l) ? AppColors.error : AppColors.primaryStrong)),
-                  Text(helpSub(t, l), style: const TextStyle(fontSize: AppText.s)),
-                ]),
-                trailing: const Icon(Icons.chevron_right, color: AppColors.muted),
-              ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        t.helpNumbersTitle,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 18,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        t.helpNumbersSub,
+                        style: const TextStyle(
+                          color: Color(0xFFE3EEE6),
+                          fontSize: 12,
+                          height: 1.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
-        const SizedBox(height: 14),
-        sectionTitle(t.faqTitle),
-        const SizedBox(height: 8),
-        AppCard(
-          padding: EdgeInsets.zero,
-          child: Column(children: [
-            for (final (q, a) in faq)
-              ExpansionTile(
-                shape: const Border(),
-                title: Text(q, style: const TextStyle(fontWeight: FontWeight.w700)),
-                childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-                expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                children: [Text(a, style: const TextStyle(height: 1.55))],
+          const SizedBox(height: 21),
+          HululSectionHeading(
+            title: t.helpNumbersTitle,
+            description: t.helpNumbersSub,
+            color: HululDesign.clientInk,
+          ),
+          for (final line in HelpLine.values) ...[
+            const SizedBox(height: 8),
+            HululPanel(
+              key: ValueKey('help-${line.name}'),
+              padding: EdgeInsets.zero,
+              color: HululDesign.clientSurface,
+              borderColor: isUrgentLine(line)
+                  ? const Color(0xFFE6C8C0)
+                  : HululDesign.clientLine,
+              radius: HululDesign.radiusLarge,
+              child: InkWell(
+                onTap: () => _call(context, line),
+                borderRadius: BorderRadius.circular(HululDesign.radiusLarge),
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(13, 13, 13, 13),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 43,
+                        height: 43,
+                        decoration: BoxDecoration(
+                          color: isUrgentLine(line)
+                              ? const Color(0xFFF8E7E2)
+                              : HululDesign.clientRaised,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        alignment: Alignment.center,
+                        child: Icon(
+                          isUrgentLine(line)
+                              ? Icons.emergency_outlined
+                              : Icons.call_outlined,
+                          color: isUrgentLine(line)
+                              ? HululDesign.clientWarning
+                              : HululDesign.clientPrimary,
+                          size: 21,
+                        ),
+                      ),
+                      const SizedBox(width: 11),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              helpTitle(t, line),
+                              style: const TextStyle(
+                                color: HululDesign.clientInk,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              helpSub(t, line),
+                              style: const TextStyle(
+                                color: HululDesign.clientMuted,
+                                fontSize: 11,
+                                height: 1.35,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 7),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            helpNumbers[line]!.shown,
+                            textDirection: TextDirection.ltr,
+                            style: TextStyle(
+                              color: isUrgentLine(line)
+                                  ? HululDesign.clientWarning
+                                  : HululDesign.clientPrimary,
+                              fontFeatures: const [FontFeature.tabularFigures()],
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          const Icon(
+                            Icons.call,
+                            color: HululDesign.clientMuted,
+                            size: 15,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
               ),
-          ]),
-        ),
-      ]),
+            ),
+          ],
+          const SizedBox(height: 23),
+          HululSectionHeading(
+            title: t.faqTitle,
+            color: HululDesign.clientInk,
+          ),
+          HululPanel(
+            padding: EdgeInsets.zero,
+            color: HululDesign.clientSurface,
+            borderColor: HululDesign.clientLine,
+            child: Column(
+              children: [
+                for (var index = 0; index < faq.length; index++) ...[
+                  if (index > 0)
+                    const Padding(
+                      padding: EdgeInsetsDirectional.only(start: 16, end: 16),
+                      child: Divider(
+                        height: 1,
+                        color: HululDesign.clientLine,
+                      ),
+                    ),
+                  ExpansionTile(
+                    shape: const Border(),
+                    collapsedShape: const Border(),
+                    tilePadding: const EdgeInsetsDirectional.fromSTEB(15, 3, 12, 3),
+                    childrenPadding: const EdgeInsetsDirectional.fromSTEB(15, 0, 15, 16),
+                    title: Text(
+                      faq[index].$1,
+                      style: const TextStyle(
+                        color: HululDesign.clientInk,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        height: 1.4,
+                      ),
+                    ),
+                    iconColor: HululDesign.clientPrimary,
+                    collapsedIconColor: HululDesign.clientMuted,
+                    children: [
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          faq[index].$2,
+                          style: const TextStyle(
+                            color: HululDesign.clientMuted,
+                            fontSize: 12,
+                            height: 1.65,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
