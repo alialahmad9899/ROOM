@@ -145,21 +145,7 @@ class _CallTestScreenState extends State<CallTestScreen> {
       body: ListView(
         padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 28),
         children: [
-          Text(
-            t.callTestTitle,
-            style: const TextStyle(
-              color: HululDesign.clientInk,
-              fontSize: 25,
-              fontWeight: FontWeight.w800,
-              height: 1.2,
-            ),
-          ),
-          const SizedBox(height: 7),
-          Text(
-            t.callTestHint,
-            style: const TextStyle(color: HululDesign.clientMuted, fontSize: 14, height: 1.5),
-          ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 10),
           HululPanel(
             padding: const EdgeInsets.all(22),
             radius: HululDesign.radiusLarge,
@@ -253,16 +239,10 @@ class _CallTestScreenState extends State<CallTestScreen> {
                       style: TextStyle(color: netColor, fontWeight: FontWeight.w800, fontSize: 13),
                     ),
                   ),
-                  HululStatusTag(
-                    label: switch (_net) {
-                      null => '…',
-                      NetQuality.good => t.callTestNetGood,
-                      NetQuality.ok => t.callTestNetOk,
-                      NetQuality.weak => t.callTestNetWeak,
-                      NetQuality.none => t.callTestNetNone,
-                    },
-                    foreground: netColor,
-                    background: netColor.withValues(alpha: .10),
+                  Container(
+                    width: 9,
+                    height: 9,
+                    decoration: BoxDecoration(color: netColor, shape: BoxShape.circle),
                   ),
                 ],
               ),
