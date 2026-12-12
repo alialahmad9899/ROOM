@@ -216,6 +216,7 @@ class BackupCard extends ConsumerWidget {
       ),
     );
   }
+}
 
 class _PasswordDialog extends StatefulWidget {
   const _PasswordDialog({required this.twice});
@@ -358,4 +359,5 @@ class _PasswordDialogState extends State<_PasswordDialog> {
         ),
       ],
     );
-  }}
+  }
+}
