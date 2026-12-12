@@ -7,22 +7,22 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../core/theme/app_theme.dart';
+import '../../../core/design/hulul_design.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../directory/ui/place_detail_screen.dart';
 import '../../providers/data/provider_application.dart';
 import '../../providers/ui/provider_screen.dart' show languageLabel, levelLabel;
-import '../../requests/ui/request_widgets.dart' show Pill;
 
 /// A translation office from OpenStreetMap / Overture Maps: not checked by Hulul.
 class OpenTranslator {
-  const OpenTranslator(
-      {required this.name,
-      required this.plz,
-      required this.city,
-      required this.addr,
-      this.web = '',
-      this.phone = ''});
+  const OpenTranslator({
+    required this.name,
+    required this.plz,
+    required this.city,
+    required this.addr,
+    this.web = '',
+    this.phone = '',
+  });
 
   final String name, plz, city, addr, web, phone;
 
@@ -30,12 +30,13 @@ class OpenTranslator {
     final name = (j['name'] as String? ?? '').trim();
     if (name.isEmpty) return null;
     return OpenTranslator(
-        name: name,
-        plz: j['plz'] as String? ?? '',
-        city: j['city'] as String? ?? '',
-        addr: j['addr'] as String? ?? '',
-        web: j['web'] as String? ?? '',
-        phone: j['tel'] as String? ?? '');
+      name: name,
+      plz: j['plz'] as String? ?? '',
+      city: j['city'] as String? ?? '',
+      addr: j['addr'] as String? ?? '',
+      web: j['web'] as String? ?? '',
+      phone: j['tel'] as String? ?? '',
+    );
   }
 
   bool matches(String query) {
@@ -49,12 +50,23 @@ class OpenTranslator {
       Uri.https('www.google.com', '/maps/search/', {'api': '1', 'query': '$name, $addr'});
 }
 
-/// Round 14 (owner: "translator search is empty"): the office names do not
-/// contain "مترجم", so a search for the service itself shows all of them.
+/// A service search should reveal offices even when their business name does
+/// not literally contain the word "translator".
 bool isTranslatorWord(String query) {
   final q = query.trim().toLowerCase();
   if (q.length < 3) return false;
-  const words = ['ترجم', 'ترجمة', 'مترجم', 'übersetz', 'ubersetz', 'uebersetz', 'dolmetsch', 'translat', 'interpret', 'tercüm'];
+  const words = [
+    'ترجم',
+    'ترجمة',
+    'مترجم',
+    'übersetz',
+    'ubersetz',
+    'uebersetz',
+    'dolmetsch',
+    'translat',
+    'interpret',
+    'tercüm',
+  ];
   return words.any((w) => q.contains(w) || (w.length > q.length && w.startsWith(q)));
 }
 
@@ -65,10 +77,13 @@ final openTranslatorsProvider = FutureProvider<List<OpenTranslator>>((ref) async
 });
 
 /// Plain Google Maps search (no Google data stored, Maps terms).
-Uri googleTranslatorSearch(String where) => Uri.https('www.google.com', '/maps/search/',
-    {'api': '1', 'query': 'Übersetzungsbüro Arabisch ${where.trim().isEmpty ? 'Leipzig' : where.trim()}'});
+Uri googleTranslatorSearch(String where) => Uri.https(
+      'www.google.com',
+      '/maps/search/',
+      {'api': '1', 'query': 'Übersetzungsbüro Arabisch ${where.trim().isEmpty ? 'Leipzig' : where.trim()}'},
+    );
 
-/// Search text matches the city, the postcode (start) or the name.
+/// Search text matches the city, postcode (start), or name.
 bool translatorMatches(ProviderApplication p, String query) {
   final q = query.trim().toLowerCase();
   if (q.isEmpty) return true;
@@ -78,10 +93,8 @@ bool translatorMatches(ProviderApplication p, String query) {
       p.address.toLowerCase().contains(q);
 }
 
-/// "اطلب مترجم" (owner round 9): every approved translator in a list, search
-/// by city or postcode, the client contacts the translator directly. Hulul
-/// only connects; agreement and money stay between them. The old request
-/// form (Hulul searches for you) stays one tap away at the bottom.
+/// Approved translators are contacted directly. Other listed offices are
+/// explicitly marked as not checked by Hulul.
 class TranslatorsScreen extends ConsumerStatefulWidget {
   const TranslatorsScreen({super.key});
 
@@ -106,103 +119,156 @@ class _TranslatorsScreenState extends ConsumerState<TranslatorsScreen> {
         if (p.kind == ProviderKind.translator) p
     ];
     final list = [for (final p in all) if (translatorMatches(p, _search.text)) p];
+
     return Scaffold(
-      appBar: AppBar(title: Text(t.trTitle)),
-      body: ListView(padding: const EdgeInsets.all(AppSpace.m), children: [
-        Container(
-          padding: const EdgeInsets.all(13),
-          decoration: BoxDecoration(
-            color: AppColors.softBlue,
-            borderRadius: BorderRadius.circular(AppRadius.tile),
-            border: Border.all(color: AppColors.line),
+      backgroundColor: HululDesign.clientCanvas,
+      appBar: AppBar(
+        title: Text(t.trTitle),
+        backgroundColor: HululDesign.clientCanvas,
+        foregroundColor: HululDesign.clientInk,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+      ),
+      body: ListView(
+        padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 28),
+        children: [
+          Text(
+            t.trTitle,
+            style: const TextStyle(
+              color: HululDesign.clientInk,
+              fontSize: 25,
+              height: 1.2,
+              fontWeight: FontWeight.w800,
+            ),
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(Icons.translate, color: AppColors.primary, size: 21),
-              const SizedBox(width: 9),
-              Expanded(
-                child: Text(
-                  t.trIntro,
-                  style: const TextStyle(
-                    height: 1.5,
-                    color: AppColors.ink,
-                    fontSize: AppText.s,
-                  ),
-                ),
+          const SizedBox(height: 7),
+          Text(
+            t.trIntro,
+            style: const TextStyle(
+              color: HululDesign.clientMuted,
+              fontSize: 14,
+              height: 1.6,
+            ),
+          ),
+          const SizedBox(height: 20),
+          TextField(
+            key: const Key('tr-search'),
+            controller: _search,
+            onChanged: (_) => setState(() {}),
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: HululDesign.clientSurface,
+              prefixIcon: const Icon(Icons.search_rounded, color: HululDesign.clientPrimary),
+              labelText: t.trSearch,
+              hintText: t.trSearchHint,
+              labelStyle: const TextStyle(color: HululDesign.clientMuted),
+              hintStyle: const TextStyle(color: HululDesign.clientMuted),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 16),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(15),
+                borderSide: const BorderSide(color: HululDesign.clientLine),
               ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(15),
+                borderSide: const BorderSide(color: HululDesign.clientPrimary, width: 1.5),
+              ),
+            ),
+          ),
+          const SizedBox(height: 23),
+          HululSectionHeading(
+            title: t.trChecked,
+            description: t.dirProvidersNote,
+            trailing: HululStatusTag(
+              label: all.length.toString(),
+              foreground: HululDesign.clientSuccess,
+              background: HululDesign.clientSuccessBg,
+            ),
+          ),
+          if (all.isEmpty)
+            _Note(text: t.trNone)
+          else if (list.isEmpty)
+            _Note(text: t.trNoMatch)
+          else
+            for (final p in list) ...[
+              TranslatorCard(partner: p),
+              const SizedBox(height: 11),
             ],
-          ),
-        ),
-        const SizedBox(height: 14),
-        TextField(
-          key: const Key('tr-search'),
-          controller: _search,
-          onChanged: (_) => setState(() {}),
-          textInputAction: TextInputAction.search,
-          decoration: InputDecoration(
-            prefixIcon: const Icon(Icons.search),
-            labelText: t.trSearch,
-            hintText: t.trSearchHint,
-          ),
-        ),
-        const SizedBox(height: 14),
-        if (all.isEmpty)
-          _Note(text: t.trNone)
-        else if (list.isEmpty)
-          _Note(text: t.trNoMatch)
-        else
-          for (final p in list) ...[
-            TranslatorCard(partner: p),
-            const SizedBox(height: 12),
-          ],
-        // Owner round 9: other offices too, clearly marked "not checked".
-        ..._openPart(context, t),
-        const SizedBox(height: 6),
-        Text(t.dirProvidersNote,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: AppText.s, color: AppColors.muted, height: 1.5)),
-        if (showAskTranslator) ...[
           const SizedBox(height: 18),
-          OutlinedButton.icon(
-            key: const Key('tr-office'),
-            onPressed: () => context.push('/interpret'),
-            icon: const Icon(Icons.support_agent),
-            label: Text(t.trAskOffice),
+          _openPart(context, t),
+          const SizedBox(height: 8),
+          Text(
+            t.dirProvidersNote,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 12,
+              color: HululDesign.clientMuted,
+              height: 1.5,
+            ),
           ),
+          if (showAskTranslator) ...[
+            const SizedBox(height: 18),
+            OutlinedButton.icon(
+              key: const Key('tr-office'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: HululDesign.clientPrimary,
+                side: const BorderSide(color: HululDesign.clientLine),
+                padding: const EdgeInsets.symmetric(vertical: 13),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              onPressed: () => context.push('/interpret'),
+              icon: const Icon(Icons.support_agent_rounded),
+              label: Text(t.trAskOffice),
+            ),
+          ],
         ],
-        const SizedBox(height: AppSpace.l),
-      ]),
+      ),
     );
   }
-}
 
-extension on _TranslatorsScreenState {
-  List<Widget> _openPart(BuildContext context, AppLocalizations t) {
+  Widget _openPart(BuildContext context, AppLocalizations t) {
     final q = _search.text;
     final open = [
       for (final o in ref.watch(openTranslatorsProvider).value ?? const <OpenTranslator>[])
         if (o.matches(q)) o
     ];
-    return [
-      const SizedBox(height: 10),
-      Text(t.trOpenTitle, style: const TextStyle(fontSize: AppText.l, fontWeight: FontWeight.w700)),
-      const SizedBox(height: 4),
-      Text(t.trOpenSub, style: const TextStyle(fontSize: AppText.s, color: AppColors.muted, height: 1.5)),
-      const SizedBox(height: 10),
-      for (final o in open.take(30)) ...[
-        OpenOfficeCard(office: o),
-        const SizedBox(height: 10),
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        HululSectionHeading(
+          title: t.trOpenTitle,
+          description: t.trOpenSub,
+          color: HululDesign.clientInk,
+          mutedColor: HululDesign.clientMuted,
+        ),
+        if (open.isEmpty)
+          _Note(text: t.trOpenSub)
+        else
+          for (final o in open.take(30)) ...[
+            OpenOfficeCard(office: o),
+            const SizedBox(height: 10),
+          ],
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            key: const Key('tr-google'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: HululDesign.clientPrimary,
+              side: const BorderSide(color: HululDesign.clientLine),
+              padding: const EdgeInsets.symmetric(vertical: 13),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            ),
+            onPressed: () => launchUrl(
+              googleTranslatorSearch(q),
+              mode: LaunchMode.externalApplication,
+            ),
+            icon: const Icon(Icons.travel_explore_rounded),
+            label: Text(t.trGoogle),
+          ),
+        ),
       ],
-      OutlinedButton.icon(
-        key: const Key('tr-google'),
-        onPressed: () =>
-            launchUrl(googleTranslatorSearch(q), mode: LaunchMode.externalApplication),
-        icon: const Icon(Icons.travel_explore),
-        label: Text(t.trGoogle),
-      ),
-      const SizedBox(height: 12),
-    ];
+    );
   }
 }
 
@@ -215,57 +281,88 @@ class OpenOfficeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final o = office;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(AppRadius.tile),
-        border: Border.all(color: AppColors.line),
-        boxShadow: appShadow,
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Expanded(
-              child: InkWell(
-            onTap: () => context.push('/place',
-                extra: PlaceInfo(
-                  name: o.name,
-                  kind: t.trOfficeKind,
-                  address: o.addr,
-                  mapsUri: o.mapsUri,
-                  website: o.web,
-                  phone: o.phone,
-                  actionLabel: showAskTranslator ? t.trAskOffice : null,
-                  actionRoute: showAskTranslator ? '/interpret' : null,
-                )),
-            child: Text(o.name,
-                style: const TextStyle(
-                  fontSize: AppText.l,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primaryStrong,
-                  decoration: TextDecoration.underline,
-                  decorationColor: AppColors.primary,
-                )),
-          )),
-          Pill(text: t.trUnchecked, bg: AppColors.warningSoft, fg: AppColors.warning),
-        ]),
-        const SizedBox(height: 4),
-        Text(o.addr, textDirection: TextDirection.ltr, style: const TextStyle(color: AppColors.muted)),
-        const SizedBox(height: 10),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          OutlinedButton.icon(
-            onPressed: () => launchUrl(o.mapsUri, mode: LaunchMode.externalApplication),
-            icon: const Icon(Icons.map_outlined),
-            label: Text(t.trOpenGoogle),
+
+    return HululPanel(
+      padding: const EdgeInsets.all(15),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: InkWell(
+                  onTap: () => context.push(
+                    '/place',
+                    extra: PlaceInfo(
+                      name: o.name,
+                      kind: t.trOfficeKind,
+                      address: o.addr,
+                      mapsUri: o.mapsUri,
+                      website: o.web,
+                      phone: o.phone,
+                      actionLabel: showAskTranslator ? t.trAskOffice : null,
+                      actionRoute: showAskTranslator ? '/interpret' : null,
+                    ),
+                  ),
+                  child: Text(
+                    o.name,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      height: 1.3,
+                      fontWeight: FontWeight.w800,
+                      color: HululDesign.clientInk,
+                      decoration: TextDecoration.underline,
+                      decorationColor: HululDesign.clientPrimary,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 9),
+              HululStatusTag(
+                label: t.trUnchecked,
+                foreground: HululDesign.clientWarning,
+                background: HululDesign.clientWarningBg,
+              ),
+            ],
           ),
-          if (o.web.startsWith('http'))
-            OutlinedButton.icon(
-              onPressed: () => launchUrl(Uri.parse(o.web), mode: LaunchMode.externalApplication),
-              icon: const Icon(Icons.language),
-              label: Text(t.trWebsite),
-            ),
-        ]),
-      ]),
+          const SizedBox(height: 8),
+          Text(
+            o.addr,
+            textDirection: TextDirection.ltr,
+            style: const TextStyle(color: HululDesign.clientMuted, fontSize: 13, height: 1.45),
+          ),
+          const SizedBox(height: 13),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: HululDesign.clientPrimary,
+                  side: const BorderSide(color: HululDesign.clientLine),
+                ),
+                onPressed: () => launchUrl(o.mapsUri, mode: LaunchMode.externalApplication),
+                icon: const Icon(Icons.map_outlined),
+                label: Text(t.trOpenGoogle),
+              ),
+              if (o.web.startsWith('http'))
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: HululDesign.clientPrimary,
+                    side: const BorderSide(color: HululDesign.clientLine),
+                  ),
+                  onPressed: () => launchUrl(
+                    Uri.parse(o.web),
+                    mode: LaunchMode.externalApplication,
+                  ),
+                  icon: const Icon(Icons.language_rounded),
+                  label: Text(t.trWebsite),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -276,16 +373,30 @@ class _Note extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => AppCard(
-        child: Row(children: [
-          const Icon(Icons.info_outline, color: AppColors.primary),
-          const SizedBox(width: 10),
-          Expanded(child: Text(text, style: const TextStyle(height: 1.5))),
-        ]),
+  Widget build(BuildContext context) => HululPanel(
+        color: HululDesign.clientRaised,
+        borderColor: HululDesign.clientLine,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Icons.info_outline_rounded, color: HululDesign.clientPrimary),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                text,
+                style: const TextStyle(
+                  color: HululDesign.clientInk,
+                  height: 1.55,
+                  fontSize: 13,
+                ),
+              ),
+            ),
+          ],
+        ),
       );
 }
 
-/// One translator: name, place, languages, direct call / WhatsApp.
+/// One approved translator: public profile, languages and direct contact.
 class TranslatorCard extends StatelessWidget {
   const TranslatorCard({super.key, required this.partner});
 
@@ -296,90 +407,148 @@ class TranslatorCard extends StatelessWidget {
     final t = AppLocalizations.of(context);
     final p = partner;
     final wa = whatsappUri(p.phone);
-    return AppCard(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        InkWell(
-          key: ValueKey('tr-profile-${p.code}'),
-          onTap: () => context.push('/t/${p.code}'),
-          child: Row(children: [
-            CircleAvatar(
-              radius: 22,
-              backgroundColor: AppColors.softBlue,
-              child: Text(
-                p.name.trim().isEmpty ? '?' : p.name.trim()[0].toUpperCase(),
-                style: const TextStyle(
-                  fontSize: AppText.l,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.primaryStrong,
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Flexible(
-                    child: Text(
-                      p.name,
-                      style: const TextStyle(
-                        fontSize: AppText.l,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.ink,
-                      ),
+    final initials = p.name.trim().isEmpty ? '?' : p.name.trim()[0].toUpperCase();
+
+    return HululPanel(
+      padding: const EdgeInsets.all(15),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            key: ValueKey('tr-profile-${p.code}'),
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => context.push('/t/${p.code}'),
+            child: Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: HululDesign.clientRaised,
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    initials,
+                    style: const TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w800,
+                      color: HululDesign.clientPrimaryDeep,
                     ),
                   ),
-                  const SizedBox(width: 4),
-                  const Icon(Icons.verified, color: AppColors.ok, size: 18),
-                ]),
-                const SizedBox(height: 2),
-                Pill(text: t.trChecked, bg: AppColors.okSoft, fg: AppColors.ok),
-                Text([p.city, p.plz].where((s) => s.isNotEmpty).join(' · '),
-                    style: const TextStyle(color: AppColors.muted)),
-              ]),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        p.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          height: 1.25,
+                          fontWeight: FontWeight.w800,
+                          color: HululDesign.clientInk,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        [p.city, p.plz].where((s) => s.isNotEmpty).join(' · '),
+                        style: const TextStyle(color: HululDesign.clientMuted, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Icon(Icons.verified_rounded,
+                    color: HululDesign.clientSuccess, size: 22),
+              ],
             ),
-            Icon(
-              Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right,
-              color: AppColors.primary,
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 7,
+            runSpacing: 7,
+            children: [
+              HululStatusTag(
+                label: t.trChecked,
+                foreground: HululDesign.clientSuccess,
+                background: HululDesign.clientSuccessBg,
+              ),
+              if (p.sworn)
+                HululStatusTag(
+                  label: t.intCertifiedTag,
+                  foreground: HululDesign.clientPrimaryDeep,
+                  background: HululDesign.clientRaised,
+                ),
+              if (p.level != null)
+                HululStatusTag(
+                  label: t.levelTag(levelLabel(t, p.level!)),
+                  foreground: HululDesign.clientPrimaryDeep,
+                  background: HululDesign.clientRaised,
+                ),
+            ],
+          ),
+          const SizedBox(height: 11),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.translate_rounded,
+                  color: HululDesign.clientPrimary, size: 18),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  p.languages.map((l) => languageLabel(t, l)).join('، '),
+                  style: const TextStyle(
+                    color: HululDesign.clientInk,
+                    fontSize: 13,
+                    height: 1.5,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (p.phone.isNotEmpty || wa != null) ...[
+            const SizedBox(height: 15),
+            Row(
+              children: [
+                if (p.phone.isNotEmpty)
+                  Expanded(
+                    child: FilledButton.icon(
+                      key: ValueKey('tr-call-${p.code}'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: HululDesign.clientPrimary,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                      ),
+                      onPressed: () => launchUrl(Uri(scheme: 'tel', path: p.phone)),
+                      icon: const Icon(Icons.call_outlined),
+                      label: Text(t.call),
+                    ),
+                  ),
+                if (p.phone.isNotEmpty && wa != null) const SizedBox(width: 8),
+                if (wa != null)
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: HululDesign.clientPrimary,
+                        side: const BorderSide(color: HululDesign.clientLine),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                      ),
+                      onPressed: () => launchUrl(wa, mode: LaunchMode.externalApplication),
+                      icon: const Icon(Icons.chat_bubble_outline_rounded),
+                      label: const Text('WhatsApp'),
+                    ),
+                  ),
+              ],
             ),
-          ]),
-        ),
-        const SizedBox(height: 10),
-        Text(p.languages.map((l) => languageLabel(t, l)).join('، '),
-            style: const TextStyle(height: 1.5)),
-        if (p.sworn || p.level != null) ...[
-          const SizedBox(height: 6),
-          Wrap(spacing: 6, runSpacing: 6, children: [
-            if (p.sworn)
-              Pill(text: t.intCertifiedTag, bg: AppColors.softBlue, fg: AppColors.primaryStrong),
-            if (p.level != null)
-              Pill(
-                  text: t.levelTag(levelLabel(t, p.level!)),
-                  bg: AppColors.surface,
-                  fg: AppColors.primaryStrong),
-          ]),
+          ],
         ],
-        const SizedBox(height: 12),
-        Row(children: [
-          if (p.phone.isNotEmpty)
-            Expanded(
-              child: FilledButton.icon(
-                key: ValueKey('tr-call-${p.code}'),
-                onPressed: () => launchUrl(Uri(scheme: 'tel', path: p.phone)),
-                icon: const Icon(Icons.call),
-                label: Text(t.call),
-              ),
-            ),
-          if (p.phone.isNotEmpty && wa != null) const SizedBox(width: 8),
-          if (wa != null)
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: () => launchUrl(wa, mode: LaunchMode.externalApplication),
-                icon: const Icon(Icons.chat),
-                label: const Text('WhatsApp'),
-              ),
-            ),
-        ]),
-      ]),
+      ),
     );
   }
 }
