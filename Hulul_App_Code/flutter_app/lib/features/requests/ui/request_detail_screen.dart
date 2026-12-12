@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format.dart' show ltrIsolate;
+import '../../../core/design/hulul_design.dart';
 import '../../../core/server_config.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/state_views.dart';
@@ -41,8 +42,18 @@ class RequestDetailScreen extends ConsumerWidget {
     final hidden = ref.watch(threadHiddenProvider);
     final mine = requests.value?.where((e) => e.id == id).firstOrNull;
     return Scaffold(
+      backgroundColor: office ? HululDesign.officeCanvas : HululDesign.clientCanvas,
       appBar: AppBar(
-        title: Text(t.requestFile),
+        backgroundColor: office ? HululDesign.officeCanvas : HululDesign.clientCanvas,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        title: Text(
+          t.requestFile,
+          style: TextStyle(
+            color: office ? HululDesign.officeInk : HululDesign.clientInk,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
         actions: [
           // Round 18 (owner): the client deletes a request the office has
           // not started yet, or whose price did not suit him.
@@ -261,162 +272,214 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final r = request;
-    return AppCard(
-      padding: EdgeInsets.zero,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(AppSpace.m),
-            decoration: const BoxDecoration(
-              color: AppColors.softBlue,
-              borderRadius: BorderRadius.vertical(
-                top: Radius.circular(AppRadius.card),
-              ),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(
-                    color: AppColors.card,
-                    borderRadius: BorderRadius.circular(AppRadius.tile),
-                  ),
-                  child: Icon(agencyIcon(r.agency), color: AppColors.primary, size: 24),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          Pill(
-                            text: agencyLabel(t, r.agency),
-                            bg: AppColors.card,
-                            fg: AppColors.primaryStrong,
-                          ),
-                          Pill(
-                            text: kindLabel(t, r.kind),
-                            bg: AppColors.card,
-                            fg: AppColors.muted,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        r.title,
-                        style: const TextStyle(
-                          fontSize: AppText.l,
-                          height: 1.3,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.ink,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(AppSpace.m),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (office && r.clientName.isNotEmpty) ...[
-                  Row(
-                    children: [
-                      const Icon(Icons.person_outline, size: 18, color: AppColors.primary),
-                      const SizedBox(width: 7),
-                      Expanded(
-                        child: Text(
-                          [
-                            r.clientName,
-                            if (r.clientPhone.isNotEmpty) ltrIsolate(r.clientPhone),
-                          ].join(' · '),
-                          key: const Key('req-client'),
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.ink,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                ],
-                if (r.urgent || r.deadline != null)
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    children: [
-                      if (r.urgent)
-                        Pill(
-                          text: t.urgentTag,
-                          bg: AppColors.errorSoft,
-                          fg: AppColors.error,
-                          icon: Icons.priority_high,
-                        ),
-                      DeadlineChip(deadline: r.deadline, now: DateTime.now()),
-                    ],
-                  ),
-                if (r.deadline != null) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    t.deadlineLabel(formatDate(context, r.deadline!)),
-                    style: const TextStyle(fontSize: AppText.s, color: AppColors.muted),
-                  ),
-                ],
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 14),
-                  child: Divider(height: 1),
-                ),
-                StatusTracker(status: r.status),
-                if (r.status != RequestStatus.done &&
-                    r.clientEntries.every((e) => e.by != EntryBy.office)) ...[
-                  const SizedBox(height: 10),
+    final ink = office ? HululDesign.officeInk : HululDesign.clientInk;
+    final muted = office ? HululDesign.officeMuted : HululDesign.clientMuted;
+    final primary = office ? HululDesign.officePrimary : HululDesign.clientPrimary;
+    final surface = office ? HululDesign.officeSurface : HululDesign.clientSurface;
+    final line = office ? HululDesign.officeLine : HululDesign.clientLine;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 15),
+      child: HululPanel(
+        padding: EdgeInsets.zero,
+        color: surface,
+        borderColor: line,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(10),
+                    width: 46,
+                    height: 46,
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(AppRadius.button),
+                      color: office
+                          ? HululDesign.officeRaised
+                          : HululDesign.clientRaised,
+                      borderRadius: BorderRadius.circular(13),
                     ),
-                    child: Row(
+                    alignment: Alignment.center,
+                    child: Icon(
+                      agencyIcon(r.agency),
+                      color: primary,
+                      size: 23,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.schedule_outlined, size: 17, color: AppColors.muted),
-                        const SizedBox(width: 7),
-                        Expanded(
-                          child: Text(
-                            t.replyBy(
-                              formatDate(
-                                context,
-                                replyPromise(r.createdAt, urgent: r.urgent),
-                                time: true,
-                              ),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            HululStatusTag(
+                              label: agencyLabel(t, r.agency),
+                              foreground: primary,
+                              background: office
+                                  ? HululDesign.officeRaised
+                                  : HululDesign.clientRaised,
                             ),
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: AppText.s,
-                              color: AppColors.ink,
-                              height: 1.35,
+                            HululStatusTag(
+                              label: kindLabel(t, r.kind),
+                              foreground: muted,
+                              background: office
+                                  ? HululDesign.officeRaised
+                                  : HululDesign.clientRaised,
                             ),
+                          ],
+                        ),
+                        const SizedBox(height: 9),
+                        Text(
+                          r.title,
+                          style: TextStyle(
+                            color: ink,
+                            fontSize: 18,
+                            height: 1.3,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          '#${ltrIsolate(r.id)}',
+                          textDirection: TextDirection.ltr,
+                          style: TextStyle(
+                            color: muted,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ],
                     ),
                   ),
                 ],
-              ],
+              ),
             ),
-          ),
-        ],
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (office && r.clientName.isNotEmpty) ...[
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(11),
+                      decoration: BoxDecoration(
+                        color: HululDesign.officeRaised,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.person_outline_rounded,
+                            size: 19,
+                            color: HululDesign.officePrimary,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              [
+                                r.clientName,
+                                if (r.clientPhone.isNotEmpty)
+                                  ltrIsolate(r.clientPhone),
+                              ].join(' · '),
+                              key: const Key('req-client'),
+                              style: const TextStyle(
+                                color: HululDesign.officeInk,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  if (r.urgent || r.deadline != null)
+                    Wrap(
+                      spacing: 7,
+                      runSpacing: 7,
+                      children: [
+                        if (r.urgent)
+                          HululStatusTag(
+                            label: t.urgentTag,
+                            foreground: office
+                                ? HululDesign.officeWarning
+                                : HululDesign.clientWarning,
+                            background: office
+                                ? HululDesign.officeWarningBg
+                                : HululDesign.clientWarningBg,
+                          ),
+                        if (r.deadline != null)
+                          HululStatusTag(
+                            label: t.deadlineLabel(
+                              formatDate(context, r.deadline!),
+                            ),
+                            foreground: office
+                                ? HululDesign.officeWarning
+                                : HululDesign.clientWarning,
+                            background: office
+                                ? HululDesign.officeWarningBg
+                                : HululDesign.clientWarningBg,
+                          ),
+                      ],
+                    ),
+                  const SizedBox(height: 17),
+                  Divider(height: 1, color: line),
+                  const SizedBox(height: 14),
+                  StatusTracker(status: r.status),
+                  if (r.status != RequestStatus.done &&
+                      r.clientEntries.every((entry) => entry.by != EntryBy.office)) ...[
+                    const SizedBox(height: 13),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: office
+                            ? HululDesign.officeRaised
+                            : HululDesign.clientRaised,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.schedule_outlined,
+                            size: 18,
+                            color: muted,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              t.replyBy(
+                                formatDate(
+                                  context,
+                                  replyPromise(r.createdAt, urgent: r.urgent),
+                                  time: true,
+                                ),
+                              ),
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 12,
+                                color: ink,
+                                height: 1.4,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
