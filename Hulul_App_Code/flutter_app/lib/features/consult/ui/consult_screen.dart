@@ -624,44 +624,45 @@ class _OtherDayTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final selected = picked != null;
-    return HululPanel(
+    return SizedBox(
       width: 90,
-      radius: 12,
-      color: selected
-          ? const Color(0xFFE2ECE4)
-          : HululDesign.clientSurface,
-      borderColor: selected
-          ? HululDesign.clientPrimary
-          : HululDesign.clientLine,
-      onTap: onTap,
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(
-            Icons.calendar_month,
-            size: 20,
-            color: HululDesign.clientPrimary,
-          ),
-          const SizedBox(height: 3),
-          Text(
-            selected ? fmtDate(context, numericDayMonth, picked!) : t.consultOtherDay,
-            maxLines: 2,
-            textAlign: TextAlign.center,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 10,
-              height: 1.2,
-              fontWeight: FontWeight.w800,
+      child: HululPanel(
+        radius: 12,
+        color: selected
+            ? const Color(0xFFE2ECE4)
+            : HululDesign.clientSurface,
+        borderColor: selected
+            ? HululDesign.clientPrimary
+            : HululDesign.clientLine,
+        onTap: onTap,
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.calendar_month,
+              size: 20,
               color: HululDesign.clientPrimary,
             ),
-          ),
-        ],
+            const SizedBox(height: 3),
+            Text(
+              selected ? fmtDate(context, numericDayMonth, picked!) : t.consultOtherDay,
+              maxLines: 2,
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 10,
+                height: 1.2,
+                fontWeight: FontWeight.w800,
+                color: HululDesign.clientPrimary,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
-
 /// 0 morning (<12), 1 midday (12-14), 2 afternoon (14-18), 3 evening.
 int dayPart(DateTime d) => d.hour < 12 ? 0 : (d.hour < 14 ? 1 : (d.hour < 18 ? 2 : 3));
 
