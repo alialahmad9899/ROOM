@@ -788,9 +788,30 @@ class ClientFileScreen extends ConsumerWidget {
 }
 
 Widget _none(AppLocalizations t) => Padding(
-      padding: const EdgeInsets.all(24),
-      child: Text(t.clientFileNone,
-          textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted)),
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: HululPanel(
+        color: HululDesign.officeSurface,
+        borderColor: HululDesign.officeLine,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 22),
+        child: Column(
+          children: [
+            const Icon(
+              Icons.inbox_outlined,
+              size: 27,
+              color: HululDesign.officeMuted,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              t.clientFileNone,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: HululDesign.officeMuted,
+                fontSize: 12,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
 
 class _RequestsTab extends ConsumerWidget {
@@ -800,29 +821,83 @@ class _RequestsTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context);
-    final interpret = [for (final r in ref.watch(interpretProvider)) if (r.userId == client.id) r];
-    return ListView(padding: const EdgeInsets.all(AppSpace.m), children: [
-      if (serverConfigured) ...[_SubscriptionCard(clientId: client.id), const SizedBox(height: 10)],
-      // Owner round 14: one button to everything the client shared.
-      FilledButton.icon(
-        key: const Key('client-all-papers'),
-        onPressed: () => DefaultTabController.of(context).animateTo(ClientFileScreen.tabs.indexOf('papers')),
-        icon: const Icon(Icons.folder_copy_outlined),
-        label: Text(t.clientAllPapers),
-      ),
-      const SizedBox(height: 8),
-      // Owner 2026-12-07: no chat tab; a message opens a request for him.
-      OutlinedButton.icon(
-        key: const Key('client-new-message'),
-        onPressed: () => officeMessageClient(context, ref, client.id),
-        icon: const Icon(Icons.outgoing_mail),
-        label: Text(t.officeMsgTitle),
-      ),
-      const SizedBox(height: 12),
-      if (client.requests.isEmpty && interpret.isEmpty) _none(t),
-      for (final r in sortRequests(client.requests)) ...[RequestCard(request: r), const SizedBox(height: 8)],
-      for (final r in interpret) ...[InterpretCard(request: r), const SizedBox(height: 8)],
-    ]);
+    final interpret = [
+      for (final request in ref.watch(interpretProvider))
+        if (request.userId == client.id) request,
+    ];
+
+    return ListView(
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 14, 22),
+      children: [
+        if (serverConfigured) ...[
+          _SubscriptionCard(clientId: client.id),
+          const SizedBox(height: 11),
+        ],
+        HululPanel(
+          padding: EdgeInsets.zero,
+          color: HululDesign.officeSurface,
+          borderColor: HululDesign.officeLine,
+          child: Column(
+            children: [
+              HululActionRow(
+                key: const Key('client-all-papers'),
+                icon: Icons.folder_copy_outlined,
+                title: t.clientAllPapers,
+                detail: t.clientFilePapers,
+                accent: HululDesign.officePrimary,
+                iconBackground: HululDesign.officeRaised,
+                titleColor: HululDesign.officeInk,
+                detailColor: HululDesign.officeMuted,
+                onTap: () => DefaultTabController.of(context).animateTo(
+                  ClientFileScreen.tabs.indexOf('papers'),
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsetsDirectional.only(start: 68, end: 14),
+                child: Divider(height: 1, color: HululDesign.officeLine),
+              ),
+              HululActionRow(
+                key: const Key('client-new-message'),
+                icon: Icons.outgoing_mail,
+                title: t.officeMsgTitle,
+                detail: t.clientFileRequests,
+                accent: HululDesign.officePrimary,
+                iconBackground: HululDesign.officeRaised,
+                titleColor: HululDesign.officeInk,
+                detailColor: HululDesign.officeMuted,
+                onTap: () => officeMessageClient(context, ref, client.id),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        HululSectionHeading(
+          title: t.clientFileRequests,
+          color: HululDesign.officeInk,
+          trailing: HululStatusTag(
+            label: westernDigits('${client.requests.length + interpret.length}'),
+            foreground: HululDesign.officePrimary,
+            background: HululDesign.officeRaised,
+          ),
+        ),
+        if (client.requests.isEmpty && interpret.isEmpty) _none(t),
+        for (final request in sortRequests(client.requests)) ...[
+          RequestCard(request: request),
+          const SizedBox(height: 9),
+        ],
+        if (interpret.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          HululSectionHeading(
+            title: t.myInterpret,
+            color: HululDesign.officeInk,
+          ),
+          for (final request in interpret) ...[
+            InterpretCard(request: request),
+            const SizedBox(height: 9),
+          ],
+        ],
+      ],
+    );
   }
 }
 
@@ -834,27 +909,56 @@ class _AppointmentsTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context);
     final arranged = [
-      for (final a in ref.watch(arrangeProvider).value ?? const <AppointmentRequest>[])
-        if (a.userId == client.id) a
+      for (final item in ref.watch(arrangeProvider).value ?? const <AppointmentRequest>[])
+        if (item.userId == client.id) item,
     ];
     final now = berlinNow();
-    final sorted = [...client.bookings]..sort((a, b) => a.start.compareTo(b.start));
+    final sorted = [...client.bookings]
+      ..sort((a, b) => a.start.compareTo(b.start));
     final ordered = [
-      for (final b in sorted) if (bookingUpcoming(b, now)) b,
-      for (final b in sorted.reversed) if (!bookingUpcoming(b, now)) b,
+      for (final booking in sorted)
+        if (bookingUpcoming(booking, now)) booking,
+      for (final booking in sorted.reversed)
+        if (!bookingUpcoming(booking, now)) booking,
     ];
-    return ListView(padding: const EdgeInsets.all(AppSpace.m), children: [
-      if (ordered.isEmpty && arranged.isEmpty) _none(t),
-      for (final b in ordered) ...[BookingCard(booking: b, office: true), const SizedBox(height: 8)],
-      for (final a in arranged) ...[
-        InkWell(
-          key: ValueKey('arranged-${a.id}'),
-          onTap: () => context.push('/arranged/${a.id}'),
-          child: ArrangeCard(request: a, office: true),
+
+    return ListView(
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 14, 22),
+      children: [
+        HululSectionHeading(
+          title: t.clientFileBookings,
+          color: HululDesign.officeInk,
+          trailing: HululStatusTag(
+            label: westernDigits('${ordered.length + arranged.length}'),
+            foreground: HululDesign.officePrimary,
+            background: HululDesign.officeRaised,
+          ),
         ),
-        const SizedBox(height: 8),
+        if (ordered.isEmpty && arranged.isEmpty) _none(t),
+        for (final booking in ordered) ...[
+          BookingCard(booking: booking, office: true),
+          const SizedBox(height: 9),
+        ],
+        if (arranged.isNotEmpty) ...[
+          const SizedBox(height: 13),
+          HululSectionHeading(
+            title: t.officeArrange,
+            color: HululDesign.officeInk,
+          ),
+          for (final item in arranged) ...[
+            HululPanel(
+              key: ValueKey('arranged-${item.id}'),
+              padding: EdgeInsets.zero,
+              color: HululDesign.officeSurface,
+              borderColor: HululDesign.officeLine,
+              onTap: () => context.push('/arranged/${item.id}'),
+              child: ArrangeCard(request: item, office: true),
+            ),
+            const SizedBox(height: 9),
+          ],
+        ],
       ],
-    ]);
+    );
   }
 }
 
