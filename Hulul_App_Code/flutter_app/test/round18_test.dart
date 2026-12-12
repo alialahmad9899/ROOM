@@ -449,13 +449,17 @@ void main() {
         ]);
     await tester.pumpWidget(await _app(reqs: [del, msg]));
     await _settle(tester);
-    _c(tester).read(officeTestModeProvider.notifier).set(true);
+    final c = _c(tester);
+    c.read(officeTestModeProvider.notifier).set(true);
+    expect(isAdminApp || c.read(officeTestModeProvider), isTrue);
     _router(tester).go('/requests?f=working');
     await _settle(tester);
     expect(find.byKey(const ValueKey('new-msg-m1')), findsOneWidget);
     expect(find.byKey(const ValueKey('deleted-d1')), findsOneWidget);
     _router(tester).go('/request/d1');
     await _settle(tester);
+    expect(isAdminApp || c.read(officeTestModeProvider), isTrue);
+    expect(c.read(requestsProvider).value!.firstWhere((r) => r.id == 'd1').deleted, isTrue);
     expect(find.byKey(const Key('req-deleted-office')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
