@@ -6,7 +6,6 @@ on:
       - HLUL
     paths:
       - "Hulul_App_Code/flutter_app/**"
-      - "Hulul_App_Code/docs/hulul/REDESIGN_PLAN.md"
       - ".github/workflows/hulul-flutter.yml"
   pull_request:
     branches:
@@ -20,8 +19,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: hulul-flutter-${{ github.ref }}
-  cancel-in-progress: true
+  group: hulul-flutter-${{ github.workflow }}-${{ github.sha }}
+  cancel-in-progress: false
 
 jobs:
   verify:
