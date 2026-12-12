@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/app_flavor.dart';
 import '../../../core/drafts.dart';
 import '../../../core/form_draft.dart';
+import '../../../core/design/hulul_design.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -99,21 +100,30 @@ class _ThreadComposerState extends ConsumerState<ThreadComposer> {
 
   @override
   Widget build(BuildContext context) {
+    final surface = widget.office
+        ? HululDesign.officeSurface
+        : HululDesign.clientSurface;
+    final border = widget.office
+        ? HululDesign.officeLine
+        : HululDesign.clientLine;
+    final raised = widget.office
+        ? HululDesign.officeRaised
+        : HululDesign.clientRaised;
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.card,
-        border: Border(top: BorderSide(color: AppColors.line)),
+      decoration: BoxDecoration(
+        color: surface,
+        border: Border(top: BorderSide(color: border)),
       ),
       child: Material(
-        color: AppColors.card,
+        color: surface,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           if (_files.isNotEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 2),
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(AppRadius.tile),
+                  color: raised,
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(10),
