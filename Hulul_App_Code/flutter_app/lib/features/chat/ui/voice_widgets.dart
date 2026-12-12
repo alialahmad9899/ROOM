@@ -757,7 +757,7 @@ class _VoicePlayerState extends ConsumerState<VoicePlayer> {
                         key: ValueKey('voice-unplayed-${widget.messageId}'),
                         width: 8,
                         height: 8,
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           color: mine ? AppColors.ice : AppColors.primary,
                           shape: BoxShape.circle,
                         ),
