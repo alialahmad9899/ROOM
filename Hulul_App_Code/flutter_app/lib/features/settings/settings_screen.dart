@@ -5,8 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_flavor.dart';
 import '../../core/format.dart';
+import '../../core/design/hulul_design.dart';
 import '../../core/theme/app_icons.dart';
-import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../auth/account_tile.dart';
 import '../legal/legal_screen.dart';
@@ -33,11 +33,20 @@ class SettingsScreen extends ConsumerWidget {
     final t = AppLocalizations.of(context);
     final partner = ref.watch(myPartnerProvider) != null;
 
+    final office = isAdminApp;
+    final canvas = office ? HululDesign.officeCanvas : HululDesign.clientCanvas;
+    final ink = office ? HululDesign.officeInk : HululDesign.clientInk;
+    final muted = office ? HululDesign.officeMuted : HululDesign.clientMuted;
     return Scaffold(
-      // Round 11: a page of its own now; opened after sign-in with go()
-      // there is nothing to pop, so back leads home.
+      backgroundColor: canvas,
       appBar: AppBar(
-        title: Text(t.navSettings),
+        backgroundColor: canvas,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        title: Text(
+          t.navSettings,
+          style: TextStyle(color: ink, fontWeight: FontWeight.w800),
+        ),
         leading: context.canPop()
             ? null
             : IconButton(
@@ -47,7 +56,7 @@ class SettingsScreen extends ConsumerWidget {
               ),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(AppSpace.m),
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 25),
         children: <Widget>[
           const _ProfileHeader(),
           const SizedBox(height: 12),
@@ -143,7 +152,7 @@ class SettingsScreen extends ConsumerWidget {
                     ListTile(
                       key: ValueKey('legal-${d.name}'),
                       dense: true,
-                      leading: Icon(legalIcon(d), color: AppColors.muted, size: 20),
+                      leading: Icon(legalIcon(d), color: muted, size: 20),
                       title: Text(legalTitle(t, d)),
                       trailing: Icon(
                         Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right,
@@ -154,7 +163,7 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ),
           ]),
-          const SizedBox(height: AppSpace.s),
+          const SizedBox(height: 8),
           // The office account is not deleted from inside the office app.
           if (!isAdminApp) ...[
             const DeleteAccountButton(),
@@ -163,7 +172,7 @@ class SettingsScreen extends ConsumerWidget {
           Center(
             child: Text('${t.appName} · ${t.version(appVersion)}\n${t.privateOfficeNote}\n${t.osmAttribution}',
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: AppText.xs, color: AppColors.muted, height: 1.5)),
+                style: TextStyle(fontSize: 11, color: muted, height: 1.5)),
           ),
         ],
       ),
@@ -179,26 +188,47 @@ class _Group extends StatelessWidget {
   final List<Widget> tiles;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: AppSpace.m),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Padding(
-            padding: const EdgeInsetsDirectional.only(start: 4, bottom: 6),
-            child: Text(title,
-                style: const TextStyle(
-                    fontSize: AppText.s, fontWeight: FontWeight.w700, color: AppColors.muted)),
+  Widget build(BuildContext context) {
+    final office = isAdminApp;
+    final ink = office ? HululDesign.officeInk : HululDesign.clientInk;
+    final surface = office
+        ? HululDesign.officeSurface
+        : HululDesign.clientSurface;
+    final line = office ? HululDesign.officeLine : HululDesign.clientLine;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          HululSectionHeading(
+            title: title,
+            color: ink,
           ),
-          AppCard(
+          HululPanel(
             padding: EdgeInsets.zero,
-            child: Column(children: [
-              for (var i = 0; i < tiles.length; i++) ...[
-                if (i > 0) const Divider(height: 1, indent: 68),
-                tiles[i],
+            color: surface,
+            borderColor: line,
+            child: Column(
+              children: [
+                for (var index = 0; index < tiles.length; index++) ...[
+                  if (index > 0)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        start: 66,
+                        end: 14,
+                      ),
+                      child: Divider(height: 1, color: line),
+                    ),
+                  tiles[index],
+                ],
               ],
-            ]),
+            ),
           ),
-        ]),
-      );
+        ],
+      ),
+    );
+  }
 }
 
 class _Row extends StatelessWidget {
@@ -218,15 +248,60 @@ class _Row extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => ListTile(
-        leading: _IconDisc(icon: icon, gold: gold),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: sub == null ? null : Text(sub!, maxLines: 2, overflow: TextOverflow.ellipsis),
-        trailing: Icon(
-                        Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right,
-                      ),
+  Widget build(BuildContext context) {
+    final office = isAdminApp;
+    final ink = office ? HululDesign.officeInk : HululDesign.clientInk;
+    final muted = office ? HululDesign.officeMuted : HululDesign.clientMuted;
+    final arrow = Directionality.of(context) == TextDirection.rtl
+        ? Icons.chevron_left
+        : Icons.chevron_right;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
         onTap: onTap,
-      );
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(13, 12, 13, 12),
+          child: Row(
+            children: [
+              _IconDisc(icon: icon, gold: gold),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        color: ink,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13,
+                      ),
+                    ),
+                    if (sub != null) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        sub!,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: muted,
+                          fontSize: 11,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(arrow, color: muted, size: 20),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Round soft disc behind a two-tone icon (gold disc for the paid plan / partner).
@@ -237,28 +312,145 @@ class _IconDisc extends StatelessWidget {
   final bool gold;
 
   @override
-  Widget build(BuildContext context) => Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: gold ? AppColors.softBlue : AppColors.surface,
-          shape: BoxShape.circle,
-          border: Border.all(color: AppColors.line),
-        ),
-        alignment: Alignment.center,
-        child: DuoIcon(
-          icon,
-          size: 22,
-          color: AppColors.primaryStrong,
-          shapeColor: AppColors.primary,
-          shapeOpacity: gold ? 0.6 : 0.28,
-        ),
-      );
+  Widget build(BuildContext context) {
+    final office = isAdminApp;
+    final background = office
+        ? (gold ? const Color(0xFFE4EDF4) : HululDesign.officeRaised)
+        : (gold ? const Color(0xFFE9E5D9) : HululDesign.clientRaised);
+    final primary =
+        office ? HululDesign.officePrimary : HululDesign.clientPrimary;
+    return Container(
+      width: 41,
+      height: 41,
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      alignment: Alignment.center,
+      child: DuoIcon(
+        icon,
+        size: 21,
+        color: primary,
+        shapeColor: primary,
+        shapeOpacity: gold ? 0.65 : 0.25,
+      ),
+    );
+  }
 }
-
 
 /// Navy card on top of حسابي (owner 2026-11-25 "stronger screens"): first
 /// letter in a gold disc, name, e-mail and the subscription state.
+class _ProfileHeader extends ConsumerWidget {
+  const _ProfileHeader();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppLocalizations.of(context);
+    final email = ref.watch(authEmailProvider).value;
+    final name = ref.watch(profileProvider).value?.name.trim() ?? '';
+    final subscriber = ref.watch(isSubscriberProvider);
+    final initial = name.isNotEmpty ? name.characters.first : '';
+    final office = isAdminApp;
+    final ink = office ? HululDesign.officeInk : HululDesign.clientInk;
+    final muted = office ? HululDesign.officeMuted : HululDesign.clientMuted;
+    final primary =
+        office ? HululDesign.officePrimary : HululDesign.clientPrimary;
+    final raised =
+        office ? HululDesign.officeRaised : HululDesign.clientRaised;
+
+    return HululPanel(
+      key: const Key('settings-header'),
+      padding: const EdgeInsets.all(16),
+      color: office ? HululDesign.officeSurface : HululDesign.clientSurface,
+      borderColor: office ? HululDesign.officeLine : HululDesign.clientLine,
+      child: Row(
+        children: [
+          Container(
+            width: 55,
+            height: 55,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: raised,
+              borderRadius: BorderRadius.circular(17),
+            ),
+            child: initial.isEmpty
+                ? Icon(Icons.person_rounded, color: primary, size: 30)
+                : Text(
+                    initial,
+                    style: TextStyle(
+                      color: primary,
+                      fontSize: 25,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+          ),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name.isEmpty ? t.setGuest : name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: ink,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  email ?? t.setGuestSub,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: muted, fontSize: 11),
+                ),
+                if (!office) ...[
+                  const SizedBox(height: 8),
+                  HululStatusTag(
+                    key: const Key('settings-header-plan'),
+                    label: subscriber ? t.setSubActive : t.setSubNone,
+                    foreground: subscriber
+                        ? (office
+                            ? HululDesign.officeSuccess
+                            : HululDesign.clientSuccess)
+                        : primary,
+                    background: subscriber
+                        ? (office
+                            ? HululDesign.officeSuccessBg
+                            : HululDesign.clientSuccessBg)
+                        : raised,
+                  ),
+                  if (subscriber) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      t.planUsed(
+                        mattersThisMonth(
+                          [
+                            for (final request
+                                in ref.watch(requestsProvider).value ??
+                                    const <ServiceRequest>[])
+                              request.createdAt,
+                          ],
+                          DateTime.now(),
+                        ),
+                        mattersCap(ref.watch(subscriptionPeopleProvider)),
+                      ),
+                      key: const Key('settings-plan-used'),
+                      style: TextStyle(color: muted, fontSize: 10),
+                    ),
+                  ],
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ProfileHeader extends ConsumerWidget {
   const _ProfileHeader();
 
