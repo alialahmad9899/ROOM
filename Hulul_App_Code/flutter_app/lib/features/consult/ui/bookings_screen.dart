@@ -225,7 +225,7 @@ class _BookingsScreenState extends ConsumerState<BookingsScreen> {
                     child: Row(
                       children: [
                         Icon(
-                          Icons.event_busy_outlined,
+                          Icons.event_busy,
                           color: office
                               ? HululDesign.officeMuted
                               : HululDesign.clientMuted,
