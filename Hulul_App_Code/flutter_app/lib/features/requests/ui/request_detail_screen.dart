@@ -518,73 +518,103 @@ class ThreadLine extends StatelessWidget {
   final String text;
   final List<Attachment> files;
   final String? name;
-
-  /// The line this one answers.
   final RequestEntry? quoted;
-
-  /// Own lines only.
   final LineTick? tick;
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    final text = shownLineText(t, this.text);
-    final bold = this.text.startsWith(papersMark) || this.text.startsWith(vollmachtMark) || this.text.startsWith(rejectMark);
-    final voices = [for (final f in files) if (isVoiceFile(f.name)) f];
-    final others = [for (final f in files) if (!isVoiceFile(f.name)) f];
-    const r = Radius.circular(18);
-    final meta = Row(mainAxisSize: MainAxisSize.min, children: [
-      Text(
-        formatTime(context, at),
-        style: TextStyle(
-          fontSize: AppText.xs,
-          color: mine ? const Color(0xD9FFFFFF) : AppColors.muted,
+    final shown = shownLineText(t, text);
+    final bold = text.startsWith(papersMark) ||
+        text.startsWith(vollmachtMark) ||
+        text.startsWith(rejectMark);
+    final voices = [for (final file in files) if (isVoiceFile(file.name)) file];
+    final attachments = [for (final file in files) if (!isVoiceFile(file.name)) file];
+
+    final fill = mine ? HululDesign.clientPrimaryDeep : HululDesign.clientSurface;
+    final foreground = mine ? Colors.white : HululDesign.clientInk;
+    final muted = mine ? const Color(0xFFD7E5DD) : HululDesign.clientMuted;
+
+    final meta = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          formatTime(context, at),
+          style: TextStyle(fontSize: 10, color: muted),
         ),
-      ),
-      if (tick != null) ...[const SizedBox(width: 4), _Tick(tick: tick!)],
-    ]);
+        if (tick != null) ...[
+          const SizedBox(width: 4),
+          _Tick(tick: tick!),
+        ],
+      ],
+    );
+
     return Align(
-      alignment: mine ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+      alignment: mine
+          ? AlignmentDirectional.centerEnd
+          : AlignmentDirectional.centerStart,
       child: Container(
-        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .82),
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.fromLTRB(12, 9, 12, 7),
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.sizeOf(context).width * .82,
+        ),
+        margin: const EdgeInsets.only(bottom: 9),
+        padding: const EdgeInsets.fromLTRB(13, 10, 13, 8),
         decoration: BoxDecoration(
-          color: mine ? null : AppColors.card,
-          gradient: mine ? navyGradient : null,
-          border: mine ? null : Border.all(color: AppColors.line),
-          boxShadow: mine ? null : appShadow,
+          color: fill,
+          border: Border.all(
+            color: mine
+                ? HululDesign.clientPrimaryDeep
+                : HululDesign.clientLine,
+          ),
           borderRadius: BorderRadiusDirectional.only(
-            topStart: r,
-            topEnd: r,
-            bottomStart: mine ? r : const Radius.circular(4),
-            bottomEnd: mine ? const Radius.circular(4) : r,
+            topStart: const Radius.circular(17),
+            topEnd: const Radius.circular(17),
+            bottomStart: mine
+                ? const Radius.circular(17)
+                : const Radius.circular(5),
+            bottomEnd: mine
+                ? const Radius.circular(5)
+                : const Radius.circular(17),
           ),
         ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          if (name != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 2),
-              child: Text(
-                name!,
-                style: TextStyle(
-                  color: mine ? AppColors.ice : AppColors.primaryStrong,
-                  fontWeight: FontWeight.w700,
-                  fontSize: AppText.xs,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (name != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 3),
+                child: Text(
+                  name!,
+                  style: TextStyle(
+                    color: mine ? const Color(0xFFD7E5DD) : HululDesign.clientPrimary,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 11,
+                  ),
                 ),
               ),
-            ),
-          if (quoted != null) LineQuote(entry: quoted!, onDark: mine),
-          if (others.isNotEmpty) AttachmentsList(files: others),
-          if (voices.isNotEmpty) VoiceFilesList(files: voices, mine: mine),
-          if (text.isNotEmpty)
-            Text(text,
+            if (quoted != null) LineQuote(entry: quoted!, onDark: mine),
+            if (attachments.isNotEmpty) AttachmentsList(files: attachments),
+            if (voices.isNotEmpty) VoiceFilesList(files: voices, mine: mine),
+            if (shown.isNotEmpty)
+              Text(
+                shown,
                 style: TextStyle(
-                    height: 1.4,
-                    color: mine ? Colors.white : AppColors.ink,
-                    fontWeight: bold ? FontWeight.w600 : null)),
-          Align(alignment: AlignmentDirectional.centerEnd, child: meta),
-        ]),
+                  height: 1.45,
+                  color: foreground,
+                  fontSize: 14,
+                  fontWeight: bold ? FontWeight.w600 : FontWeight.w400,
+                ),
+              ),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: meta,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -622,7 +652,11 @@ class _Tick extends StatelessWidget {
 
 /// The answered line inside a bubble / above the writing box.
 class LineQuote extends StatelessWidget {
-  const LineQuote({super.key, required this.entry, required this.onDark});
+  const LineQuote({
+    super.key,
+    required this.entry,
+    required this.onDark,
+  });
 
   final RequestEntry entry;
   final bool onDark;
@@ -630,37 +664,59 @@ class LineQuote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    final voice = entry.files.any((f) => isVoiceFile(f.name));
-    final txt = shownLineText(t, entry.text);
-    final summary = txt.isNotEmpty
-        ? txt
-        : (voice ? t.chatVoiceMsg : (entry.files.isNotEmpty ? entry.files.first.name : ''));
+    final hasVoice = entry.files.any((file) => isVoiceFile(file.name));
+    final shown = shownLineText(t, entry.text);
+    final summary = shown.isNotEmpty
+        ? shown
+        : (hasVoice
+            ? t.chatVoiceMsg
+            : (entry.files.isNotEmpty ? entry.files.first.name : ''));
+    final foreground = onDark ? Colors.white : HululDesign.clientInk;
+
     return Container(
       key: const Key('line-quote'),
       width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 4),
-      padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+      margin: const EdgeInsets.only(bottom: 5),
+      padding: const EdgeInsets.fromLTRB(9, 6, 9, 6),
       decoration: BoxDecoration(
-        color: onDark ? const Color(0x26FFFFFF) : AppColors.surface,
-        borderRadius: BorderRadius.circular(8),
+        color: onDark
+            ? const Color(0x24FFFFFF)
+            : HululDesign.clientRaised,
+        borderRadius: BorderRadius.circular(9),
         border: BorderDirectional(
-          start: BorderSide(color: onDark ? AppColors.ice : AppColors.primary, width: 3),
-        ),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(
-          entry.by == EntryBy.client ? t.reqClientName : t.officeName,
-          style: TextStyle(
-            fontSize: AppText.xs,
-            fontWeight: FontWeight.w700,
-            color: onDark ? AppColors.ice : AppColors.primaryStrong,
+          start: BorderSide(
+            color: onDark
+                ? const Color(0xFFD7E5DD)
+                : HululDesign.clientPrimary,
+            width: 3,
           ),
         ),
-        Text(summary,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            entry.by == EntryBy.client ? t.reqClientName : t.officeName,
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+              color: onDark
+                  ? const Color(0xFFD7E5DD)
+                  : HululDesign.clientPrimary,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            summary,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: AppText.s, color: onDark ? Colors.white70 : AppColors.muted)),
-      ]),
+            style: TextStyle(
+              fontSize: 11,
+              color: foreground.withValues(alpha: .82),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -672,19 +728,12 @@ class _StatusLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.symmetric(vertical: 9),
         child: Center(
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-            decoration: BoxDecoration(
-              color: AppColors.okSoft,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.check_circle, size: 16, color: AppColors.ok),
-              const SizedBox(width: 6),
-              Text(text, style: const TextStyle(fontSize: AppText.s, color: AppColors.okInk)),
-            ]),
+          child: HululStatusTag(
+            label: text,
+            foreground: HululDesign.clientSuccess,
+            background: HululDesign.clientSuccessBg,
           ),
         ),
       );
@@ -695,42 +744,78 @@ class NoteLine extends StatelessWidget {
   const NoteLine({super.key, required this.entry, this.title});
 
   final RequestEntry entry;
-
-  /// Case file: which request the note belongs to.
   final String? title;
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(10),
+      margin: const EdgeInsets.only(bottom: 9),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.softBlue,
-        borderRadius: BorderRadius.circular(AppRadius.button),
-        border: Border.all(color: AppColors.line),
+        color: HululDesign.officeWarningBg,
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: const Color(0xFFEAD8B9)),
       ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          const Icon(Icons.sticky_note_2_outlined, size: 16, color: AppColors.primary),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(title ?? t.noteTag,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.sticky_note_2_outlined,
+                size: 17,
+                color: HululDesign.officeWarning,
+              ),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  title ?? t.noteTag,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: HululDesign.officeInk,
+                  ),
+                ),
+              ),
+              Text(
+                formatDate(context, entry.at, time: true),
                 style: const TextStyle(
-                    fontSize: AppText.xs, fontWeight: FontWeight.w700, color: AppColors.ink)),
+                  fontSize: 10,
+                  color: HululDesign.officeMuted,
+                ),
+              ),
+            ],
           ),
-          Text(formatDate(context, entry.at, time: true),
-              style: const TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
-        ]),
-        const SizedBox(height: 4),
-        if (entry.files.any((f) => !isVoiceFile(f.name)))
-          AttachmentsList(files: [for (final f in entry.files) if (!isVoiceFile(f.name)) f]),
-        if (entry.files.any((f) => isVoiceFile(f.name)))
-          VoiceFilesList(files: [for (final f in entry.files) if (isVoiceFile(f.name)) f], mine: false),
-        if (entry.text.isNotEmpty) Text(entry.text, style: const TextStyle(height: 1.45)),
-      ]),
+          const SizedBox(height: 7),
+          if (entry.files.any((file) => !isVoiceFile(file.name)))
+            AttachmentsList(
+              files: [
+                for (final file in entry.files)
+                  if (!isVoiceFile(file.name)) file,
+              ],
+            ),
+          if (entry.files.any((file) => isVoiceFile(file.name)))
+            VoiceFilesList(
+              files: [
+                for (final file in entry.files)
+                  if (isVoiceFile(file.name)) file,
+              ],
+              mine: false,
+            ),
+          if (entry.text.isNotEmpty)
+            Text(
+              entry.text,
+              style: const TextStyle(
+                color: HululDesign.officeInk,
+                fontSize: 13,
+                height: 1.45,
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
