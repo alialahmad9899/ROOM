@@ -39,6 +39,9 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # The action's default "tools" package was removed from recent SDK repositories.
+          packages: platform-tools
 
       - name: Install Android 17 SDK platform (API 37 preview)
         shell: bash
