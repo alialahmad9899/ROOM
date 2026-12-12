@@ -313,7 +313,7 @@ class HomeScreen extends ConsumerWidget {
             children: [
               _HomeService(
                 key: const Key('home-consult'),
-                icon: Icons.support_agent_outlined,
+                icon: Icons.support_agent,
                 title: t.homeBook,
                 detail: nextConsultation ?? t.consultSub,
                 detailColor: nextConsultation == null
@@ -347,7 +347,7 @@ class HomeScreen extends ConsumerWidget {
               if (showLetters)
                 _HomeService(
                   key: const Key('home-letters'),
-                  icon: Icons.edit_note_rounded,
+                  icon: Icons.edit_note,
                   title: t.lettersTile,
                   detail: t.homeLettersSub,
                   onTap: () => context.push('/letters'),
