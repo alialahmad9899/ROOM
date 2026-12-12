@@ -4,8 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/drafts.dart';
 import '../../../core/form_draft.dart';
 import '../../../core/format.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/choice_pill.dart';
+import '../../../core/design/hulul_design.dart';
 import '../../../l10n/app_localizations.dart';
 import '../data/family.dart';
 
@@ -116,12 +115,15 @@ class _MemberScreenState extends ConsumerState<MemberScreen> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text(t.famDeleteQ(widget.member!.name)),
+        backgroundColor: HululDesign.clientCanvas,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: Text(t.famDeleteQ(widget.member!.name), style: const TextStyle(color: HululDesign.clientInk, fontWeight: FontWeight.w800)),
         content: Text(t.famDeleteNote),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t.cancel)),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFB64F50), foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(c, true),
             child: Text(t.delete),
           ),
@@ -136,99 +138,262 @@ class _MemberScreenState extends ConsumerState<MemberScreen> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    final label = Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700);
-    Widget head(String s) => Padding(
-          padding: const EdgeInsets.only(top: 18, bottom: 9),
-          child: Row(
-            children: [
-              Container(
-                width: 4,
-                height: 21,
-                decoration: BoxDecoration(
-                  color: AppColors.primary,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
-              const SizedBox(width: 9),
-              Expanded(
-                child: Text(
-                  s,
-                  style: label?.copyWith(fontSize: AppText.m, color: AppColors.ink),
-                ),
-              ),
-            ],
+    final editing = widget.member != null;
+    final minor = _minor;
+
+    InputDecoration decoration(String label, {String? hint, String? errorText}) => InputDecoration(
+          labelText: label,
+          hintText: hint,
+          errorText: errorText,
+          filled: true,
+          fillColor: HululDesign.clientSurface,
+          labelStyle: const TextStyle(color: HululDesign.clientMuted),
+          hintStyle: const TextStyle(color: HululDesign.clientMuted),
+          contentPadding: const EdgeInsetsDirectional.fromSTEB(14, 16, 14, 16),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: HululDesign.clientLine),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: HululDesign.clientPrimary, width: 1.5),
+          ),
+          errorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Color(0xFFB64F50)),
           ),
         );
 
     return Scaffold(
+      backgroundColor: HululDesign.clientCanvas,
       appBar: AppBar(
-        title: Text(widget.member == null ? t.famAdd : t.famEdit),
+        title: Text(editing ? t.famEdit : t.famAdd),
+        backgroundColor: HululDesign.clientCanvas,
+        foregroundColor: HululDesign.clientInk,
+        elevation: 0,
+        scrolledUnderElevation: 0,
         actions: [
-          if (widget.member != null)
-            IconButton(tooltip: t.delete, onPressed: _delete, icon: const Icon(Icons.delete_outline)),
+          if (editing)
+            IconButton(
+              tooltip: t.delete,
+              onPressed: _delete,
+              icon: const Icon(Icons.delete_outline_rounded),
+            ),
+          const SizedBox(width: 4),
         ],
       ),
-      body: ListView(padding: const EdgeInsets.all(AppSpace.m), children: [
-        head(t.famName),
-        TextField(
-          key: const Key('fam-name'),
-          controller: _name,
-          decoration: InputDecoration(hintText: t.famNameHint, errorText: _error),
-          onChanged: (_) => setState(() => _error = null),
-        ),
-        head(t.famRelation),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final r in Relation.values)
-            ChoicePill(
-              key: ValueKey('rel-${r.name}'),
-              label: relationLabel(t, r),
-              selected: _relation == r,
-              onTap: () => setState(() => _relation = r),
+      body: ListView(
+        padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 30),
+        children: [
+          Text(
+            editing ? t.famEdit : t.famAdd,
+            style: const TextStyle(
+              color: HululDesign.clientInk,
+              fontSize: 25,
+              height: 1.2,
+              fontWeight: FontWeight.w800,
             ),
-        ]),
-        head(t.famBirth),
-        Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(AppRadius.tile),
-            border: Border.all(color: AppColors.line),
           ),
-          child: OutlinedButton.icon(
-            onPressed: _pickBirth,
-            icon: const Icon(Icons.cake_outlined),
-            label: Text(_birth == null ? t.wdExpiryPick : fmtDate(context, numericDate, _birth!)),
-          ),
-        ),
-        // Round 18 (owner, GDPR): an adult's papers reach the office (via
-        // "خلّي المكتب يشوف ملفي") only with his own OK; children are
-        // covered by the parent's consent.
-        if (!_minor) ...[
-          const SizedBox(height: AppSpace.m),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: AppColors.softBlue,
-              borderRadius: BorderRadius.circular(AppRadius.tile),
-              border: Border.all(color: AppColors.line),
+          const SizedBox(height: 8),
+          Text(
+            t.famNameHint,
+            style: const TextStyle(
+              color: HululDesign.clientMuted,
+              fontSize: 13,
+              height: 1.5,
             ),
-            child: CheckboxListTile(
-              key: const Key('fam-office-ok'),
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-              value: _officeOk,
-              onChanged: (v) => setState(() => _officeOk = v ?? false),
-              title: Text(t.famOfficeOk, style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text(
-                t.famOfficeOkSub,
-                style: const TextStyle(fontSize: AppText.s, color: AppColors.muted, height: 1.4),
+          ),
+          const SizedBox(height: 19),
+          HululSectionHeading(
+            title: t.famName,
+            color: HululDesign.clientInk,
+            mutedColor: HululDesign.clientMuted,
+          ),
+          HululPanel(
+            padding: const EdgeInsets.all(13),
+            child: TextField(
+              key: const Key('fam-name'),
+              controller: _name,
+              textCapitalization: TextCapitalization.words,
+              decoration: decoration(t.famName, errorText: _error),
+              onChanged: (_) => setState(() => _error = null),
+            ),
+          ),
+          const SizedBox(height: 19),
+          HululSectionHeading(
+            title: t.famRelation,
+            color: HululDesign.clientInk,
+            mutedColor: HululDesign.clientMuted,
+          ),
+          HululPanel(
+            padding: const EdgeInsets.all(13),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final relation in Relation.values)
+                  ChoiceChip(
+                    key: ValueKey('rel-${relation.name}'),
+                    label: Text(relationLabel(t, relation)),
+                    selected: _relation == relation,
+                    onSelected: (_) => setState(() => _relation = relation),
+                    showCheckmark: true,
+                    checkmarkColor: HululDesign.clientPrimary,
+                    selectedColor: HululDesign.clientRaised,
+                    backgroundColor: HululDesign.clientSurface,
+                    side: BorderSide(
+                      color: _relation == relation
+                          ? HululDesign.clientPrimary
+                          : HululDesign.clientLine,
+                    ),
+                    labelStyle: TextStyle(
+                      color: _relation == relation
+                          ? HululDesign.clientPrimaryDeep
+                          : HululDesign.clientInk,
+                      fontSize: 13,
+                      fontWeight: _relation == relation ? FontWeight.w800 : FontWeight.w600,
+                    ),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 19),
+          HululSectionHeading(
+            title: t.famBirth,
+            color: HululDesign.clientInk,
+            mutedColor: HululDesign.clientMuted,
+          ),
+          HululPanel(
+            padding: const EdgeInsets.all(13),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                OutlinedButton.icon(
+                  key: const Key('fam-birth'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: HululDesign.clientPrimary,
+                    backgroundColor: HululDesign.clientSurface,
+                    side: const BorderSide(color: HululDesign.clientLine),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                  ),
+                  onPressed: _pickBirth,
+                  icon: const Icon(Icons.calendar_month_outlined),
+                  label: Text(
+                    _birth == null ? t.wdExpiryPick : fmtDate(context, numericDate, _birth!),
+                  ),
+                ),
+                if (_birth != null) ...[
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      const Icon(Icons.cake_outlined,
+                          size: 17, color: HululDesign.clientMuted),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          t.famBirth,
+                          style: const TextStyle(
+                            color: HululDesign.clientMuted,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                      HululStatusTag(
+                        label: minor ? '<18' : '18+',
+                        foreground: minor
+                            ? HululDesign.clientWarning
+                            : HululDesign.clientSuccess,
+                        background: minor
+                            ? HululDesign.clientWarningBg
+                            : HululDesign.clientSuccessBg,
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (!minor) ...[
+            const SizedBox(height: 19),
+            HululPanel(
+              color: _officeOk
+                  ? HululDesign.clientSuccessBg
+                  : HululDesign.clientSurface,
+              borderColor: _officeOk
+                  ? HululDesign.clientSuccess
+                  : HululDesign.clientLine,
+              padding: const EdgeInsetsDirectional.fromSTEB(13, 8, 13, 8),
+              child: CheckboxListTile(
+                key: const Key('fam-office-ok'),
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                activeColor: HululDesign.clientPrimary,
+                value: _officeOk,
+                onChanged: (value) => setState(() => _officeOk = value ?? false),
+                title: Text(
+                  t.famOfficeOk,
+                  style: const TextStyle(
+                    color: HululDesign.clientInk,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13,
+                  ),
+                ),
+                subtitle: Text(
+                  t.famOfficeOkSub,
+                  style: const TextStyle(
+                    color: HululDesign.clientMuted,
+                    fontSize: 12,
+                    height: 1.45,
+                  ),
+                ),
               ),
+            ),
+          ] else ...[
+            const SizedBox(height: 12),
+            HululPanel(
+              color: HululDesign.clientRaised,
+              borderColor: HululDesign.clientLine,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.family_restroom_rounded,
+                    color: HululDesign.clientPrimary,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      t.famOfficeOkSub,
+                      style: const TextStyle(
+                        color: HululDesign.clientMuted,
+                        fontSize: 12,
+                        height: 1.5,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 23),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              key: const Key('fam-save'),
+              style: FilledButton.styleFrom(
+                backgroundColor: HululDesign.clientPrimary,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 15),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+              ),
+              onPressed: _save,
+              child: Text(t.save),
             ),
           ),
         ],
-        const SizedBox(height: AppSpace.l),
-        FilledButton(key: const Key('fam-save'), onPressed: _save, child: Text(t.save)),
-      ]),
+      ),
     );
-  }
-}
+  }}
