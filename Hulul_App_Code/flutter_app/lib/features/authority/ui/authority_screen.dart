@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format.dart';
+import '../../../core/design/hulul_design.dart';
 import '../../../core/server_config.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
@@ -52,68 +53,138 @@ class _AuthorityScreenState extends State<AuthorityScreen> {
     final lang = _lang(context);
     final found = searchAuthority(_q);
     return Scaffold(
-      appBar: AppBar(title: Text(t.authTile)),
-      body: ListView(padding: const EdgeInsets.all(AppSpace.m), children: [
-        Container(
-          padding: const EdgeInsets.all(13),
-          decoration: BoxDecoration(
-            color: AppColors.softBlue,
-            borderRadius: BorderRadius.circular(AppRadius.tile),
-            border: Border.all(color: AppColors.line),
+      backgroundColor: HululDesign.clientCanvas,
+      appBar: AppBar(
+        backgroundColor: HululDesign.clientCanvas,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        title: Text(
+          t.authTile,
+          style: const TextStyle(
+            color: HululDesign.clientInk,
+            fontWeight: FontWeight.w800,
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(Icons.account_balance_outlined, color: AppColors.primary, size: 21),
-              const SizedBox(width: 9),
-              Expanded(
-                child: Text(
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsetsDirectional.fromSTEB(18, 8, 18, 28),
+        children: [
+          HululPanel(
+            color: HululDesign.clientPrimaryDeep,
+            borderColor: HululDesign.clientPrimaryDeep,
+            padding: const EdgeInsets.all(17),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.account_balance_outlined,
+                  color: Color(0xFFD4E5D9),
+                  size: 25,
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  t.authTile,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
                   t.authIntro,
-                  style: const TextStyle(height: 1.5, color: AppColors.ink, fontSize: AppText.s),
+                  style: const TextStyle(
+                    color: Color(0xFFE3ECE5),
+                    fontSize: 13,
+                    height: 1.55,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 15),
+          HululPanel(
+            padding: const EdgeInsetsDirectional.fromSTEB(13, 2, 13, 2),
+            child: TextField(
+              key: const Key('auth-search'),
+              onChanged: (value) => setState(() => _q = value),
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                prefixIcon: const Icon(
+                  Icons.search,
+                  color: HululDesign.clientMuted,
+                ),
+                hintText: t.authSearch,
+                hintStyle: const TextStyle(color: HululDesign.clientMuted),
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          if (found.isEmpty)
+            HululPanel(
+              color: HululDesign.clientSurface,
+              child: Column(
+                children: [
+                  const Icon(
+                    Icons.search_off_rounded,
+                    size: 30,
+                    color: HululDesign.clientMuted,
+                  ),
+                  const SizedBox(height: 9),
+                  Text(
+                    t.authNone,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: HululDesign.clientMuted,
+                      fontSize: 14,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          for (final group in AuthorityGroup.values)
+            if (found.any((service) => service.group == group)) ...[
+              HululSectionHeading(
+                title: authorityGroupLabel(t, group),
+                color: HululDesign.clientInk,
+                trailing: Icon(
+                  _groupIcon(group),
+                  color: HululDesign.clientPrimary,
+                  size: 21,
                 ),
               ),
+              HululPanel(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    for (final (index, service)
+                        in found.where((item) => item.group == group).indexed) ...[
+                      if (index > 0)
+                        const Padding(
+                          padding: EdgeInsetsDirectional.only(start: 68, end: 14),
+                          child: Divider(
+                            height: 1,
+                            color: HululDesign.clientLine,
+                          ),
+                        ),
+                      HululActionRow(
+                        key: ValueKey('auth-${service.id}'),
+                        icon: _groupIcon(group),
+                        title: service.name(lang),
+                        detail: service.office(lang),
+                        onTap: () => context.push('/authority/${service.id}'),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 19),
             ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          key: const Key('auth-search'),
-          decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: t.authSearch),
-          onChanged: (v) => setState(() => _q = v),
-        ),
-        const SizedBox(height: 8),
-        if (found.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 24),
-            child: Text(t.authNone, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted)),
-          ),
-        for (final g in AuthorityGroup.values)
-          if (found.any((s) => s.group == g)) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 14, 4, 6),
-              child: Row(children: [
-                Icon(_groupIcon(g), color: AppColors.primary, size: 20),
-                const SizedBox(width: 8),
-                Text(authorityGroupLabel(t, g),
-                    style: const TextStyle(fontSize: AppText.l, fontWeight: FontWeight.w800)),
-              ]),
-            ),
-            AppCard(
-              padding: EdgeInsets.zero,
-              child: Column(children: [
-                for (final s in found.where((s) => s.group == g))
-                  ListTile(
-                    key: ValueKey('auth-${s.id}'),
-                    title: Text(s.name(lang), style: const TextStyle(fontWeight: FontWeight.w700)),
-                    trailing: Icon(
-                      Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right,
-                    ),
-                    onTap: () => context.push('/authority/${s.id}'),
-                  ),
-              ]),
-            ),
-          ],
-      ]),
+        ],
+      ),
     );
   }
 }
@@ -193,116 +264,278 @@ class _AuthorityServiceScreenState extends ConsumerState<AuthorityServiceScreen>
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    final s = authorityById(widget.id);
-    if (s == null) return Scaffold(appBar: AppBar(), body: Center(child: Text(t.authNone)));
+    final service = authorityById(widget.id);
+    if (service == null) {
+      return Scaffold(
+        backgroundColor: HululDesign.clientCanvas,
+        appBar: AppBar(backgroundColor: HululDesign.clientCanvas),
+        body: Center(
+          child: Text(
+            t.authNone,
+            style: const TextStyle(color: HululDesign.clientMuted),
+          ),
+        ),
+      );
+    }
+
     final lang = _lang(context);
     final open = ref.watch(walletOpenProvider);
-    final docs = open ? (ref.watch(walletProvider).value ?? const <WalletDoc>[]) : const <WalletDoc>[];
-    final m = matchService(s, docs, DateTime.now());
-    final typed = m.where((x) => x.paper.type != null).length;
-    final have = m.where((x) => x.state == PaperState.have).length;
+    final docs = open
+        ? (ref.watch(walletProvider).value ?? const <WalletDoc>[])
+        : const <WalletDoc>[];
+    final matches = matchService(service, docs, DateTime.now());
+    final typed = matches.where((match) => match.paper.type != null).length;
+    final have = matches.where((match) => match.state == PaperState.have).length;
+
     return Scaffold(
-      appBar: AppBar(title: Text(s.name(lang))),
-      body: ListView(padding: const EdgeInsets.all(AppSpace.m), children: [
-        Container(
-          padding: const EdgeInsets.all(13),
-          decoration: BoxDecoration(
-            color: AppColors.softBlue,
-            borderRadius: BorderRadius.circular(AppRadius.tile),
-            border: Border.all(color: AppColors.line),
+      backgroundColor: HululDesign.clientCanvas,
+      appBar: AppBar(
+        backgroundColor: HululDesign.clientCanvas,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        title: Text(
+          service.name(lang),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: HululDesign.clientInk,
+            fontWeight: FontWeight.w800,
           ),
-          child: Text(
-            s.about(lang),
-            style: const TextStyle(
-              height: 1.55,
-              fontSize: AppText.s,
-              color: AppColors.ink,
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsetsDirectional.fromSTEB(18, 8, 18, 28),
+        children: [
+          HululPanel(
+            color: HululDesign.clientPrimaryDeep,
+            borderColor: HululDesign.clientPrimaryDeep,
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.account_balance_outlined,
+                  size: 25,
+                  color: Color(0xFFD4E5D9),
+                ),
+                const SizedBox(height: 11),
+                Text(
+                  service.name(lang),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 21,
+                    fontWeight: FontWeight.w800,
+                    height: 1.3,
+                  ),
+                ),
+                const SizedBox(height: 9),
+                Text(
+                  service.about(lang),
+                  style: const TextStyle(
+                    color: Color(0xFFE3ECE5),
+                    fontSize: 13,
+                    height: 1.55,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.location_city_outlined,
+                      color: Color(0xFFD4E5D9),
+                      size: 18,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        t.authOffice(service.office(lang)),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
-        ),
-        const SizedBox(height: 10),
-        Row(children: [
-          const Icon(Icons.account_balance_outlined, size: 18, color: AppColors.primary),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(t.authOffice(s.office(lang)),
-                style: const TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 23),
+          HululSectionHeading(
+            title: t.authPapers,
+            description: open ? t.authCount(westernDigits('$have'), westernDigits('$typed')) : t.authLocked,
+            color: HululDesign.clientInk,
+            trailing: ifCountTag(typed, have, open),
           ),
-        ]),
-        const SizedBox(height: 16),
-        Row(children: [
-          Expanded(
-            child: Text(t.authPapers,
-                style: const TextStyle(fontSize: AppText.l, fontWeight: FontWeight.w800)),
-          ),
-          if (open && typed > 0)
-            Text(t.authCount(westernDigits('$have'), westernDigits('$typed')),
-                key: const Key('auth-count'),
-                style: const TextStyle(color: AppColors.primaryStrong, fontWeight: FontWeight.w700)),
-        ]),
-        const SizedBox(height: 8),
-        if (!open)
-          Container(
-            key: const Key('auth-locked'),
-            margin: const EdgeInsets.only(bottom: 10),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-                color: AppColors.softBlue,
-                borderRadius: BorderRadius.circular(AppRadius.button),
-                border: Border.all(color: AppColors.line)),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(t.authLocked, style: const TextStyle(height: 1.5)),
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                key: const Key('auth-unlock'),
-                onPressed: _openWallet,
-                icon: const Icon(Icons.lock_open),
-                label: Text(t.authUnlock),
+          if (!open)
+            HululPanel(
+              key: const Key('auth-locked'),
+              color: HululDesign.clientWarningBg,
+              borderColor: HululDesign.clientWarningBg,
+              padding: const EdgeInsets.all(15),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.lock_outline_rounded,
+                        color: HululDesign.clientWarning,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          t.authLocked,
+                          style: const TextStyle(
+                            color: HululDesign.clientWarning,
+                            fontSize: 13,
+                            height: 1.5,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: OutlinedButton.icon(
+                      key: const Key('auth-unlock'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: HululDesign.clientWarning,
+                        side: const BorderSide(color: HululDesign.clientWarning),
+                      ),
+                      onPressed: _openWallet,
+                      icon: const Icon(Icons.lock_open_rounded),
+                      label: Text(t.authUnlock),
+                    ),
+                  ),
+                ],
               ),
-            ]),
+            ),
+          if (matches.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            HululPanel(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  for (final (index, match) in matches.indexed) ...[
+                    if (index > 0)
+                      const Padding(
+                        padding: EdgeInsetsDirectional.only(start: 58, end: 14),
+                        child: Divider(
+                          height: 1,
+                          color: HululDesign.clientLine,
+                        ),
+                      ),
+                    _PaperRow(
+                      key: ValueKey('auth-paper-$index'),
+                      x: match,
+                      open: open,
+                      lang: lang,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 13),
+          HululPanel(
+            color: HululDesign.clientRaised,
+            borderColor: HululDesign.clientRaised,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.verified_user_outlined,
+                  color: HululDesign.clientPrimary,
+                  size: 19,
+                ),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Text(
+                    t.authNote.replaceAll(RegExp(r'[()]'), ''),
+                    style: const TextStyle(
+                      color: HululDesign.clientMuted,
+                      fontSize: 12,
+                      height: 1.5,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-        AppCard(
-          padding: EdgeInsets.zero,
-          child: Column(children: [
-            for (final (i, x) in m.indexed) _PaperRow(key: ValueKey('auth-paper-$i'), x: x, open: open, lang: lang),
-          ]),
-        ),
-        const SizedBox(height: 10),
-        Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(AppRadius.button),
-              border: Border.all(color: AppColors.line)),
-          child: Text(
-            t.authNote.replaceAll(RegExp(r'[()]'), ''),
-            style: const TextStyle(fontSize: AppText.s, color: AppColors.muted, height: 1.5),
-          ),
-        ),
-        const SizedBox(height: AppSpace.l),
-        if (_sentId == null)
-          FilledButton.icon(
-            key: const Key('auth-send'),
-            onPressed: _busy ? null : () => _send(s, m),
-            icon: _busy
-                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(Icons.send),
-            label: Text(t.authSend),
-          )
-        else
-          FilledButton.icon(
-            key: const Key('auth-open-request'),
-            onPressed: () => context.push('/request/$_sentId'),
-            icon: const Icon(Icons.folder_open),
-            label: Text(t.authOpenRequest),
-          ),
-      ]),
+          const SizedBox(height: 19),
+          if (_sentId == null)
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                key: const Key('auth-send'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: HululDesign.clientPrimary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                ),
+                onPressed: _busy ? null : () => _send(service, matches),
+                icon: _busy
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.send_rounded),
+                label: Text(t.authSend),
+              ),
+            )
+          else
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                key: const Key('auth-open-request'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: HululDesign.clientPrimary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                ),
+                onPressed: () => context.push('/request/$_sentId'),
+                icon: const Icon(Icons.folder_open_rounded),
+                label: Text(t.authOpenRequest),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget? ifCountTag(int typed, int have, bool open) {
+    if (!open || typed == 0) return null;
+    return HululStatusTag(
+      key: const Key('auth-count'),
+      label: '$have / $typed',
+      foreground: HululDesign.clientPrimary,
+      background: HululDesign.clientRaised,
     );
   }
 }
 
 class _PaperRow extends ConsumerWidget {
-  const _PaperRow({super.key, required this.x, required this.open, required this.lang});
+  const _PaperRow({
+    super.key,
+    required this.x,
+    required this.open,
+    required this.lang,
+  });
 
   final PaperMatch x;
   final bool open;
@@ -312,51 +545,111 @@ class _PaperRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context);
     final type = x.paper.type;
-    final (label, color, soft, icon) = !open && type != null
-        ? (null, AppColors.muted, AppColors.surface, Icons.description_outlined)
+
+    final (label, color, background, icon) = !open && type != null
+        ? (
+            null,
+            HululDesign.clientMuted,
+            HululDesign.clientRaised,
+            Icons.description_outlined,
+          )
         : switch (x.state) {
-            PaperState.have => (t.authHave, AppColors.okInk, AppColors.okSoft, Icons.check_circle),
-            PaperState.missing => (t.authMissing, AppColors.error, AppColors.errorSoft, Icons.error_outline),
-            PaperState.expired => (t.authExpired, AppColors.error, AppColors.errorSoft, Icons.event_busy),
-            PaperState.check => (t.authCheck, AppColors.warning, AppColors.warningSoft, Icons.help_outline),
+            PaperState.have => (
+                t.authHave,
+                HululDesign.clientSuccess,
+                HululDesign.clientSuccessBg,
+                Icons.check_circle_outline_rounded,
+              ),
+            PaperState.missing => (
+                t.authMissing,
+                const Color(0xFFB64C43),
+                const Color(0xFFF8E6E3),
+                Icons.error_outline_rounded,
+              ),
+            PaperState.expired => (
+                t.authExpired,
+                const Color(0xFFB64C43),
+                const Color(0xFFF8E6E3),
+                Icons.event_busy_outlined,
+              ),
+            PaperState.check => (
+                t.authCheck,
+                HululDesign.clientWarning,
+                HululDesign.clientWarningBg,
+                Icons.help_outline_rounded,
+              ),
           };
-    final canAdd = open && type != null && (x.state == PaperState.missing || x.state == PaperState.expired);
+
+    final canAdd = open &&
+        type != null &&
+        (x.state == PaperState.missing || x.state == PaperState.expired);
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(type == null ? icon : docTypeIcon(type), color: color),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(x.paper.name(lang), style: const TextStyle(fontWeight: FontWeight.w700)),
-            if (label != null) ...[
-              const SizedBox(height: 4),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(color: soft, borderRadius: BorderRadius.circular(AppRadius.pill)),
-                child: Text(label, style: TextStyle(fontSize: AppText.xs, color: color, fontWeight: FontWeight.w700)),
-              ),
-            ],
-            if (canAdd)
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
-                  key: ValueKey('auth-add-${type.name}'),
-                  style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                  // The normal wallet form; back here when saved, the list
-                  // updates by itself (walletProvider).
-                  onPressed: () => openDocEditor(context, type: type, memberId: ''),
-                  icon: const Icon(Icons.add_a_photo_outlined, size: 18),
-                  label: Text(t.authAddMissing),
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 13, 14, 13),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: background,
+              borderRadius: BorderRadius.circular(11),
+            ),
+            alignment: Alignment.center,
+            child: Icon(
+              type == null ? icon : docTypeIcon(type),
+              color: color,
+              size: 20,
+            ),
+          ),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  x.paper.name(lang),
+                  style: const TextStyle(
+                    color: HululDesign.clientInk,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-          ]),
-        ),
-      ]),
+                if (label != null) ...[
+                  const SizedBox(height: 6),
+                  HululStatusTag(
+                    label: label,
+                    foreground: color,
+                    background: background,
+                  ),
+                ],
+                if (canAdd) ...[
+                  const SizedBox(height: 5),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      key: ValueKey('auth-add-${type.name}'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: HululDesign.clientPrimary,
+                        padding: EdgeInsets.zero,
+                      ),
+                      // Keep using the existing secure wallet editor.
+                      onPressed: () =>
+                          openDocEditor(context, type: type, memberId: ''),
+                      icon: const Icon(Icons.add_a_photo_outlined, size: 17),
+                      label: Text(t.authAddMissing),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
-
 class _Consent {
   const _Consent(this.docs, this.photos);
   final Set<String> docs;
