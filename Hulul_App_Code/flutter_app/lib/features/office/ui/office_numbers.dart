@@ -242,7 +242,28 @@ class _DirectoryReviewScreenState extends ConsumerState<DirectoryReviewScreen> {
     final places = ref.watch(placesProvider);
     final marks = ref.watch(directoryMarksProvider).value ?? const <String, DirectoryMark>{};
     final review = ref.watch(arabicReviewProvider).value ?? const <ArabicReviewRow>[];
-    return Scaffold(
+    return Theme(
+      data: Theme.of(context).copyWith(
+        scaffoldBackgroundColor: HululDesign.officeCanvas,
+        inputDecorationTheme: const InputDecorationTheme(
+          filled: true,
+          fillColor: HululDesign.officeSurface,
+          contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(12)),
+            borderSide: BorderSide(color: HululDesign.officeLine),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(12)),
+            borderSide: BorderSide(color: HululDesign.officeLine),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(12)),
+            borderSide: BorderSide(color: HululDesign.officePrimary, width: 1.5),
+          ),
+        ),
+      ),
+      child: Scaffold(
       backgroundColor: HululDesign.officeCanvas,
       appBar: AppBar(
         title: Text(t.dashDirectory, style: const TextStyle(
@@ -314,6 +335,7 @@ class _DirectoryReviewScreenState extends ConsumerState<DirectoryReviewScreen> {
             ],
           ]);
         },
+      ),
       ),
     );
   }
