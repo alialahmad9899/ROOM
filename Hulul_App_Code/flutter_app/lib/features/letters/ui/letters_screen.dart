@@ -546,7 +546,7 @@ class _LetterFormScreenState extends ConsumerState<LetterFormScreen> {
               borderRadius: BorderRadius.circular(14),
             ),
             child: Text(_v['contract'] == 'job' ? t.lwPaperJob : t.lwPaperFlat,
-                style: const TextStyle(color: const Color(0xFFB54745), fontWeight: FontWeight.w600, height: 1.5)),
+                style: const TextStyle(color: Color(0xFFB54745), fontWeight: FontWeight.w600, height: 1.5)),
           ),
         ],
         const SizedBox(height: 16),
@@ -566,7 +566,7 @@ class _LetterFormScreenState extends ConsumerState<LetterFormScreen> {
         if (!ready)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text(t.lettersFillFirst, style: const TextStyle(color: const Color(0xFFB54745))),
+            child: Text(t.lettersFillFirst, style: const TextStyle(color: Color(0xFFB54745))),
           ),
         const SizedBox(height: 12),
         Wrap(spacing: 8, runSpacing: 8, children: [
@@ -614,6 +614,7 @@ class _LetterFormScreenState extends ConsumerState<LetterFormScreen> {
         Text(t.lettersNote, style: const TextStyle(fontSize: 11, color: HululDesign.clientMuted, height: 1.5)),
         const SizedBox(height: 26),
       ]),
+      ),
     );
   }
 }
