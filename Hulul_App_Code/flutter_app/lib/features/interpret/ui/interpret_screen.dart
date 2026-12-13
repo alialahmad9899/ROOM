@@ -198,24 +198,50 @@ class _InterpretScreenState extends ConsumerState<InterpretScreen> {
     final t = AppLocalizations.of(context);
     const label = TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: HululDesign.clientInk);
     final p = _tried ? _problems : const <InterpretProblem>[];
-    const errStyle = TextStyle(color: HululDesign.clientError, fontSize: 12);
+    const errStyle = TextStyle(color: Color(0xFFB54745), fontSize: 12);
     final doc = _kind == InterpretKind.document;
     final urgent = _when != null &&
         _when!.difference(DateTime.now()) <= const Duration(hours: 48) &&
         _when!.isAfter(DateTime.now());
 
-    return Scaffold(
-      appBar: AppBar(title: Text(t.intTitle)),
-      body: ListView(controller: _scroll, padding: const EdgeInsets.all(18), children: [
-        Container(
-          padding: const EdgeInsets.all(13),
-          decoration: BoxDecoration(
-            color: HululDesign.clientRaised,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: HululDesign.clientLine),
+    return Theme(
+      data: Theme.of(context).copyWith(
+        scaffoldBackgroundColor: HululDesign.clientCanvas,
+        inputDecorationTheme: const InputDecorationTheme(
+          filled: true,
+          fillColor: HululDesign.clientSurface,
+          contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(13)),
+            borderSide: BorderSide(color: HululDesign.clientLine),
           ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(13)),
+            borderSide: BorderSide(color: HululDesign.clientLine),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(13)),
+            borderSide: BorderSide(color: HululDesign.clientPrimary, width: 1.5),
+          ),
+        ),
+      ),
+      child: Scaffold(
+      backgroundColor: HululDesign.clientCanvas,
+      appBar: AppBar(
+        title: Text(t.intTitle, style: const TextStyle(fontWeight: FontWeight.w800)),
+        backgroundColor: HululDesign.clientCanvas,
+        foregroundColor: HululDesign.clientInk,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+      ),
+      body: ListView(controller: _scroll,
+        padding: const EdgeInsetsDirectional.fromSTEB(18, 12, 18, 30), children: [
+        HululPanel(
+          color: HululDesign.clientRaised,
+          borderColor: HululDesign.clientRaised,
+          padding: const EdgeInsets.all(15),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Icon(Icons.translate, color: HululDesign.clientPrimary, size: 21),
+            const Icon(Icons.translate, color: HululDesign.clientPrimary, size: 22),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -270,7 +296,7 @@ class _InterpretScreenState extends ConsumerState<InterpretScreen> {
           ]),
         ],
         const SizedBox(height: 18),
-        Text(t.intWhat, style: label),
+        HululSectionHeading(title: t.intWhat),
         const SizedBox(height: 8),
         for (final k in InterpretKind.values)
           Padding(
@@ -316,7 +342,7 @@ class _InterpretScreenState extends ConsumerState<InterpretScreen> {
             ),
           ),
         const SizedBox(height: 8),
-        Text(t.intLang, style: label),
+        HululSectionHeading(title: t.intLang),
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final l in interpretLanguages)
@@ -329,7 +355,7 @@ class _InterpretScreenState extends ConsumerState<InterpretScreen> {
         ]),
         const SizedBox(height: 18),
         if (!doc) ...[
-          Text(t.intWhen, style: label),
+          HululSectionHeading(title: t.intWhen),
           const SizedBox(height: 8),
           OutlinedButton.icon(
             key: const Key('int-when'),
@@ -342,10 +368,10 @@ class _InterpretScreenState extends ConsumerState<InterpretScreen> {
           if (urgent)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: _InterpretPill(text: t.intUrgent, bg: HululDesign.clientErrorBg, fg: HululDesign.clientError),
+              child: _InterpretPill(text: t.intUrgent, bg: Color(0xFFF9E8E6), fg: Color(0xFFB54745)),
             ),
           const SizedBox(height: 18),
-          Text(t.intDuration, style: label),
+          HululSectionHeading(title: t.intDuration),
           const SizedBox(height: 8),
           Wrap(spacing: 8, children: [
             for (final m in const [30, 60, 90, 120])
@@ -406,7 +432,7 @@ class _InterpretScreenState extends ConsumerState<InterpretScreen> {
             decoration: InputDecoration(labelText: t.intPagesCount, counterText: ''),
           ),
           const SizedBox(height: 8),
-          Text(t.intPages, style: label),
+          HululSectionHeading(title: t.intPages),
           const SizedBox(height: 8),
           AttachmentsPicker(
             files: _files,
@@ -425,7 +451,7 @@ class _InterpretScreenState extends ConsumerState<InterpretScreen> {
                     : t.intShareConsentNamed(_translator, interpretKeepDays),
                 style: TextStyle(
                     fontSize: 12,
-                    color: p.contains(InterpretProblem.consent) ? HululDesign.clientError : HululDesign.clientInk)),
+                    color: p.contains(InterpretProblem.consent) ? Color(0xFFB54745) : HululDesign.clientInk)),
           ),
         ],
         const SizedBox(height: 8),
@@ -447,6 +473,7 @@ class _InterpretScreenState extends ConsumerState<InterpretScreen> {
         ),
         const SizedBox(height: 26),
       ]),
+      ),
     );
   }
 }
@@ -484,7 +511,7 @@ class InterpretCard extends ConsumerWidget {
                     style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
               ),
               if (r.open && r.urgentAt(DateTime.now()))
-                _InterpretPill(text: t.urgentTag, bg: HululDesign.clientErrorBg, fg: HululDesign.clientError),
+                _InterpretPill(text: t.urgentTag, bg: Color(0xFFF9E8E6), fg: Color(0xFFB54745)),
             ]),
             const SizedBox(height: 6),
             Wrap(spacing: 8, runSpacing: 6, children: [
@@ -492,7 +519,7 @@ class InterpretCard extends ConsumerWidget {
               if (r.price.isNotEmpty)
                 _InterpretPill(text: priceLabel(r.price), bg: HululDesign.clientSurface, fg: HululDesign.clientInk),
               if (r.medical)
-                _InterpretPill(text: t.intMedicalTag, bg: HululDesign.clientErrorBg, fg: HululDesign.clientError),
+                _InterpretPill(text: t.intMedicalTag, bg: Color(0xFFF9E8E6), fg: Color(0xFFB54745)),
               if (r.certified)
                 _InterpretPill(text: t.intCertifiedTag, bg: HululDesign.clientRaised, fg: HululDesign.clientPrimary),
             ]),
@@ -697,7 +724,7 @@ class _InterpretDetailState extends ConsumerState<InterpretDetailScreen> {
                   _InterpretPill(text: interpretStatusLabel(t, r.status), bg: bg, fg: fg),
                   _InterpretPill(text: languageLabel(t, r.language), bg: HululDesign.clientRaised, fg: HululDesign.clientPrimary),
                   if (r.medical)
-                    _InterpretPill(text: t.intMedicalTag, bg: HululDesign.clientErrorBg, fg: HululDesign.clientError),
+                    _InterpretPill(text: t.intMedicalTag, bg: Color(0xFFF9E8E6), fg: Color(0xFFB54745)),
                   if (r.certified)
                     _InterpretPill(text: t.intCertifiedTag, bg: HululDesign.clientRaised, fg: HululDesign.clientPrimary),
                 ]),
@@ -813,7 +840,7 @@ class _InterpretDetailState extends ConsumerState<InterpretDetailScreen> {
                 alignment: AlignmentDirectional.centerEnd,
                 child: TextButton(
                   onPressed: () => n.cancel(r.id),
-                  child: Text(t.cancel, style: const TextStyle(color: HululDesign.clientError)),
+                  child: Text(t.cancel, style: const TextStyle(color: Color(0xFFB54745))),
                 ),
               ),
           ]),
