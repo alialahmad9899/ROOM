@@ -692,17 +692,17 @@ class _InterpretDetailState extends ConsumerState<InterpretDetailScreen> {
     final seeFiles = client || (translatorView && translatorMaySeeFiles(r, me.name));
     final canWrite = r.status != InterpretStatus.searching || office;
     final canvasColor = office ? HululDesign.officeCanvas : HululDesign.clientCanvas;
-    final surfaceColor = office ? HululDesign.officeSurface : surfaceColor;
-    final raisedColor = office ? HululDesign.officeRaised : raisedColor;
-    final inkColor = office ? HululDesign.officeInk : inkColor;
-    final mutedColor = office ? HululDesign.officeMuted : mutedColor;
-    final primaryColor = office ? HululDesign.officePrimary : primaryColor;
-    final primaryDeepColor = office ? HululDesign.officePrimaryDeep : primaryDeepColor;
-    final lineColor = office ? HululDesign.officeLine : lineColor;
-    final successColor = office ? HululDesign.officeSuccess : successColor;
-    final warningColor = office ? HululDesign.officeWarning : warningColor;
-    final errorColor = office ? HululDesign.officeWarning : const errorColor;
-    final errorBgColor = office ? HululDesign.officeWarningBg : const errorBgColor;
+    final surfaceColor = office ? HululDesign.officeSurface : HululDesign.clientSurface;
+    final raisedColor = office ? HululDesign.officeRaised : HululDesign.clientRaised;
+    final inkColor = office ? HululDesign.officeInk : HululDesign.clientInk;
+    final mutedColor = office ? HululDesign.officeMuted : HululDesign.clientMuted;
+    final primaryColor = office ? HululDesign.officePrimary : HululDesign.clientPrimary;
+    final primaryDeepColor = office ? HululDesign.officePrimaryDeep : HululDesign.clientPrimaryDeep;
+    final lineColor = office ? HululDesign.officeLine : HululDesign.clientLine;
+    final successColor = office ? HululDesign.officeSuccess : HululDesign.clientSuccess;
+    final warningColor = office ? HululDesign.officeWarning : HululDesign.clientWarning;
+    final errorColor = office ? HululDesign.officeWarning : const Color(0xFFB54745);
+    final errorBgColor = office ? HululDesign.officeWarningBg : const Color(0xFFF9E8E6);
     final (bg, fg) = _statusColors(r.status, office: office);
     final wa = whatsappUri(r.offerPhone);
     final h = TextStyle(fontWeight: FontWeight.w800, color: inkColor);
@@ -741,7 +741,7 @@ class _InterpretDetailState extends ConsumerState<InterpretDetailScreen> {
         if (translatorView)
           Container(
             width: double.infinity,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: raisedColor,
               border: Border(bottom: BorderSide(color: lineColor)),
             ),
@@ -776,12 +776,12 @@ class _InterpretDetailState extends ConsumerState<InterpretDetailScreen> {
                 if (r.isDocument) Text(t.intPagesShown(r.pages)),
                 if (r.note.isNotEmpty) ...[
                   const SizedBox(height: 6),
-                  Text(r.note, style: const TextStyle(color: mutedColor)),
+                  Text(r.note, style: TextStyle(color: mutedColor)),
                 ],
                 if (r.wantedTranslator.isNotEmpty) ...[
                   const SizedBox(height: 6),
                   Text(t.intWanted(r.wantedTranslator),
-                      style: const TextStyle(fontSize: 12, color: mutedColor)),
+                      style: TextStyle(fontSize: 12, color: mutedColor)),
                 ],
               ]),
             ),
@@ -793,15 +793,15 @@ class _InterpretDetailState extends ConsumerState<InterpretDetailScreen> {
                 AttachmentsList(files: r.files)
               else
                 Text(r.files.isEmpty && r.finishedAt != null ? t.intFilesDeleted : t.intFilesPrivate,
-                    style: const TextStyle(color: mutedColor, fontSize: 12)),
+                    style: TextStyle(color: mutedColor, fontSize: 12)),
             ],
             if (r.offerName.isNotEmpty) ...[
               const SizedBox(height: 12),
               HululPanel(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(t.intYourTranslator, style: const TextStyle(color: mutedColor)),
+                  Text(t.intYourTranslator, style: TextStyle(color: mutedColor)),
                   Row(children: [
-                    const Icon(Icons.verified, color: successColor, size: 18),
+                    Icon(Icons.verified, color: successColor, size: 18),
                     const SizedBox(width: 4),
                     Text(r.offerName, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                   ]),
@@ -827,7 +827,7 @@ class _InterpretDetailState extends ConsumerState<InterpretDetailScreen> {
                     ]),
                   const SizedBox(height: 6),
                   Text(t.intPayDirect,
-                      style: const TextStyle(fontSize: 11, color: mutedColor, height: 1.4)),
+                      style: TextStyle(fontSize: 11, color: mutedColor, height: 1.4)),
                 ]),
               ),
             ],
@@ -844,7 +844,7 @@ class _InterpretDetailState extends ConsumerState<InterpretDetailScreen> {
               Padding(
                 padding: const EdgeInsets.only(top: 10),
                 child: Text(t.intCertifiedHint,
-                    style: const TextStyle(color: warningColor, fontWeight: FontWeight.w600)),
+                    style: TextStyle(color: warningColor, fontWeight: FontWeight.w600)),
               ),
             if ((office || (translatorView && !mineAsTranslator)) &&
                 r.status == InterpretStatus.searching) ...[
@@ -861,7 +861,7 @@ class _InterpretDetailState extends ConsumerState<InterpretDetailScreen> {
               Padding(
                 padding: const EdgeInsets.only(top: 10),
                 child: Text(t.intDeliverHint,
-                    style: const TextStyle(color: primaryColor, fontWeight: FontWeight.w600)),
+                    style: TextStyle(color: primaryColor, fontWeight: FontWeight.w600)),
               ),
             if (r.thread.isNotEmpty) ...[
               const SizedBox(height: 16),
@@ -873,21 +873,21 @@ class _InterpretDetailState extends ConsumerState<InterpretDetailScreen> {
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(t.intDeliveredNote(interpretKeepDays),
-                    style: const TextStyle(fontSize: 12, color: mutedColor)),
+                    style: TextStyle(fontSize: 12, color: mutedColor)),
               ),
             if (client && r.open)
               Align(
                 alignment: AlignmentDirectional.centerEnd,
                 child: TextButton(
                   onPressed: () => n.cancel(r.id),
-                  child: Text(t.cancel, style: const TextStyle(color: errorColor)),
+                  child: Text(t.cancel, style: TextStyle(color: errorColor)),
                 ),
               ),
           ]),
         ),
         if (canWrite && (client || office || mineAsTranslator))
           Container(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: surfaceColor,
               border: Border(top: BorderSide(color: lineColor)),
             ),
@@ -903,7 +903,7 @@ class _InterpretDetailState extends ConsumerState<InterpretDetailScreen> {
                     final picked = await pickAttachments(context, alreadyPicked: _files.length);
                     if (picked.isNotEmpty) setState(() => _files = [..._files, ...picked]);
                   },
-                  icon: const Icon(Icons.attach_file, color: primaryColor),
+                  icon: Icon(Icons.attach_file, color: primaryColor),
                 ),
                 Expanded(
                   child: TextField(
@@ -1171,13 +1171,11 @@ class _InterpretChoice extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
-    this.icon,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
-  final IconData? icon;
 
   @override
   Widget build(BuildContext context) => Material(
@@ -1194,11 +1192,6 @@ class _InterpretChoice extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (icon != null) ...[
-                Icon(icon, size: 17,
-                    color: selected ? HululDesign.clientPrimary : HululDesign.clientMuted),
-                const SizedBox(width: 6),
-              ],
               Text(label, style: TextStyle(
                 color: selected ? HululDesign.clientPrimaryDeep : HululDesign.clientInk,
                 fontSize: 13,
