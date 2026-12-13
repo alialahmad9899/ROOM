@@ -69,7 +69,11 @@ class _OfficeProfileScreenState extends State<OfficeProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    return Scaffold(
+    return Theme(
+      data: Theme.of(context).copyWith(
+        scaffoldBackgroundColor: HululDesign.officeCanvas,
+      ),
+      child: Scaffold(
       backgroundColor: HululDesign.officeCanvas,
       appBar: AppBar(
         title: Text(t.pshareOfficeBtn, style: const TextStyle(
@@ -122,6 +126,8 @@ class _OfficeProfileScreenState extends State<OfficeProfileScreen> {
               for (final person in p.people) ...[
                 HululPanel(
                   padding: EdgeInsets.zero,
+                  color: HululDesign.officeSurface,
+                  borderColor: HululDesign.officeLine,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -200,6 +206,7 @@ class _OfficeProfileScreenState extends State<OfficeProfileScreen> {
             ],
           );
         },
+      ),
       ),
     );
   }
