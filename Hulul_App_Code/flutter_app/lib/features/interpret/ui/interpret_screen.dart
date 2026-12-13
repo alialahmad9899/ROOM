@@ -206,7 +206,6 @@ class _InterpretScreenState extends ConsumerState<InterpretScreen> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    const label = TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: HululDesign.clientInk);
     final p = _tried ? _problems : const <InterpretProblem>[];
     const errStyle = TextStyle(color: Color(0xFFB54745), fontSize: 12);
     final doc = _kind == InterpretKind.document;
