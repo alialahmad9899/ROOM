@@ -178,7 +178,7 @@ class AttachmentsPicker extends StatelessWidget {
                   key: const Key('att-add'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: HululDesign.clientPrimary,
-                    backgroundColor: HululDesign.clientSurface,
+                    backgroundColor: surface,
                     side: BorderSide(
                       color: error ? errorColor : HululDesign.clientLine,
                       width: error ? 1.5 : 1,
@@ -223,9 +223,14 @@ class AttachmentsPicker extends StatelessWidget {
 
 /// Saved files of a request; a photo opens big on tap.
 class AttachmentsList extends ConsumerWidget {
-  const AttachmentsList({super.key, required this.files});
+  const AttachmentsList({
+    super.key,
+    required this.files,
+    this.office = false,
+  });
 
   final List<Attachment> files;
+  final bool office;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -244,11 +249,12 @@ class AttachmentsList extends ConsumerWidget {
                 name: file.name,
                 size: attachmentSize(t, file.sizeBytes),
                 pdf: file.isPdf,
+                office: office,
                 trailing: Padding(
                   padding: const EdgeInsets.all(12),
                   child: Icon(
                     file.isPdf ? Icons.open_in_new_rounded : Icons.zoom_in_rounded,
-                    color: HululDesign.clientMuted,
+                    color: office ? HululDesign.officeMuted : HululDesign.clientMuted,
                   ),
                 ),
               ),
@@ -264,21 +270,32 @@ class AttachmentsList extends ConsumerWidget {
       bytes = key == null ? null : await decryptBytes(bytes, key);
     }
     if (bytes == null || !context.mounted) return;
-    await showFileBytes(context, a.name, bytes);
+    await showFileBytes(context, a.name, bytes, office: office);
   }
 }
 
 /// Opens a photo big, or a PDF on its own page (pages + share button).
 /// Owner 2026-11-23: a scanned PDF could not be opened after sending.
-Future<void> showFileBytes(BuildContext context, String name, Uint8List bytes) async {
+Future<void> showFileBytes(
+  BuildContext context,
+  String name,
+  Uint8List bytes, {
+  bool office = false,
+}) async {
+  final canvas = office ? HululDesign.officeCanvas : HululDesign.clientCanvas;
+  final surface = office ? HululDesign.officeSurface : HululDesign.clientSurface;
+  final ink = office ? HululDesign.officeInk : HululDesign.clientInk;
+  final muted = office ? HululDesign.officeMuted : HululDesign.clientMuted;
+  final primary = office ? HululDesign.officePrimary : HululDesign.clientPrimary;
+  final line = office ? HululDesign.officeLine : HululDesign.clientLine;
   if (name.toLowerCase().endsWith('.pdf')) {
     await Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => Scaffold(
-        backgroundColor: HululDesign.clientCanvas,
+        backgroundColor: canvas,
         appBar: AppBar(
           title: Text(name, textDirection: TextDirection.ltr),
-          backgroundColor: HululDesign.clientCanvas,
-          foregroundColor: HululDesign.clientInk,
+          backgroundColor: canvas,
+          foregroundColor: ink,
           elevation: 0,
           scrolledUnderElevation: 0,
         ),
@@ -298,7 +315,7 @@ Future<void> showFileBytes(BuildContext context, String name, Uint8List bytes) a
   await showDialog<void>(
     context: context,
     builder: (dialogContext) => Dialog(
-      backgroundColor: HululDesign.clientSurface,
+      backgroundColor: surface,
       insetPadding: const EdgeInsets.all(14),
       clipBehavior: Clip.antiAlias,
       child: SizedBox(
@@ -317,7 +334,7 @@ Future<void> showFileBytes(BuildContext context, String name, Uint8List bytes) a
                       overflow: TextOverflow.ellipsis,
                       textDirection: TextDirection.ltr,
                       style: const TextStyle(
-                        color: HululDesign.clientInk,
+                        color: ink,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -328,7 +345,7 @@ Future<void> showFileBytes(BuildContext context, String name, Uint8List bytes) a
                     onPressed: () => shareFile(name, bytes),
                     icon: const Icon(
                       Icons.share_outlined,
-                      color: HululDesign.clientPrimary,
+                      color: primary,
                     ),
                   ),
                   IconButton(
@@ -336,13 +353,13 @@ Future<void> showFileBytes(BuildContext context, String name, Uint8List bytes) a
                     onPressed: () => Navigator.of(dialogContext).pop(),
                     icon: const Icon(
                       Icons.close_rounded,
-                      color: HululDesign.clientMuted,
+                      color: muted,
                     ),
                   ),
                 ],
               ),
             ),
-            Divider(height: 1, color: HululDesign.clientLine),
+            Divider(height: 1, color: line),
             Expanded(
               child: InteractiveViewer(
                 child: Center(
@@ -358,24 +375,38 @@ Future<void> showFileBytes(BuildContext context, String name, Uint8List bytes) a
 }
 
 class _FileRow extends StatelessWidget {
-  const _FileRow({required this.name, required this.size, this.trailing, bool? pdf})
-      : pdf = pdf ?? false;
+  const _FileRow({
+    required this.name,
+    required this.size,
+    this.trailing,
+    bool? pdf,
+    this.office = false,
+  }) : pdf = pdf ?? false;
 
   final String name;
   final String size;
   final Widget? trailing;
   final bool pdf;
+  final bool office;
 
   @override
   Widget build(BuildContext context) {
     final isPdf = pdf || name.toLowerCase().endsWith('.pdf');
-    final fileColor = isPdf ? const Color(0xFFB64F50) : HululDesign.clientPrimary;
+    final fileColor = isPdf
+        ? const Color(0xFFB64F50)
+        : office
+            ? HululDesign.officePrimary
+            : HululDesign.clientPrimary;
+    final surface = office ? HululDesign.officeSurface : HululDesign.clientSurface;
+    final line = office ? HululDesign.officeLine : HululDesign.clientLine;
+    final ink = office ? HululDesign.officeInk : HululDesign.clientInk;
+    final muted = office ? HululDesign.officeMuted : HululDesign.clientMuted;
     return Container(
       padding: const EdgeInsetsDirectional.only(start: 12),
       decoration: BoxDecoration(
         color: HululDesign.clientSurface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: HululDesign.clientLine),
+        border: Border.all(color: line),
       ),
       child: Row(
         children: [
@@ -406,7 +437,7 @@ class _FileRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     textDirection: TextDirection.ltr,
                     style: const TextStyle(
-                      color: HululDesign.clientInk,
+                      color: ink,
                       fontWeight: FontWeight.w700,
                       fontSize: 13,
                     ),
@@ -416,7 +447,7 @@ class _FileRow extends StatelessWidget {
                     size,
                     style: const TextStyle(
                       fontSize: 11,
-                      color: HululDesign.clientMuted,
+                      color: muted,
                     ),
                   ),
                 ],
