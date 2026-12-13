@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format.dart' show westernDigits;
 import '../../../core/share_link.dart';
-import '../../../core/theme/app_theme.dart';
+import '../../../core/design/hulul_design.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../consult/data/bookings_repository.dart';
@@ -34,7 +34,16 @@ class LateWorkScreen extends ConsumerWidget {
     final now = DateTime.now();
     final reqs = ref.watch(requestsProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(t.lateTitle)),
+      backgroundColor: HululDesign.officeCanvas,
+      appBar: AppBar(
+        title: Text(t.lateTitle, style: const TextStyle(
+          color: HululDesign.officeInk, fontWeight: FontWeight.w800,
+        )),
+        backgroundColor: HululDesign.officeCanvas,
+        foregroundColor: HululDesign.officeInk,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+      ),
       body: reqs.when(
         loading: () => const LoadingView(),
         error: (_, _) => ErrorView(onRetry: () => ref.invalidate(requestsProvider)),
@@ -42,14 +51,14 @@ class LateWorkScreen extends ConsumerWidget {
           final late = lateRequests(list, now);
           final avg = averageFirstReply(list, now);
           final staff = staffWork(list, now);
-          return ListView(padding: const EdgeInsets.all(AppSpace.m), children: [
+          return ListView(padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 16, 28), children: [
             _Box(children: [
               _Row(Icons.timer_outlined, t.avgReply, avg == null ? '–' : waitText(t, avg)),
               _Row(Icons.warning_amber_rounded, t.lateCount, westernDigits('${late.length}'),
-                  color: late.isEmpty ? AppColors.ok : AppColors.error),
+                  color: late.isEmpty ? HululDesign.officeSuccess : Color(0xFFB54745)),
             ]),
             const SizedBox(height: 14),
-            Text(t.lateListTitle, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.l)),
+            HululSectionHeading(title: t.lateListTitle, color: HululDesign.officeInk),
             const SizedBox(height: 8),
             if (late.isEmpty)
               Padding(
@@ -57,23 +66,23 @@ class LateWorkScreen extends ConsumerWidget {
                 child: Text(t.lateNone,
                     key: const Key('late-none'),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: AppColors.ok, fontWeight: FontWeight.w700)),
+                    style: const TextStyle(color: HululDesign.officeSuccess, fontWeight: FontWeight.w700)),
               ),
             for (final r in late) ...[
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Text(t.lateWaits(waitText(t, now.difference(waitingSince(r)!))),
                     key: ValueKey('late-${r.id}'),
-                    style: const TextStyle(color: AppColors.error, fontWeight: FontWeight.w700)),
+                    style: const TextStyle(color: Color(0xFFB54745), fontWeight: FontWeight.w700)),
               ),
               RequestCard(request: r),
               const SizedBox(height: 12),
             ],
             const SizedBox(height: 8),
-            Text(t.staffWorkTitle, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.l)),
+            HululSectionHeading(title: t.staffWorkTitle, color: HululDesign.officeInk),
             const SizedBox(height: 8),
             _Box(children: [
-              if (staff.isEmpty) Text(t.staffWorkNone, style: const TextStyle(color: AppColors.muted)),
+              if (staff.isEmpty) Text(t.staffWorkNone, style: const TextStyle(color: HululDesign.officeMuted)),
               for (final (name, n) in staff)
                 _Row(Icons.badge_outlined, name.isEmpty ? t.staffUnnamed : name, t.staffLines(n)),
             ]),
@@ -109,8 +118,17 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
     final isThis = _month.year == now.year && _month.month == now.month;
     String m(DateTime d) => westernDigits('${d.month.toString().padLeft(2, '0')}/${d.year}');
     return Scaffold(
-      appBar: AppBar(title: Text(t.moneyTitle)),
-      body: ListView(padding: const EdgeInsets.all(AppSpace.m), children: [
+      backgroundColor: HululDesign.officeCanvas,
+      appBar: AppBar(
+        title: Text(t.moneyTitle, style: const TextStyle(
+          color: HululDesign.officeInk, fontWeight: FontWeight.w800,
+        )),
+        backgroundColor: HululDesign.officeCanvas,
+        foregroundColor: HululDesign.officeInk,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+      ),
+      body: ListView(padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 16, 28), children: [
         Row(children: [
           IconButton(
             key: const Key('money-prev'),
@@ -124,7 +142,7 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
             child: Text(m(_month),
                 key: const Key('money-month'),
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.l)),
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
           ),
           IconButton(
             key: const Key('money-next'),
@@ -151,10 +169,10 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
         Padding(
           padding: const EdgeInsets.only(top: 6),
           child: Text(t.moneyCsvNote,
-              style: const TextStyle(color: AppColors.muted, fontSize: AppText.s, height: 1.4)),
+              style: const TextStyle(color: HululDesign.officeMuted, fontSize: 12, height: 1.4)),
         ),
         const SizedBox(height: 18),
-        Text(t.subsTitle, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.l)),
+        HululSectionHeading(title: t.subsTitle, color: HululDesign.officeInk),
         const SizedBox(height: 8),
         _Box(children: [
           _Row(Icons.workspace_premium_outlined, t.subsActive, westernDigits('${subs.active}'), big: true),
@@ -163,16 +181,16 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
           _Row(Icons.family_restroom, t.subsPeople, westernDigits('${subs.people}')),
           _Row(Icons.trending_up, t.subsIncome, westernDigits('${subs.monthlyIncomeEuro} €')),
           _Row(Icons.logout, t.subsEnding, westernDigits('${subs.ending}'),
-              color: subs.ending > 0 ? AppColors.warning : null),
+              color: subs.ending > 0 ? HululDesign.officeWarning : null),
           _Row(Icons.money_off, t.subsUnpaid, westernDigits('${subs.unpaid}'),
-              color: subs.unpaid > 0 ? AppColors.error : null),
+              color: subs.unpaid > 0 ? Color(0xFFB54745) : null),
         ]),
         const SizedBox(height: 18),
-        Text(t.moneyList, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.l)),
+        HululSectionHeading(title: t.moneyList, color: HululDesign.officeInk),
         const SizedBox(height: 8),
-        if (rows.isEmpty) Text(t.moneyNone, style: const TextStyle(color: AppColors.muted)),
+        if (rows.isEmpty) Text(t.moneyNone, style: const TextStyle(color: HululDesign.officeMuted)),
         for (final r in rows.reversed) ...[
-          AppCard(
+          HululPanel(
             padding: EdgeInsets.zero,
             child: ListTile(
               contentPadding: const EdgeInsetsDirectional.fromSTEB(12, 6, 12, 6),
@@ -180,15 +198,15 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  color: AppColors.softBlue,
-                  borderRadius: BorderRadius.circular(AppRadius.button),
+                  color: HululDesign.officeRaised,
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 alignment: Alignment.center,
                 child: Icon(
                   r.kind == PaymentKind.consult
                       ? Icons.support_agent
                       : Icons.description_outlined,
-                  color: AppColors.primary,
+                  color: HululDesign.officePrimary,
                   size: 20,
                 ),
               ),
@@ -196,7 +214,7 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
                 r.client.isEmpty ? r.what : '${r.client} · ${r.what}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
+                style: const TextStyle(fontWeight: FontWeight.w700, color: HululDesign.officeInk),
               ),
               subtitle: Text(
                 '${formatDate(context, r.at)} · ${r.online ? t.moneyOnline : t.moneyAtOffice}',
@@ -205,7 +223,7 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
                 westernDigits(euroText(r.cents)),
                 style: const TextStyle(
                   fontWeight: FontWeight.w800,
-                  color: AppColors.primaryStrong,
+                  color: HululDesign.officePrimaryDeep,
                 ),
               ),
             ),
@@ -312,31 +330,40 @@ class _AnnounceScreenState extends ConsumerState<AnnounceScreen> {
     final now = DateTime.now();
     String? need(TextEditingController c) => _tried && c.text.trim().isEmpty ? t.required : null;
     return Scaffold(
-      appBar: AppBar(title: Text(t.annTitle)),
-      body: ListView(padding: const EdgeInsets.all(AppSpace.m), children: [
+      backgroundColor: HululDesign.officeCanvas,
+      appBar: AppBar(
+        title: Text(t.annTitle, style: const TextStyle(
+          color: HululDesign.officeInk, fontWeight: FontWeight.w800,
+        )),
+        backgroundColor: HululDesign.officeCanvas,
+        foregroundColor: HululDesign.officeInk,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+      ),
+      body: ListView(padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 16, 28), children: [
         Container(
           padding: const EdgeInsets.all(13),
           decoration: BoxDecoration(
-            color: AppColors.softBlue,
-            borderRadius: BorderRadius.circular(AppRadius.tile),
-            border: Border.all(color: AppColors.line),
+            color: HululDesign.officeRaised,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: HululDesign.officeLine),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.campaign_outlined, color: AppColors.primary, size: 20),
+              const Icon(Icons.campaign_outlined, color: HululDesign.officePrimary, size: 20),
               const SizedBox(width: 9),
               Expanded(
                 child: Text(
                   t.annHint,
-                  style: const TextStyle(color: AppColors.ink, height: 1.45, fontSize: AppText.s),
+                  style: const TextStyle(color: HululDesign.officeInk, height: 1.45, fontSize: 12),
                 ),
               ),
             ],
           ),
         ),
         const SizedBox(height: 12),
-        AppCard(
+        HululPanel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -362,17 +389,17 @@ class _AnnounceScreenState extends ConsumerState<AnnounceScreen> {
               const SizedBox(height: 8),
               Container(
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(AppRadius.button),
+                  color: HululDesign.officeRaised,
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: ListTile(
                   contentPadding: const EdgeInsetsDirectional.fromSTEB(10, 0, 6, 0),
-                  leading: const Icon(Icons.event_outlined, color: AppColors.primary),
+                  leading: const Icon(Icons.event_outlined, color: HululDesign.officePrimary),
                   title: Text(
                     _until == null
                         ? t.annUntilDefault(Announcement.defaultDays)
                         : t.annUntil(formatDate(context, _until!)),
-                    style: const TextStyle(fontSize: AppText.s, color: AppColors.ink),
+                    style: const TextStyle(fontSize: 12, color: HululDesign.officeInk),
                   ),
                   trailing: TextButton(
                     onPressed: _pickUntil,
@@ -391,16 +418,16 @@ class _AnnounceScreenState extends ConsumerState<AnnounceScreen> {
           label: Text(t.annSend),
         ),
         const SizedBox(height: 22),
-        Text(t.annPast, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.l)),
+        HululSectionHeading(title: t.annPast, color: HululDesign.officeInk),
         const SizedBox(height: 6),
-        if (past.isEmpty) Text(t.annNone, style: const TextStyle(color: AppColors.muted)),
+        if (past.isEmpty) Text(t.annNone, style: const TextStyle(color: HululDesign.officeMuted)),
         for (final a in past)
-          AppCard(
+          HululPanel(
             padding: EdgeInsets.zero,
             child: ListTile(
               title: Text(
                 a.title,
-                style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
+                style: const TextStyle(fontWeight: FontWeight.w700, color: HululDesign.officeInk),
               ),
               subtitle: Text(
                 '${a.body}\n${formatDate(context, a.createdAt)} · ${a.activeOn(now) ? t.annLive : t.annOver}',
@@ -411,7 +438,7 @@ class _AnnounceScreenState extends ConsumerState<AnnounceScreen> {
               trailing: IconButton(
                 key: ValueKey('ann-del-${a.id}'),
                 tooltip: t.delete,
-                icon: const Icon(Icons.delete_outline, color: AppColors.error),
+                icon: const Icon(Icons.delete_outline, color: Color(0xFFB54745)),
                 onPressed: () async {
                   await ref.read(announcementsRepositoryProvider).remove(a.id);
                   ref.invalidate(announcementsProvider);
@@ -431,14 +458,10 @@ class _Box extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => HululPanel(
+        color: HululDesign.officeSurface,
+        borderColor: HululDesign.officeLine,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-        decoration: BoxDecoration(
-          color: AppColors.card,
-          borderRadius: BorderRadius.circular(AppRadius.card),
-          border: Border.all(color: AppColors.line),
-          boxShadow: appShadow,
-        ),
         child: Column(children: children),
       );
 }
@@ -453,36 +476,41 @@ class _Row extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.symmetric(vertical: 9),
         child: Row(
           children: [
             Container(
-              width: 36,
-              height: 36,
+              width: 38,
+              height: 38,
               decoration: BoxDecoration(
-                color: color == null ? AppColors.softBlue : color!.withValues(alpha: .10),
-                borderRadius: BorderRadius.circular(AppRadius.button),
+                color: (color ?? HululDesign.officePrimary).withValues(alpha: .10),
+                borderRadius: BorderRadius.circular(12),
               ),
               alignment: Alignment.center,
-              child: Icon(icon, color: color ?? AppColors.primary, size: 20),
+              child: Icon(icon, color: color ?? HululDesign.officePrimary, size: 20),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             Expanded(
               child: Text(
                 label,
-                style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                  color: HululDesign.officeMuted,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                ),
               ),
             ),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: AlignmentDirectional.centerEnd,
+            const SizedBox(width: 8),
+            Flexible(
               child: Text(
                 value,
                 maxLines: 1,
+                textAlign: TextAlign.end,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: color ?? AppColors.ink,
+                  color: color ?? HululDesign.officeInk,
                   fontWeight: FontWeight.w800,
-                  fontSize: big ? AppText.xl : AppText.m,
+                  fontSize: big ? 23 : 14,
                 ),
               ),
             ),
