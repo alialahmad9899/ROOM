@@ -402,20 +402,26 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             : HululDesign.clientSurface,
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: CheckboxListTile(
-                        key: const Key('auth-terms'),
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 5),
-                        controlAffinity: ListTileControlAffinity.leading,
-                        activeColor: HululDesign.clientPrimary,
-                        value: _terms,
-                        onChanged: (value) =>
-                            setState(() => _terms = value ?? false),
-                        title: Text(
-                          t.authTerms,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: HululDesign.clientInk,
-                            height: 1.4,
+                      child: Material(
+                        color: _terms
+                            ? HululDesign.clientRaised
+                            : HululDesign.clientSurface,
+                        borderRadius: BorderRadius.circular(12),
+                        child: CheckboxListTile(
+                          key: const Key('auth-terms'),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 5),
+                          controlAffinity: ListTileControlAffinity.leading,
+                          activeColor: HululDesign.clientPrimary,
+                          value: _terms,
+                          onChanged: (value) =>
+                              setState(() => _terms = value ?? false),
+                          title: Text(
+                            t.authTerms,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: HululDesign.clientInk,
+                              height: 1.4,
+                            ),
                           ),
                         ),
                       ),
