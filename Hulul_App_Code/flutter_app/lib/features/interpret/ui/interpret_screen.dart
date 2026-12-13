@@ -42,12 +42,22 @@ String interpretStatusLabel(AppLocalizations t, InterpretStatus s) => switch (s)
       InterpretStatus.cancelled => t.statusCancelled,
     };
 
-(Color, Color) _statusColors(InterpretStatus s) => switch (s) {
-      InterpretStatus.searching => (HululDesign.clientWarningBg, HululDesign.clientWarning),
-      InterpretStatus.offered => (HululDesign.clientRaised, HululDesign.clientPrimaryDeep),
-      InterpretStatus.confirmed || InterpretStatus.delivered => (HululDesign.clientSuccessBg, HululDesign.clientSuccess),
-      _ => (HululDesign.clientSurface, HululDesign.clientMuted),
-    };
+(Color, Color) _statusColors(InterpretStatus s, {bool office = false}) {
+  final warningBg = office ? HululDesign.officeWarningBg : HululDesign.clientWarningBg;
+  final warning = office ? HululDesign.officeWarning : HululDesign.clientWarning;
+  final raised = office ? HululDesign.officeRaised : HululDesign.clientRaised;
+  final primaryDeep = office ? HululDesign.officePrimaryDeep : HululDesign.clientPrimaryDeep;
+  final successBg = office ? HululDesign.officeSuccessBg : HululDesign.clientSuccessBg;
+  final success = office ? HululDesign.officeSuccess : HululDesign.clientSuccess;
+  final surface = office ? HululDesign.officeSurface : HululDesign.clientSurface;
+  final muted = office ? HululDesign.officeMuted : HululDesign.clientMuted;
+  return switch (s) {
+    InterpretStatus.searching => (warningBg, warning),
+    InterpretStatus.offered => (raised, primaryDeep),
+    InterpretStatus.confirmed || InterpretStatus.delivered => (successBg, success),
+    _ => (surface, muted),
+  };
+}
 
 String _fmtWhen(BuildContext context, DateTime d) =>
     fmtDate(context, (l) => weekdayDate(l).add_Hm(), d);
@@ -835,7 +845,7 @@ class _InterpretDetailState extends ConsumerState<InterpretDetailScreen> {
             child: Text(
               t.partnerViewNote(me.name),
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 color: primaryDeepColor,
                 fontWeight: FontWeight.w600,
