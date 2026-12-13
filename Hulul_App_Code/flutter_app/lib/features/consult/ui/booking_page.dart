@@ -497,6 +497,7 @@ class _HeadState extends ConsumerState<_Head> {
                 Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: HululStatusTag(
+                    key: const Key('booking-status'),
                     label: bookingStatusText(t, b),
                     foreground: cancelled
                         ? muted
