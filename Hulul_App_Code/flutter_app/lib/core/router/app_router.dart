@@ -399,10 +399,12 @@ class _Shell extends ConsumerWidget {
                       Expanded(
                         child: _HululNavigationItem(
                           key: switch (index) {
+                            0 => const Key('tab-home'),
                             1 => const Key('tab-requests'),
                             2 => const Key('tab-bookings'),
                             3 => const Key('tab-clients'),
                             4 => const Key('tab-chat'),
+                            5 => const Key('tab-wallet'),
                             _ => null,
                           },
                           label: _label(t, index),
