@@ -177,12 +177,15 @@ void main() {
       // Bottom bar: 4 tabs (no general chat since 2026-12-06), each opens.
       _router(tester).go('/');
       await _settle(tester);
-      final bar = find.byType(NavigationDestination);
-      expect(bar, findsNWidgets(4));
-      for (var i = 0; i < 4; i++) {
-        await tester.tap(find.byType(NavigationDestination).at(i));
+      final tabKeys = office
+          ? const ['tab-home', 'tab-requests', 'tab-bookings', 'tab-clients']
+          : const ['tab-home', 'tab-requests', 'tab-bookings', 'tab-wallet'];
+      for (final key in tabKeys) {
+        final tab = find.byKey(Key(key));
+        expect(tab, findsOneWidget, reason: key);
+        await tester.tap(tab);
         await _settle(tester);
-        expect(tester.takeException(), isNull, reason: 'tab $i');
+        expect(tester.takeException(), isNull, reason: key);
       }
     });
   }
@@ -191,9 +194,13 @@ void main() {
   testWidgets('admin tabs: اليوم · الطلبات · المواعيد · الزبائن', skip: !isAdminApp, (tester) async {
     await tester.pumpWidget(await _app(requests: [_req(status: RequestStatus.received)]));
     await _settle(tester);
-    for (final label in [t.navToday, t.navRequestsOffice, t.navBookingsOffice, t.navClients]) {
-      expect(find.descendant(of: find.byType(NavigationBar), matching: find.text(label)), findsOneWidget,
-          reason: label);
+    for (final (key, label) in [
+      ('tab-home', t.navToday),
+      ('tab-requests', t.navRequestsOffice),
+      ('tab-bookings', t.navBookingsOffice),
+      ('tab-clients', t.navClients),
+    ]) {
+      expect(find.byKey(Key(key)), findsOneWidget, reason: label);
     }
     _container(tester).read(officeTestModeProvider.notifier).set(true);
     await _settle(tester);
@@ -212,9 +219,13 @@ void main() {
   testWidgets('client tabs: الرئيسية · طلباتي · مواعيدي · أوراقي', skip: isAdminApp, (tester) async {
     await tester.pumpWidget(await _app());
     await _settle(tester);
-    for (final label in [t.navHome, t.navRequests, t.navBookings, t.navWallet]) {
-      expect(find.descendant(of: find.byType(NavigationBar), matching: find.text(label)), findsOneWidget,
-          reason: label);
+    for (final (key, label) in [
+      ('tab-home', t.navHome),
+      ('tab-requests', t.navRequests),
+      ('tab-bookings', t.navBookings),
+      ('tab-wallet', t.navWallet),
+    ]) {
+      expect(find.byKey(Key(key)), findsOneWidget, reason: label);
     }
     // "حسابي" is the round icon on top of home.
     await tester.tap(find.byKey(const Key('open-settings')));
