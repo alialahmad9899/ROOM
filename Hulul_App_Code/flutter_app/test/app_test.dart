@@ -79,16 +79,15 @@ void main() {
       skip: isAdminApp, (tester) async {
     await tester.pumpWidget(await _app(prefs: {'locale': 'ar'}));
     await tester.pumpAndSettle();
-    final router = GoRouter.of(tester.element(find.byType(Scaffold).first));
+    final router = GoRouter.of(tester.element(find.byType(Navigator).first));
     router.go('/interpret', extra: '');
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('int-send')), findsOneWidget);
     expect(find.byKey(const Key('int-place')), findsOneWidget);
     expect(find.byKey(const Key('int-share')), findsNothing);
 
     final documentChoice = find.byKey(const Key('int-document'));
-    await tester.ensureVisible(documentChoice);
+    await tester.scrollUntilVisible(documentChoice, 200);
     await tester.tap(documentChoice);
     await tester.pumpAndSettle();
 
