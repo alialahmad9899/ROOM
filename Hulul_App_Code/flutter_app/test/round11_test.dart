@@ -177,7 +177,7 @@ void main() {
       // Bottom bar: 4 tabs (no general chat since 2026-12-06), each opens.
       _router(tester).go('/');
       await _settle(tester);
-      final tabKeys = office
+      final tabKeys = isAdminApp
           ? const ['tab-home', 'tab-requests', 'tab-bookings', 'tab-clients']
           : const ['tab-home', 'tab-requests', 'tab-bookings', 'tab-wallet'];
       for (final key in tabKeys) {
