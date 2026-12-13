@@ -607,61 +607,147 @@ class _InterpretDetailState extends ConsumerState<InterpretDetailScreen> {
     final price = TextEditingController();
     final note = TextEditingController();
     DateTime? due;
+    final officeView = ref.read(officeTestModeProvider) && me == null;
+    final dialogSurface = officeView ? HululDesign.officeSurface : HululDesign.clientSurface;
+    final dialogLine = officeView ? HululDesign.officeLine : HululDesign.clientLine;
+    final dialogInk = officeView ? HululDesign.officeInk : HululDesign.clientInk;
+    final dialogPrimary = officeView ? HululDesign.officePrimary : HululDesign.clientPrimary;
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
-        builder: (c, setD) => AlertDialog(
-          title: Text(me == null ? t.intOfferTitle : t.intTakeTitle),
-          content: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              if (me == null) ...[
-                TextField(
-                    key: const Key('offer-name'),
-                    controller: name,
-                    decoration: InputDecoration(labelText: t.provName)),
-                TextField(
-                    key: const Key('offer-phone'),
-                    controller: phone,
-                    keyboardType: TextInputType.phone,
-                    textDirection: TextDirection.ltr,
-                    decoration: InputDecoration(labelText: t.provPhone)),
-              ],
-              TextField(
-                  key: const Key('offer-price'),
-                  controller: price,
-                  decoration: InputDecoration(labelText: t.intPrice, hintText: t.intPriceHint)),
-              if (r.isDocument)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: OutlinedButton.icon(
-                    onPressed: () async {
-                      final now = DateTime.now();
-                      final d = await showDatePicker(
+        builder: (c, setD) => Dialog(
+          backgroundColor: dialogSurface,
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(color: dialogLine),
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: officeView ? HululDesign.officeRaised : HululDesign.clientRaised,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        alignment: Alignment.center,
+                        child: Icon(
+                          Icons.assignment_turned_in_outlined,
+                          color: dialogPrimary,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          me == null ? t.intOfferTitle : t.intTakeTitle,
+                          style: TextStyle(
+                            color: dialogInk,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  if (me == null) ...[
+                    TextField(
+                      key: const Key('offer-name'),
+                      controller: name,
+                      decoration: InputDecoration(labelText: t.provName),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      key: const Key('offer-phone'),
+                      controller: phone,
+                      keyboardType: TextInputType.phone,
+                      textDirection: TextDirection.ltr,
+                      decoration: InputDecoration(labelText: t.provPhone),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  TextField(
+                    key: const Key('offer-price'),
+                    controller: price,
+                    decoration: InputDecoration(
+                      labelText: t.intPrice,
+                      hintText: t.intPriceHint,
+                    ),
+                  ),
+                  if (r.isDocument) ...[
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: dialogPrimary,
+                        side: BorderSide(color: dialogLine),
+                        minimumSize: const Size.fromHeight(44),
+                      ),
+                      onPressed: () async {
+                        final now = DateTime.now();
+                        final d = await showDatePicker(
                           context: c,
                           firstDate: now,
                           lastDate: now.add(const Duration(days: 90)),
-                          initialDate: now.add(const Duration(days: 3)));
-                      if (d != null) setD(() => due = d);
-                    },
-                    icon: const Icon(Icons.event),
-                    label: Text(due == null
-                        ? t.intDue
-                        : fmtDate(context, weekdayDate, due!)),
+                          initialDate: now.add(const Duration(days: 3)),
+                        );
+                        if (d != null) setD(() => due = d);
+                      },
+                      icon: const Icon(Icons.event),
+                      label: Text(due == null
+                          ? t.intDue
+                          : fmtDate(context, weekdayDate, due!)),
+                    ),
+                  ],
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: note,
+                    decoration: InputDecoration(
+                      labelText: t.intOfferNote,
+                      hintText: t.intOfferNoteHint,
+                    ),
                   ),
-                ),
-              TextField(
-                  controller: note,
-                  decoration:
-                      InputDecoration(labelText: t.intOfferNote, hintText: t.intOfferNoteHint)),
-            ]),
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: dialogInk,
+                            side: BorderSide(color: dialogLine),
+                            minimumSize: const Size.fromHeight(46),
+                          ),
+                          onPressed: () => Navigator.pop(c, false),
+                          child: Text(t.cancel),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: FilledButton(
+                          key: const Key('offer-ok'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: dialogPrimary,
+                            foregroundColor: Colors.white,
+                            minimumSize: const Size.fromHeight(46),
+                          ),
+                          onPressed: () => Navigator.pop(c, true),
+                          child: Text(t.intOfferSend),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
           ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t.cancel)),
-            FilledButton(
-                key: const Key('offer-ok'),
-                onPressed: () => Navigator.pop(c, true),
-                child: Text(t.intOfferSend)),
-          ],
         ),
       ),
     );
@@ -919,7 +1005,7 @@ class _InterpretDetailState extends ConsumerState<InterpretDetailScreen> {
                 IconButton(
                   key: const Key('int-send-msg'),
                   onPressed: _text.text.trim().isEmpty && _files.isEmpty ? null : () => _send(r),
-                  icon: const Icon(Icons.send, color: primaryColor),
+                  icon: Icon(Icons.send, color: primaryColor),
                 ),
               ]),
             ]),
