@@ -452,12 +452,7 @@ class _PaymentSummary extends StatelessWidget {
         padding: const EdgeInsets.all(17),
         decoration: BoxDecoration(
           color: HululDesign.clientSurface,
-          border: Border(
-            top: BorderSide(color: HululDesign.clientPrimary, width: 3),
-            bottom: BorderSide(color: HululDesign.clientLine),
-            left: BorderSide(color: HululDesign.clientLine),
-            right: BorderSide(color: HululDesign.clientLine),
-          ),
+          border: Border.all(color: HululDesign.clientLine),
           borderRadius: BorderRadius.circular(HululDesign.radiusMedium),
         ),
         child: Column(
