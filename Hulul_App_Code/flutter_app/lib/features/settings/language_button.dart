@@ -17,6 +17,21 @@ class LanguageButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final code = Localizations.localeOf(context).languageCode;
     final fg = color ?? IconTheme.of(context).color ?? Colors.white;
+    final compact = MediaQuery.sizeOf(context).width < 400 ||
+        MediaQuery.textScalerOf(context).scale(16) > 18;
+    if (compact) {
+      return Padding(
+        padding: const EdgeInsetsDirectional.only(end: 2),
+        child: IconButton(
+          key: const Key('language-button'),
+          tooltip: AppLocalizations.of(context).language,
+          visualDensity: VisualDensity.compact,
+          color: fg,
+          onPressed: () => _pick(context, ref, code),
+          icon: const Icon(Icons.translate, size: 22),
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsetsDirectional.only(end: 12),
       child: OutlinedButton.icon(
