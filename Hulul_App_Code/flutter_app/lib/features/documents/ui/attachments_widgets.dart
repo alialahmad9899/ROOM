@@ -333,7 +333,7 @@ Future<void> showFileBytes(
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textDirection: TextDirection.ltr,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: ink,
                         fontWeight: FontWeight.w700,
                       ),
@@ -343,7 +343,7 @@ Future<void> showFileBytes(
                     key: const Key('photo-share'),
                     tooltip: AppLocalizations.of(dialogContext).share,
                     onPressed: () => shareFile(name, bytes),
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.share_outlined,
                       color: primary,
                     ),
@@ -351,7 +351,7 @@ Future<void> showFileBytes(
                   IconButton(
                     tooltip: MaterialLocalizations.of(dialogContext).closeButtonTooltip,
                     onPressed: () => Navigator.of(dialogContext).pop(),
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.close_rounded,
                       color: muted,
                     ),
