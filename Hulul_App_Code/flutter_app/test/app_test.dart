@@ -80,7 +80,7 @@ void main() {
   testWidgets('home search opens the directory, category filter and search work', skip: isAdminApp, (tester) async {
     await tester.pumpWidget(await _app(prefs: {'locale': 'de'}));
     await tester.pumpAndSettle();
-    tester.widget<InkWell>(find.byKey(const Key('home-search'))).onTap!();
+    await tester.tap(find.byKey(const Key('home-search')));
     await tester.pumpAndSettle();
     expect(find.text('Verzeichnis Leipzig'), findsOneWidget);
     // The category pills are a lazy horizontal list.
@@ -103,7 +103,7 @@ void main() {
     await tester.pumpWidget(await _app(prefs: {'locale': 'ar'}));
     await tester.pumpAndSettle();
     // Model B home: the letter card is the first big card.
-    tester.widget<InkWell>(find.byKey(const Key('home-letter'))).onTap!();
+    await tester.tap(find.byKey(const Key('home-letter')));
     await tester.pumpAndSettle();
 
     final send = find.byKey(const Key('req-send'));
