@@ -122,11 +122,6 @@ class _ArrangeScreenState extends ConsumerState<ArrangeScreen> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    const label = TextStyle(
-      fontWeight: FontWeight.w800,
-      fontSize: 15,
-      color: HululDesign.clientInk,
-    );
     const note = TextStyle(
       fontSize: 12,
       color: HululDesign.clientMuted,
@@ -427,7 +422,7 @@ class _ArrangeScreenState extends ConsumerState<ArrangeScreen> {
             if (tip != ArrangeTip.none) ...[
               const SizedBox(height: 10),
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Icon(Icons.lightbulb_outline, size: 18, color: HululDesign.clientPrimary),
+                Icon(Icons.lightbulb_outline, size: 18, color: HululDesign.clientPrimary),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(tip == ArrangeTip.service116117 ? t.tip116117 : t.tipBeratungshilfe,
@@ -672,10 +667,8 @@ class _ArrangeChoice extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.icon,
-    this.expand = false,
   });
 
-  final bool expand;
   final String label;
   final bool selected;
   final VoidCallback onTap;
@@ -706,14 +699,15 @@ class _ArrangeChoice extends StatelessWidget {
                     color: selected ? HululDesign.clientPrimary : HululDesign.clientMuted),
                 const SizedBox(width: 6),
               ],
-              if (expand)
-                Flexible(child: Text(label, textAlign: TextAlign.center, style: TextStyle(
-                  color: fg, fontWeight: FontWeight.w700, fontSize: 13,
-                )))
-              else
-                Text(label, style: TextStyle(
-                  color: fg, fontWeight: FontWeight.w700, fontSize: 13,
-                )),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: fg,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                ),
+              ),
               if (selected && icon == null) ...[
                 const SizedBox(width: 6),
                 const Icon(Icons.check, size: 16, color: HululDesign.clientPrimary),
