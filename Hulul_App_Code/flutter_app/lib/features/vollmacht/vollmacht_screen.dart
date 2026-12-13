@@ -469,7 +469,7 @@ class _VollmachtScreenState extends ConsumerState<VollmachtScreen> {
         if (_showErrors && _birth == null)
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text(t.required, style: const TextStyle(color: const Color(0xFFB54745), fontSize: 12)),
+            child: Text(t.required, style: const TextStyle(color: Color(0xFFB54745), fontSize: 12)),
           ),
         head(t.vmAddress),
         TextField(
