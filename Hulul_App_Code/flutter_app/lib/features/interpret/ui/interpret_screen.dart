@@ -1102,7 +1102,6 @@ class PartnerInboxScreen extends ConsumerWidget {
         : translatorInbox(all, me: me.name, languages: me.languages);
     final open = [for (final r in inbox) if (r.status == InterpretStatus.searching) r];
     final mine = [for (final r in inbox) if (r.status != InterpretStatus.searching) r];
-    final h = Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700);
     return Scaffold(
       backgroundColor: HululDesign.clientCanvas,
       appBar: AppBar(
@@ -1121,8 +1120,8 @@ class PartnerInboxScreen extends ConsumerWidget {
               const SizedBox(height: 14),
               Text(t.partnerInboxSub, style: const TextStyle(color: HululDesign.clientMuted, height: 1.5)),
               const SizedBox(height: 14),
-              Text(t.partnerNew, style: h),
-              const SizedBox(height: 8),
+              HululSectionHeading(title: t.partnerNew),
+              const SizedBox(height: 2),
               if (open.isEmpty)
                 Text(t.officeNothing, style: const TextStyle(color: HululDesign.clientMuted))
               else
@@ -1131,8 +1130,9 @@ class PartnerInboxScreen extends ConsumerWidget {
                   const SizedBox(height: 10),
                 ],
               const SizedBox(height: 14),
-              Text(t.partnerMine, style: h),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
+              HululSectionHeading(title: t.partnerMine),
+              const SizedBox(height: 2),
               if (mine.isEmpty)
                 Text(t.officeNothing, style: const TextStyle(color: HululDesign.clientMuted))
               else
@@ -1216,7 +1216,12 @@ class InviteKit extends StatelessWidget {
         Wrap(spacing: 8, runSpacing: 8, children: [
           FilledButton.icon(
             key: const Key('invite-whatsapp'),
-            style: FilledButton.styleFrom(),
+            style: FilledButton.styleFrom(
+              backgroundColor: HululDesign.clientPrimary,
+              foregroundColor: Colors.white,
+              minimumSize: const Size.fromHeight(44),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
             onPressed: () => launchUrl(Uri.https('wa.me', '/', {'text': text}),
                 mode: LaunchMode.externalApplication),
             icon: const Icon(Icons.chat),
