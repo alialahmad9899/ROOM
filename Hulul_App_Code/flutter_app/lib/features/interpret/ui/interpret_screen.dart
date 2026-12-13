@@ -691,19 +691,59 @@ class _InterpretDetailState extends ConsumerState<InterpretDetailScreen> {
     final mineAsTranslator = translatorView && r.offerName == me.name;
     final seeFiles = client || (translatorView && translatorMaySeeFiles(r, me.name));
     final canWrite = r.status != InterpretStatus.searching || office;
-    final (bg, fg) = _statusColors(r.status);
+    final canvasColor = office ? HululDesign.officeCanvas : HululDesign.clientCanvas;
+    final surfaceColor = office ? HululDesign.officeSurface : surfaceColor;
+    final raisedColor = office ? HululDesign.officeRaised : raisedColor;
+    final inkColor = office ? HululDesign.officeInk : inkColor;
+    final mutedColor = office ? HululDesign.officeMuted : mutedColor;
+    final primaryColor = office ? HululDesign.officePrimary : primaryColor;
+    final primaryDeepColor = office ? HululDesign.officePrimaryDeep : primaryDeepColor;
+    final lineColor = office ? HululDesign.officeLine : lineColor;
+    final successColor = office ? HululDesign.officeSuccess : successColor;
+    final warningColor = office ? HululDesign.officeWarning : warningColor;
+    final errorColor = office ? HululDesign.officeWarning : const errorColor;
+    final errorBgColor = office ? HululDesign.officeWarningBg : const errorBgColor;
+    final (bg, fg) = _statusColors(r.status, office: office);
     final wa = whatsappUri(r.offerPhone);
-    final h = const TextStyle(fontWeight: FontWeight.w700);
+    final h = TextStyle(fontWeight: FontWeight.w800, color: inkColor);
 
-    return Scaffold(
-      appBar: AppBar(title: Text(interpretKindLabel(t, r.kind))),
+    return Theme(
+      data: Theme.of(context).copyWith(
+        scaffoldBackgroundColor: canvasColor,
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: surfaceColor,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+          border: OutlineInputBorder(
+            borderRadius: const BorderRadius.all(Radius.circular(13)),
+            borderSide: BorderSide(color: lineColor),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: const BorderRadius.all(Radius.circular(13)),
+            borderSide: BorderSide(color: lineColor),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: const BorderRadius.all(Radius.circular(13)),
+            borderSide: BorderSide(color: primaryColor, width: 1.5),
+          ),
+        ),
+      ),
+      child: Scaffold(
+      backgroundColor: canvasColor,
+      appBar: AppBar(
+        title: Text(interpretKindLabel(t, r.kind), style: const TextStyle(fontWeight: FontWeight.w800)),
+        backgroundColor: canvasColor,
+        foregroundColor: inkColor,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+      ),
       body: Column(children: [
         if (translatorView)
           Container(
             width: double.infinity,
             decoration: const BoxDecoration(
-              color: HululDesign.clientRaised,
-              border: Border(bottom: BorderSide(color: HululDesign.clientLine)),
+              color: raisedColor,
+              border: Border(bottom: BorderSide(color: lineColor)),
             ),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             child: Text(
@@ -711,7 +751,7 @@ class _InterpretDetailState extends ConsumerState<InterpretDetailScreen> {
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 12,
-                color: HululDesign.clientPrimaryDeep,
+                color: primaryDeepColor,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -722,11 +762,11 @@ class _InterpretDetailState extends ConsumerState<InterpretDetailScreen> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Wrap(spacing: 8, runSpacing: 6, children: [
                   _InterpretPill(text: interpretStatusLabel(t, r.status), bg: bg, fg: fg),
-                  _InterpretPill(text: languageLabel(t, r.language), bg: HululDesign.clientRaised, fg: HululDesign.clientPrimary),
+                  _InterpretPill(text: languageLabel(t, r.language), bg: raisedColor, fg: primaryColor),
                   if (r.medical)
-                    _InterpretPill(text: t.intMedicalTag, bg: Color(0xFFF9E8E6), fg: Color(0xFFB54745)),
+                    _InterpretPill(text: t.intMedicalTag, bg: errorBgColor, fg: errorColor),
                   if (r.certified)
-                    _InterpretPill(text: t.intCertifiedTag, bg: HululDesign.clientRaised, fg: HululDesign.clientPrimary),
+                    _InterpretPill(text: t.intCertifiedTag, bg: raisedColor, fg: primaryColor),
                 ]),
                 if (r.when != null) ...[
                   const SizedBox(height: 8),
@@ -736,12 +776,12 @@ class _InterpretDetailState extends ConsumerState<InterpretDetailScreen> {
                 if (r.isDocument) Text(t.intPagesShown(r.pages)),
                 if (r.note.isNotEmpty) ...[
                   const SizedBox(height: 6),
-                  Text(r.note, style: const TextStyle(color: HululDesign.clientMuted)),
+                  Text(r.note, style: const TextStyle(color: mutedColor)),
                 ],
                 if (r.wantedTranslator.isNotEmpty) ...[
                   const SizedBox(height: 6),
                   Text(t.intWanted(r.wantedTranslator),
-                      style: const TextStyle(fontSize: 12, color: HululDesign.clientMuted)),
+                      style: const TextStyle(fontSize: 12, color: mutedColor)),
                 ],
               ]),
             ),
@@ -753,15 +793,15 @@ class _InterpretDetailState extends ConsumerState<InterpretDetailScreen> {
                 AttachmentsList(files: r.files)
               else
                 Text(r.files.isEmpty && r.finishedAt != null ? t.intFilesDeleted : t.intFilesPrivate,
-                    style: const TextStyle(color: HululDesign.clientMuted, fontSize: 12)),
+                    style: const TextStyle(color: mutedColor, fontSize: 12)),
             ],
             if (r.offerName.isNotEmpty) ...[
               const SizedBox(height: 12),
               HululPanel(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(t.intYourTranslator, style: const TextStyle(color: HululDesign.clientMuted)),
+                  Text(t.intYourTranslator, style: const TextStyle(color: mutedColor)),
                   Row(children: [
-                    const Icon(Icons.verified, color: HululDesign.clientSuccess, size: 18),
+                    const Icon(Icons.verified, color: successColor, size: 18),
                     const SizedBox(width: 4),
                     Text(r.offerName, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                   ]),
@@ -787,7 +827,7 @@ class _InterpretDetailState extends ConsumerState<InterpretDetailScreen> {
                     ]),
                   const SizedBox(height: 6),
                   Text(t.intPayDirect,
-                      style: const TextStyle(fontSize: 11, color: HululDesign.clientMuted, height: 1.4)),
+                      style: const TextStyle(fontSize: 11, color: mutedColor, height: 1.4)),
                 ]),
               ),
             ],
@@ -804,7 +844,7 @@ class _InterpretDetailState extends ConsumerState<InterpretDetailScreen> {
               Padding(
                 padding: const EdgeInsets.only(top: 10),
                 child: Text(t.intCertifiedHint,
-                    style: const TextStyle(color: HululDesign.clientWarning, fontWeight: FontWeight.w600)),
+                    style: const TextStyle(color: warningColor, fontWeight: FontWeight.w600)),
               ),
             if ((office || (translatorView && !mineAsTranslator)) &&
                 r.status == InterpretStatus.searching) ...[
@@ -821,26 +861,26 @@ class _InterpretDetailState extends ConsumerState<InterpretDetailScreen> {
               Padding(
                 padding: const EdgeInsets.only(top: 10),
                 child: Text(t.intDeliverHint,
-                    style: const TextStyle(color: HululDesign.clientPrimary, fontWeight: FontWeight.w600)),
+                    style: const TextStyle(color: primaryColor, fontWeight: FontWeight.w600)),
               ),
             if (r.thread.isNotEmpty) ...[
               const SizedBox(height: 16),
               Text(t.threadTitle, style: h),
               const SizedBox(height: 8),
-              for (final m in r.thread) _Msg(m: m, viewer: _by),
+              for (final m in r.thread) _Msg(m: m, viewer: _by, office: office),
             ],
             if (r.status == InterpretStatus.delivered && client)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(t.intDeliveredNote(interpretKeepDays),
-                    style: const TextStyle(fontSize: 12, color: HululDesign.clientMuted)),
+                    style: const TextStyle(fontSize: 12, color: mutedColor)),
               ),
             if (client && r.open)
               Align(
                 alignment: AlignmentDirectional.centerEnd,
                 child: TextButton(
                   onPressed: () => n.cancel(r.id),
-                  child: Text(t.cancel, style: const TextStyle(color: Color(0xFFB54745))),
+                  child: Text(t.cancel, style: const TextStyle(color: errorColor)),
                 ),
               ),
           ]),
@@ -848,8 +888,8 @@ class _InterpretDetailState extends ConsumerState<InterpretDetailScreen> {
         if (canWrite && (client || office || mineAsTranslator))
           Container(
             decoration: const BoxDecoration(
-              color: HululDesign.clientSurface,
-              border: Border(top: BorderSide(color: HululDesign.clientLine)),
+              color: surfaceColor,
+              border: Border(top: BorderSide(color: lineColor)),
             ),
             padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -863,7 +903,7 @@ class _InterpretDetailState extends ConsumerState<InterpretDetailScreen> {
                     final picked = await pickAttachments(context, alreadyPicked: _files.length);
                     if (picked.isNotEmpty) setState(() => _files = [..._files, ...picked]);
                   },
-                  icon: const Icon(Icons.attach_file, color: HululDesign.clientPrimary),
+                  icon: const Icon(Icons.attach_file, color: primaryColor),
                 ),
                 Expanded(
                   child: TextField(
@@ -879,26 +919,34 @@ class _InterpretDetailState extends ConsumerState<InterpretDetailScreen> {
                 IconButton(
                   key: const Key('int-send-msg'),
                   onPressed: _text.text.trim().isEmpty && _files.isEmpty ? null : () => _send(r),
-                  icon: const Icon(Icons.send, color: HululDesign.clientPrimary),
+                  icon: const Icon(Icons.send, color: primaryColor),
                 ),
               ]),
             ]),
           ),
       ]),
+      ),
     );
   }
 }
 
 class _Msg extends StatelessWidget {
-  const _Msg({required this.m, required this.viewer});
+  const _Msg({required this.m, required this.viewer, required this.office});
 
   final InterpretMessage m;
   final InterpretBy viewer;
+  final bool office;
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final mine = m.by == viewer;
+    final surface = office ? HululDesign.officeSurface : HululDesign.clientSurface;
+    final line = office ? HululDesign.officeLine : HululDesign.clientLine;
+    final ink = office ? HululDesign.officeInk : HululDesign.clientInk;
+    final muted = office ? HululDesign.officeMuted : HululDesign.clientMuted;
+    final primary = office ? HululDesign.officePrimary : HululDesign.clientPrimary;
+    final primaryDeep = office ? HululDesign.officePrimaryDeep : HululDesign.clientPrimaryDeep;
     final who = switch (m.by) {
       InterpretBy.client => t.intByClient,
       InterpretBy.translator => t.intByTranslator,
@@ -907,35 +955,33 @@ class _Msg extends StatelessWidget {
     return Align(
       alignment: mine ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
       child: Container(
-        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .8),
+        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .82),
         margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.all(10),
+        padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: mine ? null : HululDesign.clientSurface,
-          gradient: mine ? null : null,
+          color: mine ? primary : surface,
           borderRadius: BorderRadius.circular(16),
-          border: mine ? null : Border.all(color: HululDesign.clientLine),
-          boxShadow: mine ? null : null,
+          border: mine ? null : Border.all(color: line),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(
             who,
             style: TextStyle(
-              color: mine ? Colors.white : HululDesign.clientPrimaryDeep,
+              color: mine ? Colors.white : primaryDeep,
               fontWeight: FontWeight.w700,
               fontSize: 12,
             ),
           ),
           if (m.files.isNotEmpty) AttachmentsList(files: m.files),
           if (m.text.isNotEmpty)
-            Text(m.text, style: TextStyle(color: mine ? Colors.white : HululDesign.clientInk, height: 1.45)),
+            Text(m.text, style: TextStyle(color: mine ? Colors.white : ink, height: 1.45)),
           Align(
             alignment: AlignmentDirectional.centerEnd,
             child: Text(
               _fmtWhen(context, m.at),
               style: TextStyle(
                 fontSize: 11,
-                color: mine ? const Color(0xD9FFFFFF) : HululDesign.clientMuted,
+                color: mine ? const Color(0xD9FFFFFF) : muted,
               ),
             ),
           ),
@@ -962,10 +1008,19 @@ class PartnerInboxScreen extends ConsumerWidget {
     final mine = [for (final r in inbox) if (r.status != InterpretStatus.searching) r];
     final h = Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700);
     return Scaffold(
-      appBar: AppBar(title: Text(t.partnerInbox)),
+      backgroundColor: HululDesign.clientCanvas,
+      appBar: AppBar(
+        title: Text(t.partnerInbox, style: const TextStyle(fontWeight: FontWeight.w800)),
+        backgroundColor: HululDesign.clientCanvas,
+        foregroundColor: HululDesign.clientInk,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+      ),
       body: me == null
           ? Center(child: Text(t.partnerNotApproved, textAlign: TextAlign.center))
-          : ListView(padding: const EdgeInsets.all(18), children: [
+          : ListView(
+              padding: const EdgeInsetsDirectional.fromSTEB(18, 12, 18, 30),
+              children: [
               InviteKit(me: me, fromCode: all.where((r) => r.wantedTranslator == me.name).length),
               const SizedBox(height: 14),
               Text(t.partnerInboxSub, style: const TextStyle(color: HululDesign.clientMuted, height: 1.5)),
@@ -1010,14 +1065,10 @@ class InviteKit extends StatelessWidget {
     final t = AppLocalizations.of(context);
     final free = me.freeUntil;
     final text = '${t.inviteText(me.name, me.code)}\n${partnerLink(me.code)}';
-    return Container(
+    return HululPanel(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: HululDesign.clientRaised,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: HululDesign.clientLine),
-        boxShadow: null,
-      ),
+      color: HululDesign.clientRaised,
+      borderColor: HululDesign.clientLine,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Container(
