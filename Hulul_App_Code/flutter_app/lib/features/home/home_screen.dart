@@ -74,7 +74,10 @@ class HomeScreen extends ConsumerWidget {
         backgroundColor: HululDesign.clientCanvas,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        titleSpacing: 20,
+        titleSpacing: MediaQuery.sizeOf(context).width < 400 ||
+                MediaQuery.textScalerOf(context).scale(16) > 18
+            ? 8
+            : 20,
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -106,11 +109,11 @@ class HomeScreen extends ConsumerWidget {
               ),
           ],
         ),
-        actions: const [
-          InboxBell(),
-          LanguageButton(),
-          SettingsIconButton(),
-          SizedBox(width: 6),
+        actions: [
+          const InboxBell(),
+          const LanguageButton(),
+          const SettingsIconButton(),
+          SizedBox(width: MediaQuery.sizeOf(context).width < 400 ? 0 : 6),
         ],
       ),
       body: ListView(
