@@ -4,9 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/format.dart' show westernDigits;
-import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/state_views.dart';
-import '../../../core/widgets/choice_pill.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../consult/data/booking.dart';
 import '../../consult/data/bookings_repository.dart';
@@ -18,6 +16,7 @@ import '../../requests/data/requests_repository.dart';
 import '../../requests/data/service_request.dart';
 import '../../requests/domain/request_rules.dart';
 import '../../../core/server_config.dart';
+import '../../../core/design/hulul_design.dart';
 import '../domain/office_reports.dart';
 import 'office_reports_screens.dart' show waitText;
 import 'staff_screen.dart' show isAdminRoleProvider;
@@ -121,8 +120,12 @@ class OfficeNumbersPanel extends ConsumerWidget {
       ),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(t.dashTitle, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.l)),
-      const SizedBox(height: 8),
+      HululSectionHeading(
+        title: t.dashTitle,
+        color: HululDesign.officeInk,
+        mutedColor: HululDesign.officeMuted,
+      ),
+      const SizedBox(height: 10),
       LayoutBuilder(builder: (context, c) {
         final cols = c.maxWidth > 900 ? 4 : (c.maxWidth > 520 ? 3 : 2);
         final w = (c.maxWidth - 8 * (cols - 1)) / cols;
@@ -131,10 +134,10 @@ class OfficeNumbersPanel extends ConsumerWidget {
             SizedBox(
               width: w,
               child: Material(
-                color: AppColors.card,
+                color: HululDesign.officeSurface,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.tile),
-                  side: const BorderSide(color: AppColors.line),
+                  borderRadius: BorderRadius.circular(14),
+                  side: const BorderSide(color: HululDesign.officeLine),
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
@@ -149,11 +152,11 @@ class OfficeNumbersPanel extends ConsumerWidget {
                           width: 38,
                           height: 38,
                           decoration: BoxDecoration(
-                            color: AppColors.softBlue,
-                            borderRadius: BorderRadius.circular(AppRadius.button),
+                            color: HululDesign.officeRaised,
+                            borderRadius: BorderRadius.circular(12),
                           ),
                           alignment: Alignment.center,
-                          child: Icon(icon, color: AppColors.primary, size: 20),
+                          child: Icon(icon, color: HululDesign.officePrimary, size: 20),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
@@ -167,9 +170,9 @@ class OfficeNumbersPanel extends ConsumerWidget {
                                   value,
                                   maxLines: 1,
                                   style: const TextStyle(
-                                    fontSize: AppText.xl,
+                                    fontSize: 23,
                                     fontWeight: FontWeight.w800,
-                                    color: AppColors.ink,
+                                    color: HululDesign.officeInk,
                                   ),
                                 ),
                               ),
@@ -178,8 +181,8 @@ class OfficeNumbersPanel extends ConsumerWidget {
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                  fontSize: AppText.s,
-                                  color: AppColors.muted,
+                                  fontSize: 12,
+                                  color: HululDesign.officeMuted,
                                   height: 1.25,
                                 ),
                               ),
@@ -240,7 +243,16 @@ class _DirectoryReviewScreenState extends ConsumerState<DirectoryReviewScreen> {
     final marks = ref.watch(directoryMarksProvider).value ?? const <String, DirectoryMark>{};
     final review = ref.watch(arabicReviewProvider).value ?? const <ArabicReviewRow>[];
     return Scaffold(
-      appBar: AppBar(title: Text(t.dashDirectory)),
+      backgroundColor: HululDesign.officeCanvas,
+      appBar: AppBar(
+        title: Text(t.dashDirectory, style: const TextStyle(
+          color: HululDesign.officeInk, fontWeight: FontWeight.w800,
+        )),
+        backgroundColor: HululDesign.officeCanvas,
+        foregroundColor: HululDesign.officeInk,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+      ),
       body: places.when(
         loading: () => const LoadingView(),
         error: (_, _) => ErrorView(onRetry: () => ref.invalidate(placesProvider)),
@@ -249,26 +261,25 @@ class _DirectoryReviewScreenState extends ConsumerState<DirectoryReviewScreen> {
           final q = _q.trim();
           final hits = q.length < 2 ? const <Place>[] : all.where((p) => p.matches(q)).take(40).toList();
           final checked = [for (final m in marks.values) if (byId[m.placeId] != null) byId[m.placeId]!];
-          return ListView(padding: const EdgeInsets.all(AppSpace.m), children: [
-            Container(
-              padding: const EdgeInsets.all(13),
-              decoration: BoxDecoration(
-                color: AppColors.softBlue,
-                borderRadius: BorderRadius.circular(AppRadius.tile),
-                border: Border.all(color: AppColors.line),
-              ),
+          return ListView(
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 16, 28),
+            children: [
+            HululPanel(
+              color: HululDesign.officeRaised,
+              borderColor: HululDesign.officeRaised,
+              padding: const EdgeInsets.all(14),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.fact_check_outlined, color: AppColors.primary, size: 20),
+                  const Icon(Icons.fact_check_outlined, color: HululDesign.officePrimary, size: 20),
                   const SizedBox(width: 9),
                   Expanded(
                     child: Text(
                       t.dirReviewHint,
                       style: const TextStyle(
-                        color: AppColors.ink,
+                        color: HululDesign.officeInk,
                         height: 1.45,
-                        fontSize: AppText.s,
+                        fontSize: 12,
                       ),
                     ),
                   ),
@@ -285,17 +296,19 @@ class _DirectoryReviewScreenState extends ConsumerState<DirectoryReviewScreen> {
             for (final p in hits) _MarkTile(place: p, mark: marks[p.id]),
             if (review.isNotEmpty) ...[
               const SizedBox(height: 16),
-              Text(t.dirReviewArabic, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.l)),
+              HululSectionHeading(title: t.dirReviewArabic, color: HululDesign.officeInk),
               const SizedBox(height: 4),
-              Text(t.dirReviewArabicSub, style: const TextStyle(fontSize: AppText.s, color: AppColors.muted)),
+              Text(t.dirReviewArabicSub, style: const TextStyle(fontSize: 12, color: HululDesign.officeMuted)),
               const SizedBox(height: 6),
               for (final r in review)
                 if (byId[r.id] != null) _MarkTile(place: byId[r.id]!, mark: marks[r.id], web: r.web),
             ],
             if (checked.isNotEmpty) ...[
               const SizedBox(height: 16),
-              Text(t.dirReviewDone(westernDigits('${checked.length}')),
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.l)),
+              HululSectionHeading(
+                title: t.dirReviewDone(westernDigits('${checked.length}')),
+                color: HululDesign.officeInk,
+              ),
               const SizedBox(height: 6),
               for (final p in checked) _MarkTile(place: p, mark: marks[p.id]),
             ],
@@ -331,11 +344,13 @@ class _MarkTile extends ConsumerWidget {
     final site = web ?? place.website;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: AppCard(
+      child: HululPanel(
+        color: HululDesign.officeSurface,
+        borderColor: HululDesign.officeLine,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(place.name, style: const TextStyle(fontWeight: FontWeight.w700)),
           Text('${categoryLabel(t, place.category)} · ${place.address}',
-              style: const TextStyle(fontSize: AppText.s, color: AppColors.muted)),
+              style: const TextStyle(fontSize: 12, color: HululDesign.officeMuted)),
           if (site.isNotEmpty)
             TextButton.icon(
               style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
@@ -348,14 +363,14 @@ class _MarkTile extends ConsumerWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              ChoicePill(
+              _OfficeChoice(
                 key: ValueKey('mark-ok-${place.id}'),
                 icon: Icons.verified_outlined,
                 label: t.dirHululOk,
                 selected: m.hululOk,
                 onTap: () => _save(ref, context, m.copyWith(hululOk: !m.hululOk)),
               ),
-              ChoicePill(
+              _OfficeChoice(
                 key: ValueKey('mark-ar-yes-${place.id}'),
                 icon: Icons.check_circle_outline,
                 label: t.dirArabicYes,
@@ -366,7 +381,7 @@ class _MarkTile extends ConsumerWidget {
                   m.copyWith(arabic: () => m.arabic == true ? null : true),
                 ),
               ),
-              ChoicePill(
+              _OfficeChoice(
                 key: ValueKey('mark-ar-no-${place.id}'),
                 icon: Icons.cancel_outlined,
                 label: t.dirArabicNo,
@@ -383,4 +398,57 @@ class _MarkTile extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Small stateful option for directory quality marks, using the admin palette.
+class _OfficeChoice extends StatelessWidget {
+  const _OfficeChoice({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.icon,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: selected ? HululDesign.officeRaised : HululDesign.officeSurface,
+        shape: StadiumBorder(
+          side: BorderSide(
+            color: selected ? HululDesign.officePrimary : HululDesign.officeLine,
+            width: selected ? 1.5 : 1,
+          ),
+        ),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (icon != null) ...[
+                Icon(icon, size: 17,
+                    color: selected ? HululDesign.officePrimary : HululDesign.officeMuted),
+                const SizedBox(width: 6),
+              ],
+              Text(
+                label,
+                style: TextStyle(
+                  color: selected ? HululDesign.officePrimaryDeep : HululDesign.officeInk,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              if (selected) ...[
+                const SizedBox(width: 6),
+                const Icon(Icons.check, size: 15, color: HululDesign.officePrimary),
+              ],
+            ]),
+          ),
+        ),
+      );
 }
