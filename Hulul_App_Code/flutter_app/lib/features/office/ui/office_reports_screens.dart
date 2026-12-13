@@ -290,16 +290,83 @@ class _AnnounceScreenState extends ConsumerState<AnnounceScreen> {
     if (_title.text.trim().isEmpty || _body.text.trim().isEmpty || _sending) return;
     final yes = await showDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
-        title: Text(t.annConfirmTitle),
-        content: Text(t.annConfirmBody),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t.cancel)),
-          FilledButton(
-              key: const Key('ann-confirm'),
-              onPressed: () => Navigator.pop(c, true),
-              child: Text(t.annSend)),
-        ],
+      builder: (c) => Dialog(
+        backgroundColor: HululDesign.officeSurface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: HululDesign.officeLine),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: HululDesign.officeRaised,
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                alignment: Alignment.center,
+                child: const Icon(
+                  Icons.campaign_outlined,
+                  color: HululDesign.officePrimary,
+                  size: 23,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                t.annConfirmTitle,
+                style: const TextStyle(
+                  color: HululDesign.officeInk,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                t.annConfirmBody,
+                style: const TextStyle(
+                  color: HululDesign.officeMuted,
+                  height: 1.5,
+                  fontSize: 13,
+                ),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: HululDesign.officeInk,
+                        side: const BorderSide(color: HululDesign.officeLine),
+                        minimumSize: const Size.fromHeight(46),
+                      ),
+                      onPressed: () => Navigator.pop(c, false),
+                      child: Text(t.cancel),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton(
+                      key: const Key('ann-confirm'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: HululDesign.officePrimary,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size.fromHeight(46),
+                      ),
+                      onPressed: () => Navigator.pop(c, true),
+                      child: Text(t.annSend),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
     );
     if (yes != true) return;
