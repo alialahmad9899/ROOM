@@ -75,6 +75,29 @@ void main() {
     expect(find.textContaining('Hello,', findRichText: true), findsOneWidget);
   });
 
+  testWidgets('translation document request exposes pages and consent only for documents',
+      skip: isAdminApp, (tester) async {
+    await tester.pumpWidget(await _app(prefs: {'locale': 'ar'}));
+    await tester.pumpAndSettle();
+    final router = GoRouter.of(tester.element(find.byType(Scaffold).first));
+    router.go('/interpret', extra: '');
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('int-send')), findsOneWidget);
+    expect(find.byKey(const Key('int-place')), findsOneWidget);
+    expect(find.byKey(const Key('int-share')), findsNothing);
+
+    final documentChoice = find.byKey(const Key('int-document'));
+    await tester.ensureVisible(documentChoice);
+    await tester.tap(documentChoice);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('int-pages')), findsOneWidget);
+    expect(find.byKey(const Key('int-share')), findsOneWidget);
+    expect(find.byKey(const Key('int-certified')), findsOneWidget);
+    expect(find.byKey(const Key('int-when')), findsNothing);
+  });
+
   // UI/UX phase 3 (2026-11-26): the home has one way into the directory, the
   // search box; the category is picked inside the directory.
   testWidgets('home search opens the directory, category filter and search work', skip: isAdminApp, (tester) async {
