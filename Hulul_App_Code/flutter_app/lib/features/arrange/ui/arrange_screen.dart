@@ -4,10 +4,9 @@ import '../../../core/widgets/pick_field.dart';
 import '../../../core/widgets/missing_fields.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/choice_pill.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../core/format.dart';
+import '../../../core/design/hulul_design.dart';
 import '../../consult/ui/consult_labels.dart';
 import '../../profile/data/profile.dart';
 import '../../profile/data/profile_repository.dart';
@@ -123,12 +122,16 @@ class _ArrangeScreenState extends ConsumerState<ArrangeScreen> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    final label = Theme.of(context).textTheme.titleSmall?.copyWith(
+    const label = TextStyle(
       fontWeight: FontWeight.w800,
-      fontSize: AppText.m,
-      color: AppColors.ink,
+      fontSize: 15,
+      color: HululDesign.clientInk,
     );
-    const note = TextStyle(fontSize: AppText.s, color: AppColors.muted);
+    const note = TextStyle(
+      fontSize: 12,
+      color: HululDesign.clientMuted,
+      height: 1.5,
+    );
     final c = _d.category;
     final specs = specialtiesFor(c);
     final fee = arrangeFee(_d.urgency, subscriber: ref.watch(isSubscriberProvider));
@@ -136,30 +139,55 @@ class _ArrangeScreenState extends ConsumerState<ArrangeScreen> {
     final profile = ref.watch(profileProvider).value;
 
     Widget head(String s) => Padding(
-          padding: const EdgeInsets.only(top: 18, bottom: 9),
-          child: Row(
-            children: [
-              Container(
-                width: 4,
-                height: 20,
-                decoration: BoxDecoration(
-                  color: AppColors.primary,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
-              const SizedBox(width: 9),
-              Expanded(child: Text(s, style: label)),
-            ],
-          ),
+          padding: const EdgeInsets.only(top: 20, bottom: 10),
+          child: HululSectionHeading(title: s, color: HululDesign.clientInk),
         );
     Widget pills(List<Widget> children) => Wrap(spacing: 8, runSpacing: 8, children: children);
 
-    return Scaffold(
-      appBar: AppBar(title: Text(t.arrTitle)),
+    final screenTheme = Theme.of(context).copyWith(
+      scaffoldBackgroundColor: HululDesign.clientCanvas,
+      inputDecorationTheme: const InputDecorationTheme(
+        filled: true,
+        fillColor: HululDesign.clientSurface,
+        contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.all(Radius.circular(13)),
+          borderSide: BorderSide(color: HululDesign.clientLine),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.all(Radius.circular(13)),
+          borderSide: BorderSide(color: HululDesign.clientLine),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.all(Radius.circular(13)),
+          borderSide: BorderSide(color: HululDesign.clientPrimary, width: 1.5),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.all(Radius.circular(13)),
+          borderSide: BorderSide(color: Color(0xFFB54745)),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.all(Radius.circular(13)),
+          borderSide: BorderSide(color: Color(0xFFB54745), width: 1.5),
+        ),
+      ),
+    );
+
+    return Theme(
+      data: screenTheme,
+      child: Scaffold(
+      backgroundColor: HululDesign.clientCanvas,
+      appBar: AppBar(
+        title: Text(t.arrTitle, style: const TextStyle(fontWeight: FontWeight.w800)),
+        backgroundColor: HululDesign.clientCanvas,
+        foregroundColor: HululDesign.clientInk,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+      ),
       body: Form(
         key: _form,
         child: ListView(
-          padding: const EdgeInsets.all(AppSpace.m),
+          padding: const EdgeInsetsDirectional.fromSTEB(18, 12, 18, 30),
           children: [
             const LocalNote(),
             const SizedBox(height: 12),
@@ -169,25 +197,24 @@ class _ArrangeScreenState extends ConsumerState<ArrangeScreen> {
             const SizedBox(height: 8),
             const _VollmachtHint(),
             const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(13),
-              decoration: BoxDecoration(
-                color: AppColors.softBlue,
-                borderRadius: BorderRadius.circular(AppRadius.tile),
-                border: Border.all(color: AppColors.line),
-              ),
+            HululPanel(
+              color: HululDesign.clientRaised,
+              borderColor: HululDesign.clientRaised,
+              radius: HululDesign.radiusMedium,
+              padding: const EdgeInsetsDirectional.fromSTEB(15, 14, 15, 14),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.event_available_outlined, color: AppColors.primary, size: 21),
-                  const SizedBox(width: 9),
+                  const Icon(Icons.event_available_outlined,
+                      color: HululDesign.clientPrimary, size: 22),
+                  const SizedBox(width: 11),
                   Expanded(
                     child: Text(
                       t.arrIntro,
                       style: const TextStyle(
-                        color: AppColors.ink,
-                        height: 1.5,
-                        fontSize: AppText.s,
+                        color: HululDesign.clientInk,
+                        height: 1.55,
+                        fontSize: 13,
                       ),
                     ),
                   ),
@@ -202,7 +229,7 @@ class _ArrangeScreenState extends ConsumerState<ArrangeScreen> {
             head(t.arrCat),
             pills([
               for (final k in ArrangeCategory.values)
-                ChoicePill(
+                _ArrangeChoice(
                   key: ValueKey('cat-${k.name}'),
                   icon: categoryIcon(k),
                   label: categoryLabel(t, k),
@@ -257,11 +284,11 @@ class _ArrangeScreenState extends ConsumerState<ArrangeScreen> {
             ]),
             head(t.arrLang),
             pills([
-              ChoicePill(
+              _ArrangeChoice(
                   label: t.arrLangAr,
                   selected: _d.arabicWish,
                   onTap: () => _set(() => _d.arabicWish = true)),
-              ChoicePill(
+              _ArrangeChoice(
                   label: t.arrLangAny,
                   selected: !_d.arabicWish,
                   onTap: () => _set(() => _d.arabicWish = false)),
@@ -270,7 +297,7 @@ class _ArrangeScreenState extends ConsumerState<ArrangeScreen> {
               head(t.arrIns),
               pills([
                 for (final i in Insurance.values)
-                  ChoicePill(
+                  _ArrangeChoice(
                       label: i == Insurance.public ? t.insPublic : t.insPrivate,
                       selected: _d.insurance == i,
                       onTap: () => _set(() => _d.insurance = i)),
@@ -284,7 +311,7 @@ class _ArrangeScreenState extends ConsumerState<ArrangeScreen> {
                   (Referral.later, t.refLater),
                   (Referral.no, t.refNo),
                 ])
-                  ChoicePill(
+                  _ArrangeChoice(
                       key: ValueKey('ref-${r.name}'),
                       label: l,
                       selected: _d.referral == r,
@@ -306,7 +333,7 @@ class _ArrangeScreenState extends ConsumerState<ArrangeScreen> {
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
                     child: Text(c == ArrangeCategory.doctor ? t.refFileMissing : t.docFileMissing,
-                        style: const TextStyle(color: AppColors.error, fontSize: AppText.s)),
+                        style: const TextStyle(color: const Color(0xFFB54745), fontSize: 12)),
                   ),
               ],
             ],
@@ -323,7 +350,7 @@ class _ArrangeScreenState extends ConsumerState<ArrangeScreen> {
             head(t.arrUrg),
             pills([
               for (final u in ArrangeUrgency.values)
-                ChoicePill(
+                _ArrangeChoice(
                     key: ValueKey('urg-${u.name}'),
                     label: u == ArrangeUrgency.normal ? t.urgNormal : t.urgUrgent,
                     selected: _d.urgency == u,
@@ -332,7 +359,7 @@ class _ArrangeScreenState extends ConsumerState<ArrangeScreen> {
             head(t.arrWin),
             pills([
               for (final w in TimeWindow.values)
-                ChoicePill(
+                _ArrangeChoice(
                     label: windowLabel(t, w),
                     selected: _d.windows.contains(w),
                     onTap: () => _toggleWindow(w)),
@@ -349,30 +376,40 @@ class _ArrangeScreenState extends ConsumerState<ArrangeScreen> {
                 (Alternative.sameNearby, t.altSameNearby),
                 (Alternative.earliest, t.altEarliest),
               ])
-                ChoicePill(
+                _ArrangeChoice(
                     label: l,
                     selected: _d.alternative == a,
                     onTap: () => _set(() => _d.alternative = a)),
             ]),
             const SizedBox(height: 18),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: AppColors.softBlue,
-                borderRadius: BorderRadius.circular(AppRadius.card),
-                border: Border.all(color: AppColors.line),
-              ),
+            HululPanel(
+              padding: const EdgeInsetsDirectional.fromSTEB(15, 14, 15, 14),
+              color: HululDesign.clientSurface,
+              borderColor: HululDesign.clientLine,
               child: Row(children: [
-                const Icon(Icons.payments_outlined, color: AppColors.primary),
-                const SizedBox(width: 10),
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: HululDesign.clientRaised,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Icon(Icons.payments_outlined,
+                      color: HululDesign.clientPrimary),
+                ),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(t.arrFeeTitle, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    Text(t.arrFeeTitle,
+                        style: const TextStyle(
+                            color: HululDesign.clientInk, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 3),
                     Text(
                       fee == 0 ? t.inPlan : t.arrFeeNote,
                       style: const TextStyle(
-                        fontSize: AppText.s,
-                        color: AppColors.muted,
+                        fontSize: 12,
+                        color: HululDesign.clientMuted,
                         height: 1.4,
                       ),
                     ),
@@ -381,16 +418,16 @@ class _ArrangeScreenState extends ConsumerState<ArrangeScreen> {
                 Text(euro(context, fee),
                     key: const Key('arr-fee'),
                     style: const TextStyle(
-                      fontSize: AppText.xl,
+                      fontSize: 23,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.primaryStrong,
+                      color: HululDesign.clientPrimary,
                     )),
               ]),
             ),
             if (tip != ArrangeTip.none) ...[
               const SizedBox(height: 10),
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Icon(Icons.lightbulb_outline, size: 18, color: AppColors.primary),
+                const Icon(Icons.lightbulb_outline, size: 18, color: HululDesign.clientPrimary),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(tip == ArrangeTip.service116117 ? t.tip116117 : t.tipBeratungshilfe,
@@ -415,7 +452,7 @@ class _ArrangeScreenState extends ConsumerState<ArrangeScreen> {
               error: _showConsentError && !_d.consentFee,
               onChanged: (v) => _set(() => _d.consentFee = v),
             ),
-            const SizedBox(height: AppSpace.l),
+            const SizedBox(height: 24),
             FilledButton(
               key: const Key('arr-send'),
               onPressed: _sending ? null : _send,
@@ -444,23 +481,33 @@ class _Consent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: AppColors.card,
+        color: HululDesign.clientSurface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.button),
-          side: BorderSide(color: error ? AppColors.error : AppColors.line, width: error ? 1.5 : 1),
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(
+            color: error ? const Color(0xFFB54745) : HululDesign.clientLine,
+            width: error ? 1.5 : 1,
+          ),
         ),
         child: CheckboxListTile(
           value: value,
           onChanged: (v) => onChanged(v ?? false),
           controlAffinity: ListTileControlAffinity.leading,
-          activeColor: AppColors.primary,
+          activeColor: HululDesign.clientPrimary,
           contentPadding: const EdgeInsetsDirectional.only(start: 4, end: 12),
-          title: Text(text, style: const TextStyle(fontSize: AppText.s, height: 1.45)),
+          title: Text(
+            text,
+            style: const TextStyle(
+              fontSize: 12,
+              height: 1.45,
+              color: HululDesign.clientInk,
+            ),
+          ),
         ),
       );
 }
 
-/// Whose name Hulul books in: the saved basic data, or a call to fill it in.
+/// Who Hulul books in: the saved basic data, or a call to complete it.
 class _ProfileBox extends StatelessWidget {
   const _ProfileBox({required this.profile, required this.error});
 
@@ -472,52 +519,73 @@ class _ProfileBox extends StatelessWidget {
     final t = AppLocalizations.of(context);
     final p = profile ?? const Profile();
     final ready = readyForBooking(p, now: DateTime.now());
-    final avatar = CircleAvatar(
-      radius: 22,
-      backgroundColor: error ? AppColors.errorSoft : AppColors.softBlue,
+    final avatar = Container(
+      width: 46,
+      height: 46,
+      decoration: BoxDecoration(
+        color: error ? const Color(0xFFF9E8E6) : HululDesign.clientRaised,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      alignment: Alignment.center,
       child: Icon(
         ready ? Icons.badge_outlined : Icons.person_add_alt,
-        color: error ? AppColors.error : AppColors.primary,
+        color: error ? const Color(0xFFB54745) : HululDesign.clientPrimary,
       ),
     );
     final info = ready
         ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(t.arrWho, style: const TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
-            Text(p.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+            Text(t.arrWho,
+                style: const TextStyle(fontSize: 11, color: HululDesign.clientMuted)),
+            const SizedBox(height: 3),
+            Text(p.name,
+                style: const TextStyle(
+                    color: HululDesign.clientInk, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 3),
             Text(
-                [
-                  fmtDate(context, numericDate, p.birthDate!),
-                  ltrIsolate(p.phone),
-                ].join(' · '),
-                // Was forced LTR: the Arabic date then ran into the
-                // phone number ("1/1/1996 · +49…" read "11512…").
-                textAlign: TextAlign.start,
-                style: const TextStyle(fontSize: AppText.s, color: AppColors.muted)),
+              [fmtDate(context, numericDate, p.birthDate!), ltrIsolate(p.phone)].join(' · '),
+              textAlign: TextAlign.start,
+              style: const TextStyle(fontSize: 12, color: HululDesign.clientMuted),
+            ),
           ])
-        : Text(t.arrNeedProfile,
+        : Text(
+            t.arrNeedProfile,
             style: TextStyle(
-                fontSize: AppText.s,
-                color: error ? AppColors.error : AppColors.ink,
-                fontWeight: error ? FontWeight.w700 : FontWeight.w400));
-    // Final check 2026-11-26: on a 360 px phone the long German text was
-    // squeezed into a thin column next to the button; the button now sits
-    // under the text when the data is still missing.
-    return AppCard(
+              fontSize: 13,
+              color: error ? const Color(0xFFB54745) : HululDesign.clientInk,
+              fontWeight: error ? FontWeight.w700 : FontWeight.w400,
+            ),
+          );
+    return HululPanel(
       key: const Key('arr-profile'),
+      color: HululDesign.clientSurface,
+      borderColor: error ? const Color(0xFFB54745) : HululDesign.clientLine,
+      padding: const EdgeInsets.all(14),
       child: ready
           ? Row(children: [
               avatar,
               const SizedBox(width: 12),
               Expanded(child: info),
               const SizedBox(width: 8),
-              TextButton(onPressed: () => context.push('/profile'), child: Text(t.profileEdit)),
+              TextButton(
+                onPressed: () => context.push('/profile'),
+                child: Text(t.profileEdit),
+              ),
             ])
           : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Row(children: [avatar, const SizedBox(width: 12), Expanded(child: info)]),
-              const SizedBox(height: 10),
+              Row(children: [
+                avatar,
+                const SizedBox(width: 12),
+                Expanded(child: info),
+              ]),
+              const SizedBox(height: 12),
               FilledButton(
                 key: const Key('arr-fill-profile'),
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(44)),
+                style: FilledButton.styleFrom(
+                  backgroundColor: HululDesign.clientPrimary,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size.fromHeight(44),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
                 onPressed: () => context.push('/profile'),
                 child: Text(t.profileFill),
               ),
@@ -526,7 +594,7 @@ class _ProfileBox extends StatelessWidget {
   }
 }
 
-/// "بدك موعد عند": the place picked in the directory.
+/// The place selected from the service directory.
 class _WishedPlaceCard extends StatelessWidget {
   const _WishedPlaceCard({required this.text, required this.onRemove});
 
@@ -536,59 +604,123 @@ class _WishedPlaceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    return Container(
+    return HululPanel(
       padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 4, 10),
-      decoration: BoxDecoration(
-        color: AppColors.softBlue,
-        borderRadius: BorderRadius.circular(AppRadius.button),
-        border: Border.all(color: AppColors.line),
-      ),
+      color: HululDesign.clientRaised,
+      borderColor: HululDesign.clientLine,
       child: Row(children: [
-        const Icon(Icons.place_outlined, color: AppColors.primary),
+        const Icon(Icons.place_outlined, color: HululDesign.clientPrimary),
         const SizedBox(width: 10),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(t.arrWishedPlace, style: const TextStyle(fontSize: AppText.s, color: AppColors.muted)),
-            Text(text,
-                textDirection: TextDirection.ltr,
-                style: const TextStyle(fontWeight: FontWeight.w700)),
+            Text(t.arrWishedPlace,
+                style: const TextStyle(fontSize: 11, color: HululDesign.clientMuted)),
+            Text(
+              text,
+              textDirection: TextDirection.ltr,
+              style: const TextStyle(
+                  color: HululDesign.clientInk, fontWeight: FontWeight.w700),
+            ),
           ]),
         ),
         IconButton(
           tooltip: t.attRemove,
           onPressed: onRemove,
-          icon: const Icon(Icons.close, color: AppColors.muted),
+          icon: const Icon(Icons.close, color: HululDesign.clientMuted),
         ),
       ]),
     );
   }
 }
 
-/// Hulul books with the client's own data; a Vollmacht lets the office act
-/// for him without asking for every number again (owner round 9).
+/// Explains when the office may act on the client's behalf.
 class _VollmachtHint extends StatelessWidget {
   const _VollmachtHint();
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    return Container(
+    return HululPanel(
       padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 6, 10),
-      decoration: BoxDecoration(
-        color: AppColors.softBlue,
-        borderRadius: BorderRadius.circular(AppRadius.button),
-        border: Border.all(color: AppColors.line),
-      ),
+      color: HululDesign.clientRaised,
+      borderColor: HululDesign.clientRaised,
       child: Row(children: [
-        const Icon(Icons.verified_user_outlined, color: AppColors.primary),
+        const Icon(Icons.verified_user_outlined, color: HululDesign.clientPrimary),
         const SizedBox(width: 10),
-        Expanded(child: Text(t.arrVollmachtHint, style: const TextStyle(fontSize: AppText.s, height: 1.5))),
+        Expanded(
+          child: Text(
+            t.arrVollmachtHint,
+            style: const TextStyle(fontSize: 12, height: 1.5, color: HululDesign.clientInk),
+          ),
+        ),
         TextButton(
           key: const Key('arr-vollmacht'),
           onPressed: () => context.push('/vollmacht'),
           child: Text(t.arrVollmachtBtn),
         ),
       ]),
+    );
+  }
+}
+
+/// Selectable option used by the appointment-arrangement flow.
+class _ArrangeChoice extends StatelessWidget {
+  const _ArrangeChoice({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.icon,
+    this.expand = false,
+  });
+
+  final bool expand;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = selected ? HululDesign.clientPrimaryDeep : HululDesign.clientInk;
+    return Material(
+      color: selected ? HululDesign.clientRaised : HululDesign.clientSurface,
+      shape: StadiumBorder(
+        side: BorderSide(
+          color: selected ? HululDesign.clientPrimary : HululDesign.clientLine,
+          width: selected ? 1.5 : 1,
+        ),
+      ),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 18,
+                    color: selected ? HululDesign.clientPrimary : HululDesign.clientMuted),
+                const SizedBox(width: 6),
+              ],
+              if (expand)
+                Flexible(child: Text(label, textAlign: TextAlign.center, style: TextStyle(
+                  color: fg, fontWeight: FontWeight.w700, fontSize: 13,
+                )))
+              else
+                Text(label, style: TextStyle(
+                  color: fg, fontWeight: FontWeight.w700, fontSize: 13,
+                )),
+              if (selected && icon == null) ...[
+                const SizedBox(width: 6),
+                const Icon(Icons.check, size: 16, color: HululDesign.clientPrimary),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
