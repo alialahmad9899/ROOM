@@ -7,8 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/format.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/choice_pill.dart';
+import '../../../core/design/hulul_design.dart';
 import '../../../core/widgets/clock24.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../profile/data/profile_repository.dart';
@@ -139,85 +138,168 @@ class LettersScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(t.lettersTitle)),
-      body: ListView(padding: const EdgeInsets.all(AppSpace.m), children: [
-        Container(
-          padding: const EdgeInsets.all(13),
-          decoration: BoxDecoration(
-            color: AppColors.softBlue,
-            borderRadius: BorderRadius.circular(AppRadius.tile),
-            border: Border.all(color: AppColors.line),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(Icons.edit_note_outlined, color: AppColors.primary, size: 21),
-              const SizedBox(width: 9),
-              Expanded(
-                child: Text(
-                  t.lettersIntro,
-                  style: const TextStyle(
-                    color: AppColors.ink,
-                    height: 1.5,
-                    fontSize: AppText.s,
+      backgroundColor: HululDesign.clientCanvas,
+      appBar: AppBar(
+        title: Text(t.lettersTitle, style: const TextStyle(fontWeight: FontWeight.w800)),
+        backgroundColor: HululDesign.clientCanvas,
+        foregroundColor: HululDesign.clientInk,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+      ),
+      body: ListView(
+        padding: const EdgeInsetsDirectional.fromSTEB(18, 12, 18, 30),
+        children: [
+          HululPanel(
+            color: HululDesign.clientRaised,
+            borderColor: HululDesign.clientRaised,
+            padding: const EdgeInsets.all(15),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: HululDesign.clientSurface,
+                    borderRadius: BorderRadius.circular(12),
                   ),
+                  alignment: Alignment.center,
+                  child: const Icon(Icons.edit_document,
+                      color: HululDesign.clientPrimary),
                 ),
-              ),
-            ],
-          ),
-        ),
-        for (final g in LetterGroup.values) ...[
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Container(
-                width: 4,
-                height: 20,
-                decoration: BoxDecoration(
-                  color: AppColors.primary,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
-              const SizedBox(width: 9),
-              Icon(groupIcon(g), color: AppColors.primary, size: 20),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  groupTitle(t, g),
-                  style: const TextStyle(
-                    fontSize: AppText.m,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.ink,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          for (final tpl in letterTemplates)
-            if (tpl.group == g)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: AppCard(
-                  padding: EdgeInsets.zero,
-                  child: ListTile(
-                    key: ValueKey('letter-${tpl.id.name}'),
-                    title: Text(letterTitle(t, tpl.id),
-                        style: const TextStyle(fontWeight: FontWeight.w700)),
-                    trailing: Icon(
-                      Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    t.lettersIntro,
+                    style: const TextStyle(
+                      color: HululDesign.clientInk,
+                      height: 1.55,
+                      fontSize: 13,
                     ),
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                        builder: (_) => LetterFormScreen(template: tpl))),
                   ),
                 ),
+              ],
+            ),
+          ),
+          for (final g in LetterGroup.values) ...[
+            const SizedBox(height: 22),
+            HululSectionHeading(
+              title: groupTitle(t, g),
+              color: HululDesign.clientInk,
+              trailing: Icon(groupIcon(g), color: HululDesign.clientPrimary, size: 21),
+            ),
+            HululPanel(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  for (final tpl in letterTemplates.where((item) => item.group == g))
+                    _LetterTemplateRow(
+                      key: ValueKey('letter-${tpl.id.name}'),
+                      title: letterTitle(t, tpl.id),
+                      detail: letterMeaning(t, tpl.id),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => LetterFormScreen(template: tpl),
+                      )),
+                      showDivider: tpl != letterTemplates.where((item) => item.group == g).last,
+                    ),
+                ],
               ),
+            ),
+          ],
+          const SizedBox(height: 16),
+          Text(
+            t.lettersNote,
+            style: const TextStyle(
+              fontSize: 11,
+              color: HululDesign.clientMuted,
+              height: 1.55,
+            ),
+          ),
         ],
-        const SizedBox(height: 12),
-        Text(t.lettersNote, style: const TextStyle(fontSize: AppText.xs, color: AppColors.muted, height: 1.5)),
-      ]),
+      ),
     );
   }
+}
+
+class _LetterTemplateRow extends StatelessWidget {
+  const _LetterTemplateRow({
+    super.key,
+    required this.title,
+    required this.detail,
+    required this.onTap,
+    required this.showDivider,
+  });
+
+  final String title;
+  final String detail;
+  final VoidCallback onTap;
+  final bool showDivider;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        children: [
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(15, 13, 13, 13),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: HululDesign.clientRaised,
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      alignment: Alignment.center,
+                      child: const Icon(Icons.description_outlined,
+                          color: HululDesign.clientPrimary, size: 19),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: const TextStyle(
+                              color: HululDesign.clientInk,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            detail,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: HululDesign.clientMuted,
+                              fontSize: 12,
+                              height: 1.35,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Icon(
+                      Directionality.of(context) == TextDirection.rtl
+                          ? Icons.chevron_left
+                          : Icons.chevron_right,
+                      color: HululDesign.clientMuted,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (showDivider)
+            const Divider(height: 1, indent: 64, color: HululDesign.clientLine),
+        ],
+      );
 }
 
 class LetterFormScreen extends ConsumerStatefulWidget {
@@ -334,7 +416,7 @@ class _LetterFormScreenState extends ConsumerState<LetterFormScreen> {
         return Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, style: const TextStyle(fontSize: AppText.s, color: AppColors.muted)),
+            Text(label, style: const TextStyle(fontSize: 12, color: HululDesign.clientMuted)),
             const SizedBox(height: 4),
             OutlinedButton.icon(
               key: ValueKey('lf-${f.key}'),
@@ -348,11 +430,11 @@ class _LetterFormScreenState extends ConsumerState<LetterFormScreen> {
         return Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, style: const TextStyle(fontSize: AppText.s, color: AppColors.muted)),
+            Text(label, style: const TextStyle(fontSize: 12, color: HululDesign.clientMuted)),
             const SizedBox(height: 6),
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (final o in f.options)
-                ChoicePill(
+                _LetterChoice(
                   label: optionLabel(t, o),
                   selected: _v[f.key] == o,
                   onTap: () => setState(() => _v[f.key] = o),
@@ -366,7 +448,7 @@ class _LetterFormScreenState extends ConsumerState<LetterFormScreen> {
           contentPadding: EdgeInsets.zero,
           value: _v[f.key] == 'true',
           onChanged: (b) => setState(() => _v[f.key] = '$b'),
-          title: Text(fieldLabel(t, f.key), style: const TextStyle(fontSize: AppText.m)),
+          title: Text(fieldLabel(t, f.key), style: const TextStyle(fontSize: 14)),
         );
     }
   }
@@ -385,51 +467,58 @@ class _LetterFormScreenState extends ConsumerState<LetterFormScreen> {
     final letter = buildLetter(tpl.id, _v, name: _name.text.trim(), phone: profile?.phone ?? '');
     final hasSalute = tpl.fields.any((f) => f.key == 'anrede');
     Widget sectionTitle(String value) => Padding(
-          padding: const EdgeInsets.only(top: 2, bottom: 1),
-          child: Row(
-            children: [
-              Container(
-                width: 4,
-                height: 18,
-                decoration: BoxDecoration(
-                  color: AppColors.primary,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
-              const SizedBox(width: 9),
-              Expanded(
-                child: Text(
-                  value,
-                  style: const TextStyle(
-                    fontSize: AppText.m,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.ink,
-                  ),
-                ),
-              ),
-            ],
-          ),
+          padding: const EdgeInsets.only(top: 3, bottom: 3),
+          child: HululSectionHeading(title: value),
         );
 
-    return Scaffold(
-      appBar: AppBar(title: Text(letterTitle(t, tpl.id))),
-      body: ListView(padding: const EdgeInsets.all(AppSpace.m), children: [
-        Container(
-          padding: const EdgeInsets.all(13),
-          decoration: BoxDecoration(
-            color: AppColors.softBlue,
-            borderRadius: BorderRadius.circular(AppRadius.tile),
-            border: Border.all(color: AppColors.line),
+    return Theme(
+      data: Theme.of(context).copyWith(
+        scaffoldBackgroundColor: HululDesign.clientCanvas,
+        inputDecorationTheme: const InputDecorationTheme(
+          filled: true,
+          fillColor: HululDesign.clientSurface,
+          contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(13)),
+            borderSide: BorderSide(color: HululDesign.clientLine),
           ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(13)),
+            borderSide: BorderSide(color: HululDesign.clientLine),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(13)),
+            borderSide: BorderSide(color: HululDesign.clientPrimary, width: 1.5),
+          ),
+        ),
+      ),
+      child: Scaffold(
+      backgroundColor: HululDesign.clientCanvas,
+      appBar: AppBar(
+        title: Text(letterTitle(t, tpl.id), style: const TextStyle(fontWeight: FontWeight.w800)),
+        backgroundColor: HululDesign.clientCanvas,
+        foregroundColor: HululDesign.clientInk,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+      ),
+      body: ListView(padding: const EdgeInsetsDirectional.fromSTEB(18, 12, 18, 30), children: [
+        HululPanel(
+          color: HululDesign.clientRaised,
+          borderColor: HululDesign.clientRaised,
+          padding: const EdgeInsets.all(15),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.info_outline, color: AppColors.primary, size: 20),
-              const SizedBox(width: 9),
+              const Icon(Icons.info_outline, color: HululDesign.clientPrimary, size: 21),
+              const SizedBox(width: 11),
               Expanded(
                 child: Text(
                   letterMeaning(t, tpl.id),
-                  style: const TextStyle(height: 1.5, color: AppColors.ink, fontSize: AppText.s),
+                  style: const TextStyle(
+                    height: 1.55,
+                    color: HululDesign.clientInk,
+                    fontSize: 13,
+                  ),
                 ),
               ),
             ],
@@ -446,41 +535,38 @@ class _LetterFormScreenState extends ConsumerState<LetterFormScreen> {
           if (!(f.key == 'lastName' && (_v['anrede'] ?? 'none') == 'none') && f.visible(_v))
             _field(t, f),
         if (hasSalute)
-          Text(t.lfAnredeHint, style: const TextStyle(fontSize: AppText.xs, color: AppColors.muted)),
+          Text(t.lfAnredeHint, style: const TextStyle(fontSize: 11, color: HululDesign.clientMuted)),
         if (tpl.id == LetterId.cancelContract && paperOnlyContracts.contains(_v['contract'])) ...[
           const SizedBox(height: 10),
           Container(
             key: const Key('letter-paper-only'),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.errorSoft,
-              borderRadius: BorderRadius.circular(AppRadius.button),
+              color: const Color(0xFFF9E8E6),
+              borderRadius: BorderRadius.circular(14),
             ),
             child: Text(_v['contract'] == 'job' ? t.lwPaperJob : t.lwPaperFlat,
-                style: const TextStyle(color: AppColors.error, fontWeight: FontWeight.w600, height: 1.5)),
+                style: const TextStyle(color: const Color(0xFFB54745), fontWeight: FontWeight.w600, height: 1.5)),
           ),
         ],
         const SizedBox(height: 16),
         sectionTitle(t.lettersPreview),
         const SizedBox(height: 8),
-        Container(
+        HululPanel(
           key: const Key('letter-preview'),
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(AppRadius.card),
-            border: Border.all(color: ready ? AppColors.primary : AppColors.line),
-          ),
+          padding: const EdgeInsets.all(17),
+          color: HululDesign.clientSurface,
+          borderColor: ready ? HululDesign.clientPrimary : HululDesign.clientLine,
           child: Directionality(
             textDirection: TextDirection.ltr,
             child: SelectableText('${t.lettersSubject}: ${letter.subject}\n\n${letter.body}',
-                style: const TextStyle(height: 1.5, fontSize: AppText.m)),
+                style: const TextStyle(height: 1.5, fontSize: 14)),
           ),
         ),
         if (!ready)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text(t.lettersFillFirst, style: const TextStyle(color: AppColors.error)),
+            child: Text(t.lettersFillFirst, style: const TextStyle(color: const Color(0xFFB54745))),
           ),
         const SizedBox(height: 12),
         Wrap(spacing: 8, runSpacing: 8, children: [
@@ -525,9 +611,55 @@ class _LetterFormScreenState extends ConsumerState<LetterFormScreen> {
           ),
         ]),
         const SizedBox(height: 12),
-        Text(t.lettersNote, style: const TextStyle(fontSize: AppText.xs, color: AppColors.muted, height: 1.5)),
-        const SizedBox(height: AppSpace.l),
+        Text(t.lettersNote, style: const TextStyle(fontSize: 11, color: HululDesign.clientMuted, height: 1.5)),
+        const SizedBox(height: 26),
       ]),
     );
   }
+}
+
+/// Choice control for letter fields, visually distinct from ordinary buttons.
+class _LetterChoice extends StatelessWidget {
+  const _LetterChoice({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: selected ? HululDesign.clientRaised : HululDesign.clientSurface,
+        shape: StadiumBorder(
+          side: BorderSide(
+            color: selected ? HululDesign.clientPrimary : HululDesign.clientLine,
+            width: selected ? 1.5 : 1,
+          ),
+        ),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Text(
+                label,
+                style: TextStyle(
+                  color: selected ? HululDesign.clientPrimaryDeep : HululDesign.clientInk,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              if (selected) ...[
+                const SizedBox(width: 6),
+                const Icon(Icons.check, size: 15, color: HululDesign.clientPrimary),
+              ],
+            ]),
+          ),
+        ),
+      );
 }
