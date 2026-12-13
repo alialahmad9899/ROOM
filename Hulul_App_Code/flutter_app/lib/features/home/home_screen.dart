@@ -80,17 +80,18 @@ class HomeScreen extends ConsumerWidget {
           children: [
             const HululMark(key: Key('home-logo'), height: 28),
             const SizedBox(width: 9),
-            Flexible(
-              child: Text.rich(
-                TextSpan(children: [
-                  TextSpan(
-                    text: t.brandA,
-                    style: const TextStyle(
-                      color: HululDesign.clientInk,
-                      fontWeight: FontWeight.w800,
+            if (MediaQuery.sizeOf(context).width >= 420 &&
+                MediaQuery.textScalerOf(context).scale(16) <= 18)
+              Flexible(
+                child: Text.rich(
+                  TextSpan(children: [
+                    TextSpan(
+                      text: t.brandA,
+                      style: const TextStyle(
+                        color: HululDesign.clientInk,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                  ),
-                  if (MediaQuery.sizeOf(context).width >= 380)
                     TextSpan(
                       text: ' ${t.brandB}',
                       style: const TextStyle(
@@ -98,11 +99,11 @@ class HomeScreen extends ConsumerWidget {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                ]),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                  ]),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-            ),
           ],
         ),
         actions: const [
