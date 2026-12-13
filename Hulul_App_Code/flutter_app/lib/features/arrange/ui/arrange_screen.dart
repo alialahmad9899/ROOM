@@ -328,7 +328,7 @@ class _ArrangeScreenState extends ConsumerState<ArrangeScreen> {
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
                     child: Text(c == ArrangeCategory.doctor ? t.refFileMissing : t.docFileMissing,
-                        style: const TextStyle(color: const Color(0xFFB54745), fontSize: 12)),
+                        style: const TextStyle(color: Color(0xFFB54745), fontSize: 12)),
                   ),
               ],
             ],
