@@ -622,7 +622,6 @@ class _LetterFormScreenState extends ConsumerState<LetterFormScreen> {
 /// Choice control for letter fields, visually distinct from ordinary buttons.
 class _LetterChoice extends StatelessWidget {
   const _LetterChoice({
-    super.key,
     required this.label,
     required this.selected,
     required this.onTap,
