@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
-import '../../../core/theme/app_theme.dart';
+import '../../../core/design/hulul_design.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/auth_repository.dart';
@@ -84,17 +84,66 @@ class _StaffScreenState extends ConsumerState<StaffScreen> {
     final t = AppLocalizations.of(context);
     final ok = await showDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
-        title: Text(t.staffRemoveAsk(m.name.isEmpty ? m.email : m.name)),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t.cancel)),
-          FilledButton(
-            key: const Key('staff-remove-ok'),
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
-            onPressed: () => Navigator.pop(c, true),
-            child: Text(t.staffRemove),
+      builder: (c) => Dialog(
+        backgroundColor: HululDesign.officeSurface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: HululDesign.officeLine),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Icon(
+                Icons.person_remove_alt_1_outlined,
+                color: Color(0xFFB54745),
+                size: 30,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                t.staffRemoveAsk(m.name.isEmpty ? m.email : m.name),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: HululDesign.officeInk,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: HululDesign.officeInk,
+                        side: const BorderSide(color: HululDesign.officeLine),
+                        minimumSize: const Size.fromHeight(46),
+                      ),
+                      onPressed: () => Navigator.pop(c, false),
+                      child: Text(t.cancel),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton(
+                      key: const Key('staff-remove-ok'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFFB54745),
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size.fromHeight(46),
+                      ),
+                      onPressed: () => Navigator.pop(c, true),
+                      child: Text(t.staffRemove),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
     if (ok == true) await _set(m.email, false);
@@ -104,118 +153,223 @@ class _StaffScreenState extends ConsumerState<StaffScreen> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final list = ref.watch(staffListProvider);
-    return Scaffold(
-      appBar: AppBar(title: Text(t.staffTitle)),
-      body: ListView(padding: const EdgeInsets.all(AppSpace.m), children: [
-        Container(
-          padding: const EdgeInsets.all(13),
-          decoration: BoxDecoration(
-            color: AppColors.softBlue,
-            borderRadius: BorderRadius.circular(AppRadius.tile),
-            border: Border.all(color: AppColors.line),
+    return Theme(
+      data: Theme.of(context).copyWith(
+        scaffoldBackgroundColor: HululDesign.officeCanvas,
+        inputDecorationTheme: const InputDecorationTheme(
+          filled: true,
+          fillColor: HululDesign.officeCanvas,
+          contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(12)),
+            borderSide: BorderSide(color: HululDesign.officeLine),
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(Icons.info_outline, color: AppColors.primary, size: 20),
-              const SizedBox(width: 9),
-              Expanded(
-                child: Text(
-                  t.staffSub,
-                  style: const TextStyle(color: AppColors.ink, height: 1.45, fontSize: AppText.s),
-                ),
-              ),
-            ],
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(12)),
+            borderSide: BorderSide(color: HululDesign.officeLine),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(12)),
+            borderSide: BorderSide(color: HululDesign.officePrimary, width: 1.5),
           ),
         ),
-        const SizedBox(height: 12),
-        AppCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                t.staffEmail,
-                style: const TextStyle(
-                  color: AppColors.ink,
-                  fontWeight: FontWeight.w700,
+      ),
+      child: Scaffold(
+      backgroundColor: HululDesign.officeCanvas,
+      appBar: AppBar(
+        title: Text(t.staffTitle, style: const TextStyle(
+          color: HululDesign.officeInk,
+          fontWeight: FontWeight.w800,
+        )),
+        backgroundColor: HululDesign.officeCanvas,
+        foregroundColor: HululDesign.officeInk,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+      ),
+      body: ListView(
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 16, 28),
+        children: [
+          HululPanel(
+            color: HululDesign.officeRaised,
+            borderColor: HululDesign.officeRaised,
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.info_outline,
+                    color: HululDesign.officePrimary, size: 21),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Text(
+                    t.staffSub,
+                    style: const TextStyle(
+                      color: HululDesign.officeInk,
+                      height: 1.5,
+                      fontSize: 12,
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 7),
-              TextField(
-                key: const Key('staff-email'),
-                controller: _email,
-                keyboardType: TextInputType.emailAddress,
-                textDirection: TextDirection.ltr,
-                onChanged: (_) => setState(() {}),
-                decoration: InputDecoration(hintText: t.staffEmail),
-              ),
-              const SizedBox(height: 10),
-              FilledButton.icon(
-                key: const Key('staff-add'),
-                onPressed: _busy || !emailLooksRight(_email.text)
-                    ? null
-                    : () => _set(_email.text, true),
-                icon: const Icon(Icons.person_add_alt_1),
-                label: Text(t.staffAdd),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-        const SizedBox(height: 18),
-        switch (list) {
-          AsyncData(:final value) when value.isEmpty => Text(t.staffNone),
-          AsyncData(:final value) => AppCard(
-              padding: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  for (var i = 0; i < value.length; i++) ...[
-                    if (i > 0) const Divider(height: 1, indent: 64),
-                    ListTile(
-                      key: ValueKey('staff-${value[i].id}'),
-                      contentPadding: const EdgeInsetsDirectional.fromSTEB(12, 6, 8, 6),
-                      leading: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: AppColors.softBlue,
-                          borderRadius: BorderRadius.circular(AppRadius.button),
+          const SizedBox(height: 16),
+          HululSectionHeading(
+            title: t.staffAdd,
+            color: HululDesign.officeInk,
+            mutedColor: HululDesign.officeMuted,
+          ),
+          HululPanel(
+            color: HululDesign.officeSurface,
+            borderColor: HululDesign.officeLine,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  t.staffEmail,
+                  style: const TextStyle(
+                    color: HululDesign.officeInk,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  key: const Key('staff-email'),
+                  controller: _email,
+                  keyboardType: TextInputType.emailAddress,
+                  textDirection: TextDirection.ltr,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    hintText: t.staffEmail,
+                    border: InputBorder.none,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  key: const Key('staff-add'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: HululDesign.officePrimary,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                  onPressed: _busy || !emailLooksRight(_email.text)
+                      ? null
+                      : () => _set(_email.text, true),
+                  icon: const Icon(Icons.person_add_alt_1),
+                  label: Text(t.staffAdd),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 22),
+          HululSectionHeading(
+            title: t.staffTitle,
+            color: HululDesign.officeInk,
+          ),
+          switch (list) {
+            AsyncData(:final value) when value.isEmpty => HululPanel(
+                color: HululDesign.officeSurface,
+                borderColor: HululDesign.officeLine,
+                child: Row(
+                  children: [
+                    const Icon(Icons.group_outlined,
+                        color: HululDesign.officeMuted, size: 24),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        t.staffNone,
+                        style: const TextStyle(
+                          color: HululDesign.officeMuted,
+                          height: 1.4,
                         ),
-                        alignment: Alignment.center,
-                        child: Icon(
-                          value[i].role == 'admin' ? Icons.shield_outlined : Icons.badge_outlined,
-                          color: AppColors.primary,
-                        ),
                       ),
-                      title: Text(
-                        value[i].name.isEmpty ? value[i].email : value[i].name,
-                        style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
-                      ),
-                      subtitle: Text(
-                        value[i].role == 'admin'
-                            ? '${value[i].email} · ${t.staffAdmin}'
-                            : value[i].email,
-                        textDirection: TextDirection.ltr,
-                        style: const TextStyle(fontSize: AppText.s, color: AppColors.muted),
-                      ),
-                      trailing: value[i].role == 'admin'
-                          ? null
-                          : TextButton(
-                              key: ValueKey('staff-remove-${value[i].id}'),
-                              onPressed: _busy ? null : () => _remove(value[i]),
-                              child: Text(
-                                t.staffRemove,
-                                style: const TextStyle(color: AppColors.error),
-                              ),
-                            ),
                     ),
                   ],
-                ],
+                ),
               ),
-            ),
-          AsyncError() => Text(t.staffNeedsServer, style: const TextStyle(color: AppColors.muted)),
-          _ => const LoadingView(),
-        },
-      ]),
+            AsyncData(:final value) => HululPanel(
+                color: HululDesign.officeSurface,
+                borderColor: HululDesign.officeLine,
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    for (var i = 0; i < value.length; i++) ...[
+                      if (i > 0)
+                        const Padding(
+                          padding: EdgeInsetsDirectional.only(start: 66, end: 14),
+                          child: Divider(height: 1, color: HululDesign.officeLine),
+                        ),
+                      ListTile(
+                        key: ValueKey('staff-${value[i].id}'),
+                        contentPadding:
+                            const EdgeInsetsDirectional.fromSTEB(13, 7, 9, 7),
+                        leading: Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            color: HululDesign.officeRaised,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          alignment: Alignment.center,
+                          child: Icon(
+                            value[i].role == 'admin'
+                                ? Icons.shield_outlined
+                                : Icons.badge_outlined,
+                            color: HululDesign.officePrimary,
+                          ),
+                        ),
+                        title: Text(
+                          value[i].name.isEmpty ? value[i].email : value[i].name,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: HululDesign.officeInk,
+                          ),
+                        ),
+                        subtitle: Text(
+                          value[i].role == 'admin'
+                              ? '${value[i].email} · ${t.staffAdmin}'
+                              : value[i].email,
+                          textDirection: TextDirection.ltr,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: HululDesign.officeMuted,
+                          ),
+                        ),
+                        trailing: value[i].role == 'admin'
+                            ? null
+                            : TextButton(
+                                key: ValueKey('staff-remove-${value[i].id}'),
+                                onPressed:
+                                    _busy ? null : () => _remove(value[i]),
+                                child: Text(
+                                  t.staffRemove,
+                                  style: const TextStyle(
+                                    color: Color(0xFFB54745),
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            AsyncError() => HululPanel(
+                color: HululDesign.officeSurface,
+                borderColor: HululDesign.officeLine,
+                child: Text(
+                  t.staffNeedsServer,
+                  style: const TextStyle(color: Color(0xFFB54745)),
+                ),
+              ),
+            _ => const Padding(
+                padding: EdgeInsets.all(18),
+                child: Center(child: LoadingView()),
+              ),
+          },
+        ],
+      ),
+      ),
     );
   }
 }
