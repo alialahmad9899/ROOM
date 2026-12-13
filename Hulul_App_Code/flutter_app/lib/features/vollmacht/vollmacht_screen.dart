@@ -12,8 +12,8 @@ import 'package:printing/printing.dart';
 
 import '../../core/drafts.dart';
 import '../../core/form_draft.dart';
+import '../../core/design/hulul_design.dart';
 import '../../core/server_config.dart';
-import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../auth/auth_repository.dart';
 import '../chat/ui/send_to_office.dart';
@@ -356,53 +356,78 @@ class _VollmachtScreenState extends ConsumerState<VollmachtScreen> {
     final p = ref.watch(profileProvider).value;
     final card = ref.watch(myCardProvider).value;
     if (p != null && card != null) _prefill(p, card);
-    final label = Theme.of(context).textTheme.titleSmall?.copyWith(
-      fontWeight: FontWeight.w800,
-      fontSize: AppText.m,
-      color: AppColors.ink,
-    );
     Widget head(String value) => Padding(
-          padding: const EdgeInsets.only(top: 18, bottom: 9),
-          child: Row(
-            children: [
-              Container(
-                width: 4,
-                height: 20,
-                decoration: BoxDecoration(
-                  color: AppColors.primary,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
-              const SizedBox(width: 9),
-              Expanded(child: Text(value, style: label)),
-            ],
-          ),
+          padding: const EdgeInsets.only(top: 20, bottom: 10),
+          child: HululSectionHeading(title: value),
         );
-    return Scaffold(
-      appBar: AppBar(title: Text(t.vmTitle)),
+    return Theme(
+      data: Theme.of(context).copyWith(
+        scaffoldBackgroundColor: HululDesign.clientCanvas,
+        inputDecorationTheme: const InputDecorationTheme(
+          filled: true,
+          fillColor: HululDesign.clientSurface,
+          contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(13)),
+            borderSide: BorderSide(color: HululDesign.clientLine),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(13)),
+            borderSide: BorderSide(color: HululDesign.clientLine),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(13)),
+            borderSide: BorderSide(color: HululDesign.clientPrimary, width: 1.5),
+          ),
+          errorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(13)),
+            borderSide: BorderSide(color: Color(0xFFB54745)),
+          ),
+          focusedErrorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(13)),
+            borderSide: BorderSide(color: Color(0xFFB54745), width: 1.5),
+          ),
+        ),
+      ),
+      child: Scaffold(
+      backgroundColor: HululDesign.clientCanvas,
+      appBar: AppBar(
+        title: Text(t.vmTitle, style: const TextStyle(fontWeight: FontWeight.w800)),
+        backgroundColor: HululDesign.clientCanvas,
+        foregroundColor: HululDesign.clientInk,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+      ),
       body: ListView(
           physics: _signing ? const NeverScrollableScrollPhysics() : null,
-          padding: const EdgeInsets.all(AppSpace.m),
+          padding: const EdgeInsetsDirectional.fromSTEB(18, 12, 18, 30),
           children: [
-        Container(
-          padding: const EdgeInsets.all(13),
-          decoration: BoxDecoration(
-            color: AppColors.softBlue,
-            borderRadius: BorderRadius.circular(AppRadius.tile),
-            border: Border.all(color: AppColors.line),
-          ),
+        HululPanel(
+          color: HululDesign.clientRaised,
+          borderColor: HululDesign.clientRaised,
+          padding: const EdgeInsets.all(15),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.assignment_ind_outlined, color: AppColors.primary, size: 21),
-              const SizedBox(width: 9),
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: HululDesign.clientSurface,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                alignment: Alignment.center,
+                child: const Icon(Icons.assignment_ind_outlined,
+                    color: HululDesign.clientPrimary, size: 22),
+              ),
+              const SizedBox(width: 11),
               Expanded(
                 child: Text(
                   t.vmIntro,
                   style: const TextStyle(
-                    color: AppColors.ink,
-                    height: 1.5,
-                    fontSize: AppText.s,
+                    color: HululDesign.clientInk,
+                    height: 1.55,
+                    fontSize: 13,
                   ),
                 ),
               ),
@@ -420,16 +445,12 @@ class _VollmachtScreenState extends ConsumerState<VollmachtScreen> {
               errorText: _showErrors && _missing.contains('name') ? t.vmNameErr : null),
         ),
         head(t.vmBirth),
-        Container(
+        HululPanel(
           padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(AppRadius.tile),
-            border: Border.all(
-              color: _showErrors && _birth == null ? AppColors.error : AppColors.line,
-              width: _showErrors && _birth == null ? 1.5 : 1,
-            ),
-          ),
+          color: HululDesign.clientSurface,
+          borderColor: _showErrors && _birth == null
+              ? const Color(0xFFB54745)
+              : HululDesign.clientLine,
           child: SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
@@ -437,7 +458,7 @@ class _VollmachtScreenState extends ConsumerState<VollmachtScreen> {
               style: OutlinedButton.styleFrom(
                 alignment: AlignmentDirectional.centerStart,
                 side: BorderSide.none,
-                backgroundColor: AppColors.card,
+                backgroundColor: HululDesign.clientSurface,
               ),
               onPressed: _pickBirth,
               icon: const Icon(Icons.cake_outlined),
@@ -448,7 +469,7 @@ class _VollmachtScreenState extends ConsumerState<VollmachtScreen> {
         if (_showErrors && _birth == null)
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text(t.required, style: const TextStyle(color: AppColors.error, fontSize: AppText.s)),
+            child: Text(t.required, style: const TextStyle(color: const Color(0xFFB54745), fontSize: 12)),
           ),
         head(t.vmAddress),
         TextField(
@@ -494,19 +515,16 @@ class _VollmachtScreenState extends ConsumerState<VollmachtScreen> {
           ),
         ]),
         head(t.vmScope),
-        Container(
+        HululPanel(
           key: const Key('vm-scope-all'),
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: AppColors.softBlue,
-            borderRadius: BorderRadius.circular(AppRadius.tile),
-            border: Border.all(color: AppColors.line),
-          ),
+          padding: const EdgeInsets.all(15),
+          color: HululDesign.clientRaised,
+          borderColor: HululDesign.clientRaised,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.public_outlined, color: AppColors.primary, size: 21),
+                const Icon(Icons.public_outlined, color: HululDesign.clientPrimary, size: 21),
                 const SizedBox(width: 9),
                 Expanded(
                   child: Text(
@@ -514,7 +532,7 @@ class _VollmachtScreenState extends ConsumerState<VollmachtScreen> {
                     style: const TextStyle(
                       fontWeight: FontWeight.w800,
                       height: 1.4,
-                      color: AppColors.primaryStrong,
+                      color: HululDesign.clientPrimaryDeep,
                     ),
                   ),
                 ),
@@ -525,8 +543,8 @@ class _VollmachtScreenState extends ConsumerState<VollmachtScreen> {
               t.vmScopeAllText,
               style: const TextStyle(
                 height: 1.6,
-                fontSize: AppText.s,
-                color: AppColors.ink,
+                fontSize: 12,
+                color: HululDesign.clientInk,
               ),
             ),
           ]),
@@ -544,8 +562,8 @@ class _VollmachtScreenState extends ConsumerState<VollmachtScreen> {
           ),
         ),
         const SizedBox(height: 4),
-        Text(t.vmNote, style: const TextStyle(fontSize: AppText.s, color: AppColors.muted, height: 1.5)),
-        const SizedBox(height: AppSpace.l),
+        Text(t.vmNote, style: const TextStyle(fontSize: 12, color: HululDesign.clientMuted, height: 1.5)),
+        const SizedBox(height: 26),
         FilledButton.icon(
           key: const Key('vm-send'),
           onPressed: _sending ? null : _send,
@@ -554,11 +572,18 @@ class _VollmachtScreenState extends ConsumerState<VollmachtScreen> {
         ),
         const SizedBox(height: 8),
         OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: HululDesign.clientPrimary,
+            side: const BorderSide(color: HululDesign.clientLine),
+            minimumSize: const Size.fromHeight(48),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+          ),
           onPressed: _preview,
           icon: const Icon(Icons.picture_as_pdf_outlined),
           label: Text(t.vmPreview),
         ),
       ]),
+      ),
     );
   }
 }
@@ -607,9 +632,9 @@ class _SignaturePadState extends State<_SignaturePad> {
           key: const Key('vm-pad'),
           height: 170,
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(AppRadius.tile),
-            border: Border.all(color: AppColors.line, width: 1.5),
+            color: HululDesign.clientSurface,
+            borderRadius: BorderRadius.circular(15),
+            border: Border.all(color: HululDesign.clientLine, width: 1.5),
           ),
           child: Listener(
             onPointerDown: (d) {
@@ -627,7 +652,7 @@ class _SignaturePadState extends State<_SignaturePad> {
 
 void _paint(Canvas canvas, List<List<Offset>> strokes) {
   final p = Paint()
-    ..color = AppColors.primary
+    ..color = HululDesign.clientPrimary
     ..strokeWidth = 2.6
     ..strokeCap = StrokeCap.round
     ..strokeJoin = StrokeJoin.round
