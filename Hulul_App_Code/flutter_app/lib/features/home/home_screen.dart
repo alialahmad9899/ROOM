@@ -90,13 +90,14 @@ class HomeScreen extends ConsumerWidget {
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  TextSpan(
-                    text: ' ${t.brandB}',
-                    style: const TextStyle(
-                      color: HululDesign.clientPrimary,
-                      fontWeight: FontWeight.w700,
+                  if (MediaQuery.sizeOf(context).width >= 380)
+                    TextSpan(
+                      text: ' ${t.brandB}',
+                      style: const TextStyle(
+                        color: HululDesign.clientPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
                 ]),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
