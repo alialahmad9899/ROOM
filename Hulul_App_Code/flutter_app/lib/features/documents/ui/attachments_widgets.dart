@@ -178,7 +178,7 @@ class AttachmentsPicker extends StatelessWidget {
                   key: const Key('att-add'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: HululDesign.clientPrimary,
-                    backgroundColor: surface,
+                    backgroundColor: HululDesign.clientSurface,
                     side: BorderSide(
                       color: error ? errorColor : HululDesign.clientLine,
                       width: error ? 1.5 : 1,
@@ -404,7 +404,7 @@ class _FileRow extends StatelessWidget {
     return Container(
       padding: const EdgeInsetsDirectional.only(start: 12),
       decoration: BoxDecoration(
-        color: HululDesign.clientSurface,
+        color: surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: line),
       ),
@@ -436,7 +436,7 @@ class _FileRow extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textDirection: TextDirection.ltr,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: ink,
                       fontWeight: FontWeight.w700,
                       fontSize: 13,
@@ -445,7 +445,7 @@ class _FileRow extends StatelessWidget {
                   const SizedBox(height: 3),
                   Text(
                     size,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       color: muted,
                     ),
