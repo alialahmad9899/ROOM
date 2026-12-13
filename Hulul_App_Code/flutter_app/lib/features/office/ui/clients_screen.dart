@@ -1253,38 +1253,134 @@ class _SubscriptionCard extends ConsumerWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setD) => AlertDialog(
-          title: Text(t.officeSubOn),
-          content: Column(mainAxisSize: MainAxisSize.min, children: [
-            Row(children: [
-              Expanded(child: Text(t.planPeopleCount(people, people - 1))),
-              IconButton(
-                  onPressed: people > 1 ? () => setD(() => people--) : null,
-                  icon: const Icon(Icons.remove_circle_outline)),
-              IconButton(
-                  key: const Key('client-sub-plus'),
-                  onPressed: people < maxPeople ? () => setD(() => people++) : null,
-                  icon: const Icon(Icons.add_circle_outline)),
-            ]),
-            SegmentedButton<Billing>(
-              segments: [
-                ButtonSegment(value: Billing.monthly, label: Text(t.planMonthly)),
-                ButtonSegment(value: Billing.yearly, label: Text(t.planYearly)),
-              ],
-              selected: {billing},
-              onSelectionChanged: (v) => setD(() => billing = v.first),
+        builder: (ctx, setD) => Dialog(
+          backgroundColor: HululDesign.officeSurface,
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: const BorderSide(color: HululDesign.officeLine),
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 430),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: HululDesign.officeSuccessBg,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        alignment: Alignment.center,
+                        child: const Icon(
+                          Icons.workspace_premium_outlined,
+                          color: HululDesign.officeSuccess,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          t.officeSubOn,
+                          style: const TextStyle(
+                            color: HululDesign.officeInk,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  HululPanel(
+                    color: HululDesign.officeRaised,
+                    borderColor: HululDesign.officeRaised,
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            t.planPeopleCount(people, people - 1),
+                            style: const TextStyle(
+                              color: HululDesign.officeInk,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: t.cancel,
+                          onPressed: people > 1 ? () => setD(() => people--) : null,
+                          icon: const Icon(Icons.remove_circle_outline),
+                        ),
+                        IconButton(
+                          key: const Key('client-sub-plus'),
+                          tooltip: t.staffAdd,
+                          onPressed: people < maxPeople ? () => setD(() => people++) : null,
+                          icon: const Icon(Icons.add_circle_outline),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  SegmentedButton<Billing>(
+                    segments: [
+                      ButtonSegment(value: Billing.monthly, label: Text(t.planMonthly)),
+                      ButtonSegment(value: Billing.yearly, label: Text(t.planYearly)),
+                    ],
+                    selected: {billing},
+                    onSelectionChanged: (v) => setD(() => billing = v.first),
+                  ),
+                  const SizedBox(height: 14),
+                  HululPanel(
+                    color: HululDesign.officeRaised,
+                    borderColor: HululDesign.officeRaised,
+                    padding: const EdgeInsets.all(13),
+                    child: Text(
+                      '${t.planFirstPay}: ${euro(ctx, firstPayment(people, billing))}',
+                      style: const TextStyle(
+                        color: HululDesign.officePrimaryDeep,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: HululDesign.officeInk,
+                            side: const BorderSide(color: HululDesign.officeLine),
+                            minimumSize: const Size.fromHeight(46),
+                          ),
+                          onPressed: () => Navigator.pop(ctx, false),
+                          child: Text(t.cancel),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: FilledButton(
+                          key: const Key('client-sub-confirm'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: HululDesign.officePrimary,
+                            foregroundColor: Colors.white,
+                            minimumSize: const Size.fromHeight(46),
+                          ),
+                          onPressed: () => Navigator.pop(ctx, true),
+                          child: Text(t.officeSubOn),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 10),
-            Text('${t.planFirstPay}: ${euro(ctx, firstPayment(people, billing))}',
-                style: const TextStyle(fontWeight: FontWeight.w700)),
-          ]),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t.cancel)),
-            FilledButton(
-                key: const Key('client-sub-confirm'),
-                onPressed: () => Navigator.pop(ctx, true),
-                child: Text(t.officeSubOn)),
-          ],
+          ),
         ),
       ),
     );
