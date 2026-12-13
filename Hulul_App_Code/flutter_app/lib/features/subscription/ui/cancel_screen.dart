@@ -372,6 +372,7 @@ class _CancellationReceipt extends StatelessWidget {
         padding: const EdgeInsetsDirectional.fromSTEB(18, 12, 18, 28),
         children: [
           Container(
+            key: const Key('cancel-receipt'),
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: HululDesign.clientSuccessBg,
