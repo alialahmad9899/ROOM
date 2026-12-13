@@ -83,7 +83,13 @@ void main() {
     router.go('/interpret', extra: '');
     await tester.pumpAndSettle();
 
+    final appointmentChoice = find.byKey(const Key('int-appointment'));
+    await tester.ensureVisible(appointmentChoice);
+    await tester.tap(appointmentChoice);
+    await tester.pumpAndSettle();
+
     expect(find.byKey(const Key('int-place')), findsOneWidget);
+    expect(find.byKey(const Key('int-when')), findsOneWidget);
     expect(find.byKey(const Key('int-share')), findsNothing);
 
     final documentChoice = find.byKey(const Key('int-document'));
