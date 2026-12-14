@@ -273,6 +273,32 @@ class PointInTimeReplayTradeSimulator {
     }
 
     final quantity = sizing.quantity!;
+    var projectedRemainingQuantity = quantity;
+    for (var index = 0; index < targetExitPercentages.length; index++) {
+      final isLastTarget = index == targetExitPercentages.length - 1;
+      final allocatedQuantity = isLastTarget
+          ? projectedRemainingQuantity
+          : _roundDownToStep(
+              quantity * targetExitPercentages[index] / 100,
+              positionPolicy.quantityStep,
+            );
+      final quantityTolerance = positionPolicy.quantityStep * 1e-9;
+      if (!_isPositiveFinite(allocatedQuantity) ||
+          allocatedQuantity + quantityTolerance <
+              positionPolicy.minimumQuantity ||
+          allocatedQuantity > projectedRemainingQuantity + quantityTolerance) {
+        return _empty(
+          frame: frame,
+          signalAvailableAtUtc: signalAvailableAtUtc,
+          accountEquityQuote: accountEquityQuote,
+          status: ReplayTradeStatus.rejectedByRisk,
+          reason:
+              'توزيع الكمية الجزئية على الأهداف لا يحقق الحد الأدنى أو خطوة السوق.',
+        );
+      }
+      projectedRemainingQuantity -= allocatedQuantity;
+    }
+
     final entryFee = entryFill * quantity * costModel.feeRate;
     final entrySlippage =
         (entryFill - referenceOpen).abs() * quantity;

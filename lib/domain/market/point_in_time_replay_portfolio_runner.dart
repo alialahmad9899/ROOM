@@ -1,5 +1,6 @@
 import 'candle.dart';
 import 'market_interval.dart';
+import 'point_in_time_replay_entry_simulator.dart';
 import 'point_in_time_replay_frame.dart';
 import 'point_in_time_replay_runner.dart';
 import 'point_in_time_replay_trade_simulator.dart';
@@ -244,11 +245,15 @@ class PointInTimeReplayPortfolioRunner {
         }
       }
 
+      final stepEquity = tradeUpdate?.status == ReplayTradeStatus.open
+          ? equity + tradeUpdate!.netRealizedPnlQuote
+          : equity;
+
       yield PointInTimeReplayPortfolioStep(
         index: index,
         decisionTimeUtc: decision.decisionTimeUtc,
         event: event,
-        equityQuote: equity,
+        equityQuote: stepEquity,
         closedTradeCount: closedTrades,
         ambiguousSignalCount: ambiguousSignals,
         activeStrategy: pending?.assessment.strategy,

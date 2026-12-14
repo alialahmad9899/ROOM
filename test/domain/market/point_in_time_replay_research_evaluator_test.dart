@@ -75,8 +75,10 @@ void main() {
     expect(result.winnerCount, 2);
     expect(result.loserCount, 1);
     expect(result.winRate, closeTo(2 / 3, 1e-12));
-    expect(result.grossProfitQuote, 120);
-    expect(result.grossLossQuote, 50);
+    expect(result.grossProfitQuote, 122);
+    expect(result.grossLossQuote, 49);
+    expect(result.netWinningProfitQuote, 120);
+    expect(result.netLosingLossQuote, 50);
     expect(result.profitFactor, closeTo(2.4, 1e-12));
     expect(result.netProfitQuote, 70);
     expect(result.expectancyPerTradeQuote, closeTo(70 / 3, 1e-12));

@@ -213,6 +213,8 @@ class ReplayResearchMetrics {
     required this.winRate,
     required this.grossProfitQuote,
     required this.grossLossQuote,
+    required this.netWinningProfitQuote,
+    required this.netLosingLossQuote,
     required this.profitFactor,
     required this.netProfitQuote,
     required this.netReturnPercent,
@@ -236,8 +238,15 @@ class ReplayResearchMetrics {
   final int loserCount;
   final int breakevenCount;
   final double? winRate;
+  /// Gross winners and losers before commissions and slippage.
   final double grossProfitQuote;
   final double grossLossQuote;
+
+  /// Positive and negative net trade results after all recorded costs.
+  final double netWinningProfitQuote;
+  final double netLosingLossQuote;
+
+  /// Profit factor based on net winners and net losers after costs.
   final double? profitFactor;
   final double netProfitQuote;
   final double netReturnPercent;
@@ -311,12 +320,32 @@ class ReplayResearchEvaluator {
     final netResults = closedTrades
         .map((trade) => trade.netRealizedPnlQuote)
         .toList(growable: false);
+    for (final trade in allTrades) {
+      if ((trade.isClosed &&
+              (trade.closedAtUtc == null ||
+                  trade.entryBarOpenTimeUtc == null)) ||
+          (trade.status == ReplayTradeStatus.open &&
+              (trade.closedAtUtc != null ||
+                  trade.entryBarOpenTimeUtc == null))) {
+        throw StateError('Replay trade outcome has inconsistent position times.');
+      }
+    }
+
     final winners = netResults.where((value) => value > 0).toList();
     final losers = netResults.where((value) => value < 0).toList();
     final breakeven = netResults.length - winners.length - losers.length;
-    final grossProfit =
+    final grossResults = closedTrades
+        .map((trade) => trade.grossRealizedPnlQuote)
+        .toList(growable: false);
+    final grossProfit = grossResults
+        .where((value) => value > 0)
+        .fold<double>(0, (total, value) => total + value);
+    final grossLoss = grossResults
+        .where((value) => value < 0)
+        .fold<double>(0, (total, value) => total + value.abs());
+    final netWinningProfit =
         winners.fold<double>(0, (total, value) => total + value);
-    final grossLoss =
+    final netLosingLoss =
         losers.fold<double>(0, (total, value) => total + value.abs());
     final netProfit =
         netResults.fold<double>(0, (total, value) => total + value);
@@ -360,7 +389,7 @@ class ReplayResearchEvaluator {
         ? null
         : _bootstrapMeanInterval(
             netResults,
-            samples: bootstrapSamples,
+            bootstrapSamples: bootstrapSamples,
             randomSeed: randomSeed,
           );
     final benchmarkResult = benchmark?.evaluate(initialEquityQuote);
@@ -376,7 +405,11 @@ class ReplayResearchEvaluator {
       winRate: winRate,
       grossProfitQuote: grossProfit,
       grossLossQuote: grossLoss,
-      profitFactor: grossLoss == 0 ? null : grossProfit / grossLoss,
+      netWinningProfitQuote: netWinningProfit,
+      netLosingLossQuote: netLosingLoss,
+      profitFactor: netLosingLoss == 0
+          ? null
+          : netWinningProfit / netLosingLoss,
       netProfitQuote: netProfit,
       netReturnPercent: strategyReturn,
       expectancyPerTradeQuote: expectancy,

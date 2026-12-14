@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit_ai/domain/market/candle.dart';
 import 'package:orbit_ai/domain/market/market_interval.dart';
+import 'package:orbit_ai/domain/market/point_in_time_replay_entry_simulator.dart';
 import 'package:orbit_ai/domain/market/point_in_time_replay_frame.dart';
 import 'package:orbit_ai/domain/market/point_in_time_replay_portfolio_runner.dart';
 import 'package:orbit_ai/domain/market/point_in_time_replay_runner.dart';
