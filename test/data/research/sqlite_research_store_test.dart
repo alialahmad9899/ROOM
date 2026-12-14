@@ -396,4 +396,84 @@ void main() {
       throwsFormatException,
     );
   });
+
+  test('exports and restores all research tables with integrity verification', () async {
+    await store.saveNewsArticle(article());
+    await store.saveEconomicCalendarEvent(calendarEvent());
+    await store.saveJournalEntry(
+      ResearchJournalEntry(
+        entryId: 'backup-note-1',
+        kind: ResearchJournalEntryKind.note,
+        createdAtUtc: receivedAt,
+        title: 'ملاحظة للاختبار',
+        body: 'سجل محلي محفوظ.',
+        details: const {'topic': 'restore'},
+      ),
+    );
+    await store.saveModelVersion(
+      ResearchModelVersionRecord(
+        modelVersionId: 'backup-candidate-1',
+        strategyCode: 'trendFollowing',
+        versionLabel: 'candidate-1',
+        role: ResearchModelRole.candidate,
+        createdAtUtc: receivedAt,
+      ),
+    );
+
+    final backup = await store.exportBackupJson(
+      exportedAtUtc: DateTime.utc(2026, 12, 15, 13),
+    );
+    final restored = await SqliteResearchStore.open(
+      factory: databaseFactoryFfi,
+      databasePath: p.join(temporaryDirectory.path, 'restored.db'),
+    );
+    addTearDown(restored.close);
+
+    final report = await restored.importBackupJson(backup);
+    expect(report.importedRecords, 4);
+    expect(report.unchangedRecords, 0);
+    expect(await restored.countNewsArticles(), 1);
+    expect(await restored.countCalendarEvents(), 1);
+    expect(await restored.countJournalEntries(), 1);
+    expect((await restored.loadModelVersions()).single.modelVersionId,
+        'backup-candidate-1');
+
+    final repeat = await restored.importBackupJson(backup);
+    expect(repeat.importedRecords, 0);
+    expect(repeat.unchangedRecords, 4);
+  });
+
+  test('rejects a research backup with a modified record or unsupported format', () async {
+    final backup = jsonDecode(await store.exportBackupJson()) as Map<String, dynamic>;
+    final tables = backup['tables'] as Map<String, dynamic>;
+    tables['research_news_articles'] = [
+      {
+        'article_id': 'tampered',
+        'source_id': 'gdelt_doc_2',
+        'title': 'changed after checksum',
+        'url': 'https://news.example.com/tampered',
+        'publisher_domain': 'news.example.com',
+        'published_at_ms': null,
+        'provider_observed_at_ms': null,
+        'first_received_at_ms': receivedAt.millisecondsSinceEpoch,
+        'last_received_at_ms': receivedAt.millisecondsSinceEpoch,
+        'language': null,
+        'source_country': null,
+        'metadata_json': '{}',
+      },
+    ];
+    await expectLater(
+      store.importBackupJson(jsonEncode(backup)),
+      throwsFormatException,
+    );
+
+    final unsupported = jsonDecode(await store.exportBackupJson())
+        as Map<String, dynamic>;
+    unsupported['backupVersion'] = 999;
+    await expectLater(
+      store.importBackupJson(jsonEncode(unsupported)),
+      throwsFormatException,
+    );
+  });
+
 }

@@ -8,6 +8,18 @@ import '../../domain/research/research_models.dart';
 
 /// Separate durable store for news, economic events, reactions, the journal
 /// and model governance. It deliberately does not modify the candle database.
+class ResearchBackupImportReport {
+  const ResearchBackupImportReport({
+    required this.importedRecords,
+    required this.unchangedRecords,
+    required this.tableCounts,
+  });
+
+  final int importedRecords;
+  final int unchangedRecords;
+  final Map<String, int> tableCounts;
+}
+
 class SqliteResearchStore {
   SqliteResearchStore._(this._database);
 
@@ -920,6 +932,235 @@ class SqliteResearchStore {
       [modelVersionId],
     );
     return (rows.single['count']! as num).toInt();
+  }
+
+  static const _backupFormat = 'ORBIT_RESEARCH_BACKUP';
+  static const _backupVersion = 1;
+  static const _maximumBackupCharacters = 32 * 1024 * 1024;
+
+  static const List<String> _backupTables = [
+    'research_news_articles',
+    'economic_calendar_events',
+    'economic_calendar_revisions',
+    'market_event_reactions',
+    'research_model_versions',
+    'research_journal_entries',
+    'research_model_evaluations',
+    'research_model_drift_observations',
+    'research_model_review_audit',
+  ];
+
+  static const Map<String, String> _backupPrimaryKeys = {
+    'research_news_articles': 'article_id',
+    'economic_calendar_events': 'event_id',
+    'economic_calendar_revisions': 'revision_id',
+    'market_event_reactions': 'reaction_id',
+    'research_model_versions': 'model_version_id',
+    'research_journal_entries': 'entry_id',
+    'research_model_evaluations': 'evaluation_id',
+    'research_model_drift_observations': 'observation_id',
+    'research_model_review_audit': 'review_id',
+  };
+
+  /// Exports all research records without touching the market candle archive.
+  ///
+  /// The deterministic payload order and SHA-256 digest make corruption and
+  /// incompatible formats detectable before any import transaction begins.
+  Future<String> exportBackupJson({DateTime? exportedAtUtc}) async {
+    final exportedAt = exportedAtUtc ?? DateTime.now().toUtc();
+    if (!exportedAt.isUtc) {
+      throw ArgumentError.value(exportedAt, 'exportedAtUtc', 'Must be UTC.');
+    }
+    final version = await schemaVersion;
+    if (version != 1) {
+      throw StateError('Unsupported research database version: $version.');
+    }
+
+    final tableData = <String, Object?>{};
+    for (final table in _backupTables) {
+      final rows = await _database.query(table);
+      tableData[table] = rows
+          .map((row) => Map<String, Object?>.from(row))
+          .toList(growable: false);
+    }
+
+    final payload = <String, Object?>{
+      'format': _backupFormat,
+      'backupVersion': _backupVersion,
+      'schemaVersion': version,
+      'exportedAtUtc': exportedAt.toIso8601String(),
+      'tables': tableData,
+    };
+    final digest = sha256.convert(utf8.encode(jsonEncode(payload))).toString();
+    final backup = <String, Object?>{
+      ...payload,
+      'sha256': digest,
+    };
+    final encoded = jsonEncode(backup);
+    if (encoded.length > _maximumBackupCharacters) {
+      throw StateError('Research backup exceeds the configured size limit.');
+    }
+    return encoded;
+  }
+
+  /// Merges a verified backup into the current research store.
+  ///
+  /// Existing identical rows are left untouched. Conflicting primary-key
+  /// records abort the entire transaction rather than silently overwrite
+  /// local user records or model governance decisions.
+  Future<ResearchBackupImportReport> importBackupJson(String encoded) async {
+    if (encoded.isEmpty || encoded.length > _maximumBackupCharacters) {
+      throw FormatException('Research backup is empty or exceeds size limits.');
+    }
+    final decoded = jsonDecode(encoded);
+    if (decoded is! Map<String, dynamic>) {
+      throw const FormatException('Research backup must be a JSON object.');
+    }
+    if (decoded['format'] != _backupFormat ||
+        decoded['backupVersion'] != _backupVersion ||
+        decoded['schemaVersion'] != 1) {
+      throw const FormatException('Unsupported research backup format/version.');
+    }
+    final recordedDigest = decoded['sha256'];
+    if (recordedDigest is! String ||
+        !RegExp(r'^[0-9a-f]{64}
+    if (limit < 1 || limit > 1000) {
+      throw ArgumentError.value(
+        limit,
+        'limit',
+        'Must be between 1 and 1000.',
+      );
+    }
+  }
+
+  Future<void> close() => _database.close();
+}
+).hasMatch(recordedDigest)) {
+      throw const FormatException('Research backup SHA-256 is missing or invalid.');
+    }
+    final payload = Map<String, dynamic>.from(decoded)..remove('sha256');
+    final computedDigest =
+        sha256.convert(utf8.encode(jsonEncode(payload))).toString();
+    if (computedDigest != recordedDigest) {
+      throw const FormatException('Research backup integrity check failed.');
+    }
+
+    final exportedAt = DateTime.tryParse(decoded['exportedAtUtc'] as String? ?? '');
+    if (exportedAt == null || !exportedAt.isUtc) {
+      throw const FormatException('Research backup export timestamp is invalid.');
+    }
+    final rawTables = decoded['tables'];
+    if (rawTables is! Map<String, dynamic>) {
+      throw const FormatException('Research backup tables are invalid.');
+    }
+    if (rawTables.length != _backupTables.length ||
+        _backupTables.any((table) => !rawTables.containsKey(table))) {
+      throw const FormatException('Research backup table set does not match schema v1.');
+    }
+
+    final validatedTables = <String, List<Map<String, Object?>>>{};
+    for (final table in _backupTables) {
+      final rawRows = rawTables[table];
+      if (rawRows is! List) {
+        throw FormatException('Backup table $table must contain a list.');
+      }
+      final rows = <Map<String, Object?>>[];
+      for (final rawRow in rawRows) {
+        if (rawRow is! Map) {
+          throw FormatException('Backup row in $table is invalid.');
+        }
+        final row = <String, Object?>{};
+        for (final entry in rawRow.entries) {
+          if (entry.key is! String ||
+              !(entry.value == null ||
+                  entry.value is String ||
+                  entry.value is num ||
+                  entry.value is bool)) {
+            throw FormatException('Backup field in $table has an invalid type.');
+          }
+          row[entry.key as String] = entry.value;
+        }
+        final key = _backupPrimaryKeys[table]!;
+        if (!row.containsKey(key) || row[key] == null) {
+          throw FormatException('Backup row in $table has no primary key.');
+        }
+        rows.add(row);
+      }
+      validatedTables[table] = List.unmodifiable(rows);
+    }
+
+    var imported = 0;
+    var unchanged = 0;
+    final tableCounts = <String, int>{};
+
+    await _database.transaction((transaction) async {
+      for (final table in _backupTables) {
+        final key = _backupPrimaryKeys[table]!;
+        var tableImported = 0;
+        for (final row in validatedTables[table]!) {
+          final existingRows = await transaction.query(
+            table,
+            where: '$key = ?',
+            whereArgs: [row[key]],
+            limit: 1,
+          );
+          if (existingRows.isNotEmpty) {
+            final existing = existingRows.single;
+            final identical = row.entries.every(
+              (entry) => existing.containsKey(entry.key) &&
+                  existing[entry.key] == entry.value,
+            );
+            if (identical) {
+              unchanged++;
+              continue;
+            }
+
+            // AUTOINCREMENT audit rows may have overlapping local ids after
+            // two devices recorded independent human reviews. Preserve the
+            // audit content with a new local id rather than dropping it.
+            if (table == 'research_model_review_audit') {
+              final auditRow = Map<String, Object?>.from(row)
+                ..remove('review_id');
+              await transaction.insert(table, auditRow);
+              imported++;
+              tableImported++;
+              continue;
+            }
+
+            throw StateError(
+              'Research backup conflicts with an existing $table primary key.',
+            );
+          }
+
+          await transaction.insert(table, row);
+          imported++;
+          tableImported++;
+        }
+        tableCounts[table] = tableImported;
+      }
+
+      final invalidChampions = await transaction.rawQuery('''
+        SELECT model.model_version_id
+        FROM research_model_versions AS model
+        WHERE model.role = ?
+          AND NOT EXISTS (
+            SELECT 1 FROM research_model_review_audit AS audit
+            WHERE audit.model_version_id = model.model_version_id
+              AND audit.new_role = ?
+          )
+      ''', ['champion', 'champion']);
+      if (invalidChampions.isNotEmpty) {
+        throw StateError(
+          'Research backup contains a Champion without a human review audit.',
+        );
+      }
+    });
+
+    return ResearchBackupImportReport(
+      importedRecords: imported,
+      unchangedRecords: unchanged,
+      tableCounts: Map.unmodifiable(tableCounts),
+    );
   }
 
   static void _validateLimit(int limit) {
