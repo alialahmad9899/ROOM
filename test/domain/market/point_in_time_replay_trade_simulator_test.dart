@@ -92,12 +92,13 @@ void main() {
   }
 
   ReplayExecutionAssumptions execution({
+    Duration delay = Duration.zero,
     bool supportsShort = false,
     double feeBps = 10,
     double slippageBps = 0,
   }) =>
       ReplayExecutionAssumptions(
-        executionDelay: Duration.zero,
+        executionDelay: delay,
         feeBasisPointsPerSide: feeBps,
         slippageBasisPointsPerSide: slippageBps,
         supportsShort: supportsShort,
@@ -331,6 +332,27 @@ void main() {
         ),
       ]),
       throwsStateError,
+    );
+
+    expect(
+      guard.findViolations([
+        ReplayPortfolioPositionWindow(
+          positionId: 'long',
+          entryAtUtc: utc(baseMs),
+          closedAtUtc: utc(baseMs + 10 * stepMs),
+        ),
+        ReplayPortfolioPositionWindow(
+          positionId: 'short',
+          entryAtUtc: utc(baseMs + stepMs),
+          closedAtUtc: utc(baseMs + 2 * stepMs),
+        ),
+        ReplayPortfolioPositionWindow(
+          positionId: 'later-but-overlaps-long',
+          entryAtUtc: utc(baseMs + 3 * stepMs),
+          closedAtUtc: utc(baseMs + 4 * stepMs),
+        ),
+      ]),
+      hasLength(2),
     );
   });
 }

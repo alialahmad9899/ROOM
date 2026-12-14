@@ -304,8 +304,8 @@ class PointInTimeReplayTradeSimulator {
       if (stopTouched && remaining > 0) {
         // A gap through the stop receives the worse opening price.
         final rawStopPrice = isLong
-            ? math.min(stop, candle.open)
-            : math.max(stop, candle.open);
+            ? (candle.open < stop ? candle.open : stop)
+            : (candle.open > stop ? candle.open : stop);
         final fillPrice = isLong
             ? rawStopPrice * (1 - costModel.slippageRate)
             : rawStopPrice * (1 + costModel.slippageRate);
@@ -548,25 +548,41 @@ class ReplayPortfolioExposureGuard {
     final sorted = positions.toList()
       ..sort((left, right) => left.entryAtUtc.compareTo(right.entryAtUtc));
     final violations = <ReplayPortfolioOverlapViolation>[];
-    for (var index = 1; index < sorted.length; index++) {
-      final previous = sorted[index - 1];
-      final current = sorted[index];
-      if (!previous.entryAtUtc.isUtc ||
+    final seenIds = <String>{};
+    ReplayPortfolioPositionWindow? blockingPosition;
+    for (final current in sorted) {
+      if (current.positionId.trim().isEmpty ||
+          !seenIds.add(current.positionId) ||
           !current.entryAtUtc.isUtc ||
-          (previous.closedAtUtc != null &&
-              !previous.closedAtUtc!.isUtc)) {
-        throw ArgumentError('Portfolio position timestamps must be UTC.');
+          (current.closedAtUtc != null &&
+              (!current.closedAtUtc!.isUtc ||
+                  !current.closedAtUtc!.isAfter(current.entryAtUtc)))) {
+        throw ArgumentError('Portfolio position identity or timestamps are invalid.');
       }
-      final previousClose = previous.closedAtUtc;
-      if (previousClose == null || current.entryAtUtc.isBefore(previousClose)) {
-        violations.add(
-          ReplayPortfolioOverlapViolation(
-            firstPositionId: previous.positionId,
-            secondPositionId: current.positionId,
-            firstClosedAtUtc: previousClose,
-            secondEntryAtUtc: current.entryAtUtc,
-          ),
-        );
+
+      final blocker = blockingPosition;
+      if (blocker != null) {
+        final blockerClose = blocker.closedAtUtc;
+        if (blockerClose == null ||
+            current.entryAtUtc.isBefore(blockerClose)) {
+          violations.add(
+            ReplayPortfolioOverlapViolation(
+              firstPositionId: blocker.positionId,
+              secondPositionId: current.positionId,
+              firstClosedAtUtc: blockerClose,
+              secondEntryAtUtc: current.entryAtUtc,
+            ),
+          );
+        }
+      }
+
+      final currentClose = current.closedAtUtc;
+      final blockerClose = blockingPosition?.closedAtUtc;
+      if (blockingPosition == null ||
+          blockerClose == null ||
+          (currentClose != null && currentClose.isAfter(blockerClose)) ||
+          (currentClose == null && blockerClose != null)) {
+        blockingPosition = current;
       }
     }
     return List.unmodifiable(violations);
