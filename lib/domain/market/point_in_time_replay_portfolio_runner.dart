@@ -194,12 +194,14 @@ class PointInTimeReplayPortfolioRunner {
           case ReplayTradeStatus.stopped:
           case ReplayTradeStatus.targetsCompleted:
             equity += tradeUpdate.netRealizedPnlQuote;
-            if (!equity.isFinite || equity <= 0) {
-              equity = 0;
-              event = ReplayPortfolioStepEvent.equityDepleted;
-            } else {
-              event = ReplayPortfolioStepEvent.tradeClosed;
+            if (!equity.isFinite) {
+              throw StateError(
+                'Replay portfolio equity became non-finite after a closed trade.',
+              );
             }
+            event = equity <= 0
+                ? ReplayPortfolioStepEvent.equityDepleted
+                : ReplayPortfolioStepEvent.tradeClosed;
             closedTrades++;
             completedTrade = tradeUpdate;
             pending = null;

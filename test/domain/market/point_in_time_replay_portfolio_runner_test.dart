@@ -315,4 +315,81 @@ void main() {
       throwsStateError,
     );
   });
+
+  test('preserves negative equity after a gap loss and blocks new entries', () {
+    final signalBar = bar(baseMs);
+    final entryBar = bar(
+      baseMs + stepMs,
+      high: 100.5,
+      low: 99.5,
+      close: 100,
+    );
+    final gapThroughStop = bar(
+      baseMs + 2 * stepMs,
+      open: 1000,
+      high: 1005,
+      low: 999,
+      close: 1000,
+    );
+    final laterBar = bar(
+      baseMs + 3 * stepMs,
+      open: 1000,
+      high: 1002,
+      low: 998,
+      close: 1000,
+    );
+
+    final steps = runner.run(
+      instrumentId: instrumentId,
+      sourceId: sourceId,
+      candlesByInterval: {
+        interval: [signalBar, entryBar, gapThroughStop, laterBar],
+      },
+      decisions: [
+        decision(
+          index: 0,
+          timeMs: signalBar.closeTimeMs,
+          candles: [signalBar],
+          assessments: [candidate(direction: StrategyDirection.short)],
+        ),
+        decision(
+          index: 1,
+          timeMs: entryBar.closeTimeMs,
+          candles: [signalBar, entryBar],
+        ),
+        decision(
+          index: 2,
+          timeMs: gapThroughStop.closeTimeMs,
+          candles: [signalBar, entryBar, gapThroughStop],
+        ),
+        decision(
+          index: 3,
+          timeMs: laterBar.closeTimeMs,
+          candles: [signalBar, entryBar, gapThroughStop, laterBar],
+          assessments: [candidate()],
+        ),
+      ],
+      availabilityDelay: Duration.zero,
+      maximumEntryWait: const Duration(hours: 1),
+      execution: ReplayExecutionAssumptions(
+        executionDelay: Duration.zero,
+        feeBasisPointsPerSide: 0,
+        slippageBasisPointsPerSide: 0,
+        supportsShort: true,
+      ),
+      initialEquityQuote: 1000,
+      positionPolicy: positionPolicy(),
+      targetExitPercentages: allocations(),
+    ).toList();
+
+    expect(steps[0].event, ReplayPortfolioStepEvent.candidateCaptured);
+    expect(steps[1].event, ReplayPortfolioStepEvent.positionOpen);
+    expect(steps[2].event, ReplayPortfolioStepEvent.equityDepleted);
+    expect(steps[2].completedTrade?.status, ReplayTradeStatus.stopped);
+    expect(steps[2].equityQuote, lessThan(0));
+    expect(steps[3].event, ReplayPortfolioStepEvent.equityDepleted);
+    expect(steps[3].activeStrategy, isNull);
+    expect(steps[3].equityQuote, steps[2].equityQuote);
+  });
+
 }
