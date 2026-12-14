@@ -436,6 +436,36 @@ class ResearchEvaluationRecord {
   final double? untouchedTestNetReturnPercent;
   final String? reportDigest;
 
+  factory ResearchEvaluationRecord.fromDatabase(
+    Map<String, Object?> row,
+  ) {
+    return ResearchEvaluationRecord(
+      evaluationId: row['evaluation_id']! as String,
+      modelVersionId: row['model_version_id']! as String,
+      evaluatedAtUtc: _dateFromMs(row['evaluated_at_ms'])!,
+      validationFoldCount: (row['validation_fold_count']! as num).toInt(),
+      closedTradeCount: (row['closed_trade_count']! as num).toInt(),
+      netReturnPercent: (row['net_return_percent']! as num).toDouble(),
+      maximumDrawdownPercent:
+          (row['maximum_drawdown_percent']! as num).toDouble(),
+      profitFactor: (row['profit_factor'] as num?)?.toDouble(),
+      winRate: (row['win_rate'] as num?)?.toDouble(),
+      winRateConfidenceLower:
+          (row['win_rate_confidence_lower'] as num?)?.toDouble(),
+      expectancyConfidenceLower:
+          (row['expectancy_confidence_lower'] as num?)?.toDouble(),
+      benchmarkOutperformancePercentagePoints:
+          (row['benchmark_outperformance_pp'] as num?)?.toDouble(),
+      untouchedTestStartUtc: _dateFromMs(row['untouched_test_start_ms'])!,
+      untouchedTestEndUtc: _dateFromMs(row['untouched_test_end_ms'])!,
+      untouchedTestClosedTradeCount:
+          (row['untouched_test_closed_trade_count']! as num).toInt(),
+      untouchedTestNetReturnPercent:
+          (row['untouched_test_net_return_percent'] as num?)?.toDouble(),
+      reportDigest: row['report_digest'] as String?,
+    );
+  }
+
   void validate() {
     if (evaluationId.trim().isEmpty || modelVersionId.trim().isEmpty) {
       throw const FormatException('Research evaluation identity is invalid.');
@@ -505,6 +535,33 @@ class ModelDriftObservation {
   final double? expectancyDeclinePercent;
   final ModelDriftStatus status;
   final String reason;
+
+  factory ModelDriftObservation.fromDatabase(
+    Map<String, Object?> row,
+  ) {
+    return ModelDriftObservation(
+      observationId: row['observation_id']! as String,
+      modelVersionId: row['model_version_id']! as String,
+      observedAtUtc: _dateFromMs(row['observed_at_ms'])!,
+      referenceWindowStartUtc:
+          _dateFromMs(row['reference_window_start_ms'])!,
+      referenceWindowEndUtc:
+          _dateFromMs(row['reference_window_end_ms'])!,
+      recentWindowStartUtc: _dateFromMs(row['recent_window_start_ms'])!,
+      recentWindowEndUtc: _dateFromMs(row['recent_window_end_ms'])!,
+      referenceTradeCount:
+          (row['reference_trade_count']! as num).toInt(),
+      recentTradeCount: (row['recent_trade_count']! as num).toInt(),
+      referenceExpectancyQuote:
+          (row['reference_expectancy_quote']! as num).toDouble(),
+      recentExpectancyQuote:
+          (row['recent_expectancy_quote']! as num).toDouble(),
+      expectancyDeclinePercent:
+          (row['expectancy_decline_percent'] as num?)?.toDouble(),
+      status: ModelDriftStatus.values.byName(row['status']! as String),
+      reason: row['reason']! as String,
+    );
+  }
 
   void validate() {
     if (observationId.trim().isEmpty || modelVersionId.trim().isEmpty) {

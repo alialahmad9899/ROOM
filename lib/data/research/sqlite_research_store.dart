@@ -840,6 +840,65 @@ class SqliteResearchStore {
     return List.unmodifiable(rows.map(ResearchModelVersionRecord.fromDatabase));
   }
 
+  Future<List<ResearchEvaluationRecord>> loadLatestEvaluations({
+    String? modelVersionId,
+    int limit = 100,
+  }) async {
+    _validateLimit(limit);
+    final rows = await _database.query(
+      'research_model_evaluations',
+      where: modelVersionId == null ? null : 'model_version_id = ?',
+      whereArgs: modelVersionId == null ? null : [modelVersionId],
+      orderBy: 'evaluated_at_ms DESC',
+      limit: limit,
+    );
+    return List.unmodifiable(rows.map(ResearchEvaluationRecord.fromDatabase));
+  }
+
+  Future<List<ModelDriftObservation>> loadLatestDriftObservations({
+    String? modelVersionId,
+    int limit = 100,
+  }) async {
+    _validateLimit(limit);
+    final rows = await _database.query(
+      'research_model_drift_observations',
+      where: modelVersionId == null ? null : 'model_version_id = ?',
+      whereArgs: modelVersionId == null ? null : [modelVersionId],
+      orderBy: 'observed_at_ms DESC',
+      limit: limit,
+    );
+    return List.unmodifiable(rows.map(ModelDriftObservation.fromDatabase));
+  }
+
+  Future<int> countNewsArticles() async => _countRows('research_news_articles');
+
+  Future<int> countCalendarEvents() async =>
+      _countRows('economic_calendar_events');
+
+  Future<int> countJournalEntries() async =>
+      _countRows('research_journal_entries');
+
+  Future<int> countResearchEvaluations() async =>
+      _countRows('research_model_evaluations');
+
+  Future<int> countDriftObservations() async =>
+      _countRows('research_model_drift_observations');
+
+  Future<int> _countRows(String table) async {
+    const allowed = {
+      'research_news_articles',
+      'economic_calendar_events',
+      'research_journal_entries',
+      'research_model_evaluations',
+      'research_model_drift_observations',
+    };
+    if (!allowed.contains(table)) throw ArgumentError.value(table, 'table');
+    final rows = await _database.rawQuery(
+      'SELECT COUNT(*) AS count FROM $table',
+    );
+    return (rows.single['count']! as num).toInt();
+  }
+
   Future<int> countCalendarRevisions(String eventId) async {
     final rows = await _database.rawQuery(
       'SELECT COUNT(*) AS count FROM economic_calendar_revisions WHERE event_id = ?',
