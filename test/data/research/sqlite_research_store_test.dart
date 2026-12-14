@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -430,7 +431,7 @@ void main() {
     addTearDown(restored.close);
 
     final report = await restored.importBackupJson(backup);
-    expect(report.importedRecords, 4);
+    expect(report.importedRecords, 5);
     expect(report.unchangedRecords, 0);
     expect(await restored.countNewsArticles(), 1);
     expect(await restored.countCalendarEvents(), 1);
@@ -440,7 +441,7 @@ void main() {
 
     final repeat = await restored.importBackupJson(backup);
     expect(repeat.importedRecords, 0);
-    expect(repeat.unchangedRecords, 4);
+    expect(repeat.unchangedRecords, 5);
   });
 
   test('rejects a research backup with a modified record or unsupported format', () async {
