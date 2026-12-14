@@ -180,7 +180,7 @@ void main() {
       close: 100,
     );
     final result = simulator.simulate(
-      frame(
+      frame: frame(
         [signalBar, entryBar, conflictBar],
         decisionTimeMs: baseMs + 3 * stepMs,
       ),
@@ -214,7 +214,7 @@ void main() {
       close: 102,
     );
     final result = simulator.simulate(
-      frame(
+      frame: frame(
         [signalBar, entryBar, noExitBar],
         decisionTimeMs: baseMs + 3 * stepMs,
       ),
@@ -244,7 +244,7 @@ void main() {
       close: 90,
     );
     final result = simulator.simulate(
-      frame(
+      frame: frame(
         [signalBar, entryBar, gapStop],
         decisionTimeMs: baseMs + 3 * stepMs,
       ),
@@ -265,7 +265,7 @@ void main() {
   test('rejects short position on Spot unless explicitly permitted', () {
     final signalBar = bar(baseMs);
     final result = simulator.simulate(
-      frame(
+      frame: frame(
         [signalBar, bar(baseMs + stepMs)],
         decisionTimeMs: baseMs + 2 * stepMs,
       ),
@@ -284,7 +284,7 @@ void main() {
   test('expires a candidate that never enters before maximum entry wait', () {
     final signalBar = bar(baseMs);
     final result = simulator.simulate(
-      frame(
+      frame: frame(
         [signalBar, bar(baseMs + stepMs)],
         decisionTimeMs: baseMs + 2 * stepMs,
       ),

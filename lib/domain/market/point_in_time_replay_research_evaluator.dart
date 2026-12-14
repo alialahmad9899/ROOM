@@ -376,9 +376,7 @@ class ReplayResearchEvaluator {
       winRate: winRate,
       grossProfitQuote: grossProfit,
       grossLossQuote: grossLoss,
-      profitFactor: grossLoss == 0
-          ? (grossProfit > 0 ? null : null)
-          : grossProfit / grossLoss,
+      profitFactor: grossLoss == 0 ? null : grossProfit / grossLoss,
       netProfitQuote: netProfit,
       netReturnPercent: strategyReturn,
       expectancyPerTradeQuote: expectancy,

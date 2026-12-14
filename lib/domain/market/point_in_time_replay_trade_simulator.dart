@@ -461,6 +461,10 @@ class PointInTimeReplayTradeSimulator {
       reason: reason,
       signalAvailableAtUtc: signalAvailableAtUtc,
       replayEndedAtUtc: frame.decisionTimeUtc,
+      entryBarOpenTimeUtc: null,
+      entryObservedAtUtc: null,
+      referenceEntryPrice: null,
+      simulatedEntryFillPrice: null,
       initialQuantity: 0,
       remainingQuantity: 0,
       initialAccountEquityQuote: accountEquityQuote,
@@ -577,11 +581,11 @@ class ReplayPortfolioExposureGuard {
       }
 
       final currentClose = current.closedAtUtc;
-      final blockerClose = blockingPosition?.closedAtUtc;
-      if (blockingPosition == null ||
-          blockerClose == null ||
-          (currentClose != null && currentClose.isAfter(blockerClose)) ||
-          (currentClose == null && blockerClose != null)) {
+      final existingClose = blockingPosition?.closedAtUtc;
+      final shouldReplaceBlocker = blockingPosition == null ||
+          (existingClose != null &&
+              (currentClose == null || currentClose.isAfter(existingClose)));
+      if (shouldReplaceBlocker) {
         blockingPosition = current;
       }
     }
