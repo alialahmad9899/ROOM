@@ -488,7 +488,7 @@ void main() {
   test('classifies volatility expansion as high volatility', () {
     final widths = [
       ...List<double>.filled(259, 0.25),
-      20,
+      20.0,
     ];
     final result = analyze(
       MarketInterval.fifteenMinutes,
