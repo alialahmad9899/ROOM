@@ -123,6 +123,9 @@ class SqliteResearchStore {
         interval_code TEXT NOT NULL,
         window_start_ms INTEGER NOT NULL,
         window_end_ms INTEGER NOT NULL,
+        event_clock_basis TEXT NOT NULL,
+        baseline_close_ms INTEGER NOT NULL,
+        reaction_close_ms INTEGER NOT NULL,
         start_price REAL NOT NULL,
         end_price REAL NOT NULL,
         observed_return_percent REAL NOT NULL,
@@ -131,7 +134,8 @@ class SqliteResearchStore {
         dataset_digest TEXT NOT NULL,
         UNIQUE(
           reference_kind, reference_id, instrument_id, market_source_id,
-          interval_code, window_start_ms, window_end_ms, dataset_digest
+          interval_code, window_start_ms, window_end_ms, event_clock_basis,
+          dataset_digest
         )
       )
     ''');
@@ -461,7 +465,8 @@ class SqliteResearchStore {
           reaction_id = ? OR (
             reference_kind = ? AND reference_id = ? AND instrument_id = ?
             AND market_source_id = ? AND interval_code = ?
-            AND window_start_ms = ? AND window_end_ms = ? AND dataset_digest = ?
+            AND window_start_ms = ? AND window_end_ms = ?
+            AND event_clock_basis = ? AND dataset_digest = ?
           )
         ''',
         whereArgs: [
@@ -473,6 +478,7 @@ class SqliteResearchStore {
           reaction.interval.exchangeCode,
           reaction.windowStartUtc.millisecondsSinceEpoch,
           reaction.windowEndUtc.millisecondsSinceEpoch,
+          reaction.eventClockBasis.name,
           reaction.datasetDigest,
         ],
         limit: 2,

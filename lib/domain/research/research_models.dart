@@ -4,6 +4,14 @@ import '../market/market_interval.dart';
 
 enum ResearchReferenceKind { newsArticle, economicCalendarEvent }
 
+enum ResearchEventClockBasis {
+  publisherPublicationTime,
+  providerObservedTime,
+  economicScheduledTime,
+  economicProviderUpdateTime,
+  manuallyConfirmedTime,
+}
+
 enum ResearchJournalEntryKind {
   note,
   recommendation,
@@ -210,6 +218,9 @@ class MarketReactionRecord {
     required this.interval,
     required this.windowStartUtc,
     required this.windowEndUtc,
+    required this.eventClockBasis,
+    required this.baselineCloseAtUtc,
+    required this.reactionCloseAtUtc,
     required this.startPrice,
     required this.endPrice,
     required this.calculatedAtUtc,
@@ -225,6 +236,9 @@ class MarketReactionRecord {
   final MarketInterval interval;
   final DateTime windowStartUtc;
   final DateTime windowEndUtc;
+  final ResearchEventClockBasis eventClockBasis;
+  final DateTime baselineCloseAtUtc;
+  final DateTime reactionCloseAtUtc;
   final double startPrice;
   final double endPrice;
   final DateTime calculatedAtUtc;
@@ -243,14 +257,19 @@ class MarketReactionRecord {
     }
     _validateUtc(windowStartUtc, 'windowStartUtc');
     _validateUtc(windowEndUtc, 'windowEndUtc');
+    _validateUtc(baselineCloseAtUtc, 'baselineCloseAtUtc');
+    _validateUtc(reactionCloseAtUtc, 'reactionCloseAtUtc');
     _validateUtc(calculatedAtUtc, 'calculatedAtUtc');
     if (!windowEndUtc.isAfter(windowStartUtc) ||
+        baselineCloseAtUtc.isAfter(windowStartUtc) ||
+        !reactionCloseAtUtc.isAfter(baselineCloseAtUtc) ||
+        reactionCloseAtUtc.isAfter(windowEndUtc) ||
         calculatedAtUtc.isBefore(windowEndUtc)) {
       throw const FormatException('Market reaction time window is invalid.');
     }
     if (!_isPositiveFinite(startPrice) ||
         !_isPositiveFinite(endPrice) ||
-        closedCandleCount < 1 ||
+        closedCandleCount < 2 ||
         !observedReturnPercent.isFinite) {
       throw const FormatException('Market reaction price data is invalid.');
     }
