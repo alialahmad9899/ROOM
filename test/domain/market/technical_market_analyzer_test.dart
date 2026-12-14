@@ -274,8 +274,8 @@ void main() {
 
   List<Candle> transitionHistory(MarketInterval interval) {
     final closes = <double>[
-      for (var index = 0; index < 240; index++) 40000 + index * 5,
-      for (var index = 0; index < 20; index++) 41195 - (index + 1) * 10,
+      for (var index = 0; index < 240; index++) 40000.0 + index * 5.0,
+      for (var index = 0; index < 20; index++) 41195.0 - (index + 1) * 10.0,
     ];
     return history(interval: interval, closes: closes);
   }
