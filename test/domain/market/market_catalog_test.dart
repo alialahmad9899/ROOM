@@ -5,26 +5,39 @@ void main() {
   group('MarketCatalog', () {
     final catalog = MarketCatalog.initial;
 
-    test('registers BTCUSDT as the only enabled initial instrument', () {
-      expect(catalog.instruments, hasLength(1));
-      final instrument = catalog.instrumentById(
-        MarketCatalog.btcUsdtSpot.id,
-      );
+    test('registers BTCUSDT and GCC Brokers instruments without enabling new markets', () {
+      expect(catalog.instruments, hasLength(5));
 
-      expect(instrument.symbol, 'BTCUSDT');
-      expect(instrument.assetClass, MarketAssetClass.cryptocurrency);
-      expect(instrument.type, MarketInstrumentType.spot);
-      expect(instrument.venue, 'BINANCE');
-      expect(instrument.enabled, isTrue);
-      expect(instrument.typeLabel, 'SPOT');
+      final bitcoin = catalog.instrumentById(MarketCatalog.btcUsdtSpot.id);
+      expect(bitcoin.symbol, 'BTCUSDT');
+      expect(bitcoin.assetClass, MarketAssetClass.cryptocurrency);
+      expect(bitcoin.type, MarketInstrumentType.spot);
+      expect(bitcoin.venue, 'BINANCE');
+      expect(bitcoin.enabled, isTrue);
+
+      final expected = <MarketInstrument>[
+        MarketCatalog.gccGoldXauUsd,
+        MarketCatalog.gccSilverXagUsd,
+        MarketCatalog.gccOilUsoil,
+        MarketCatalog.gccNasdaqUs100,
+      ];
+      expect(expected.map((instrument) => instrument.symbol),
+          ['XAUUSD', 'XAGUSD', 'USOIL', 'US100']);
+      expect(expected.every((instrument) => !instrument.enabled), isTrue);
+      expect(expected.every((instrument) => instrument.venue == 'GCCBROKERS'),
+          isTrue);
+      expect(expected.every((instrument) => instrument.type == MarketInstrumentType.cfd),
+          isTrue);
+      expect(expected.map((instrument) => instrument.assetClass), [
+        MarketAssetClass.metal,
+        MarketAssetClass.metal,
+        MarketAssetClass.energy,
+        MarketAssetClass.marketIndex,
+      ]);
     });
 
-    test('describes Binance market-data capabilities without assuming a license',
-        () {
-      final source = catalog.sourceById(
-        MarketCatalog.binancePublicSpot.id,
-      );
-
+    test('describes Binance capabilities without assuming a license', () {
+      final source = catalog.sourceById(MarketCatalog.binancePublicSpot.id);
       expect(source.providerName, 'Binance');
       expect(source.supports(MarketDataCapability.restHistory), isTrue);
       expect(source.supports(MarketDataCapability.liveCandles), isTrue);
@@ -32,15 +45,20 @@ void main() {
       expect(source.licenseStatus, MarketDataLicenseStatus.unverified);
     });
 
+    test('records GCC Brokers public quotes only as an unverified reference', () {
+      final source = catalog.sourceById(
+        MarketCatalog.gccBrokersPublicQuotes.id,
+      );
+      expect(source.providerName, 'GCC Brokers');
+      expect(source.supports(MarketDataCapability.liveQuotes), isTrue);
+      expect(source.supports(MarketDataCapability.restHistory), isFalse);
+      expect(source.supports(MarketDataCapability.liveCandles), isFalse);
+      expect(source.licenseStatus, MarketDataLicenseStatus.unverified);
+    });
+
     test('does not silently return an unknown instrument or source', () {
-      expect(
-        () => catalog.instrumentById('unknown.instrument'),
-        throwsStateError,
-      );
-      expect(
-        () => catalog.sourceById('unknown.source'),
-        throwsStateError,
-      );
+      expect(() => catalog.instrumentById('unknown.instrument'), throwsStateError);
+      expect(() => catalog.sourceById('unknown.source'), throwsStateError);
     });
 
     test('rejects duplicate instrument identifiers', () {

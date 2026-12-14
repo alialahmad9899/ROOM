@@ -1024,6 +1024,132 @@ class SqliteResearchStore {
     final recordedDigest = decoded['sha256'];
     if (recordedDigest is! String ||
         !RegExp(r'^[0-9a-f]{64}
+    final payload = Map<String, dynamic>.from(decoded)..remove('sha256');
+    final computedDigest =
+        sha256.convert(utf8.encode(jsonEncode(payload))).toString();
+    if (computedDigest != recordedDigest) {
+      throw const FormatException('Research backup integrity check failed.');
+    }
+
+    final exportedAt = DateTime.tryParse(decoded['exportedAtUtc'] as String? ?? '');
+    if (exportedAt == null || !exportedAt.isUtc) {
+      throw const FormatException('Research backup export timestamp is invalid.');
+    }
+    final rawTables = decoded['tables'];
+    if (rawTables is! Map<String, dynamic>) {
+      throw const FormatException('Research backup tables are invalid.');
+    }
+    if (rawTables.length != _backupTables.length ||
+        _backupTables.any((table) => !rawTables.containsKey(table))) {
+      throw const FormatException('Research backup table set does not match schema v1.');
+    }
+
+    final validatedTables = <String, List<Map<String, Object?>>>{};
+    for (final table in _backupTables) {
+      final rawRows = rawTables[table];
+      if (rawRows is! List) {
+        throw FormatException('Backup table $table must contain a list.');
+      }
+      final rows = <Map<String, Object?>>[];
+      for (final rawRow in rawRows) {
+        if (rawRow is! Map) {
+          throw FormatException('Backup row in $table is invalid.');
+        }
+        final row = <String, Object?>{};
+        for (final entry in rawRow.entries) {
+          if (entry.key is! String ||
+              !(entry.value == null ||
+                  entry.value is String ||
+                  entry.value is num ||
+                  entry.value is bool)) {
+            throw FormatException('Backup field in $table has an invalid type.');
+          }
+          row[entry.key as String] = entry.value;
+        }
+        final key = _backupPrimaryKeys[table]!;
+        if (!row.containsKey(key) || row[key] == null) {
+          throw FormatException('Backup row in $table has no primary key.');
+        }
+        rows.add(row);
+      }
+      validatedTables[table] = List.unmodifiable(rows);
+    }
+
+    var imported = 0;
+    var unchanged = 0;
+    final tableCounts = <String, int>{};
+
+    await _database.transaction((transaction) async {
+      for (final table in _backupTables) {
+        final key = _backupPrimaryKeys[table]!;
+        var tableImported = 0;
+        for (final row in validatedTables[table]!) {
+          final existingRows = await transaction.query(
+            table,
+            where: '$key = ?',
+            whereArgs: [row[key]],
+            limit: 1,
+          );
+          if (existingRows.isNotEmpty) {
+            final existing = existingRows.single;
+            final identical = row.entries.every(
+              (entry) => existing.containsKey(entry.key) &&
+                  existing[entry.key] == entry.value,
+            );
+            if (identical) {
+              unchanged++;
+              continue;
+            }
+
+            // AUTOINCREMENT audit rows may have overlapping local ids after
+            // two devices recorded independent human reviews. Preserve the
+            // audit content with a new local id rather than dropping it.
+            if (table == 'research_model_review_audit') {
+              final auditRow = Map<String, Object?>.from(row)
+                ..remove('review_id');
+              await transaction.insert(table, auditRow);
+              imported++;
+              tableImported++;
+              continue;
+            }
+
+            throw StateError(
+              'Research backup conflicts with an existing $table primary key.',
+            );
+          }
+
+          await transaction.insert(table, row);
+          imported++;
+          tableImported++;
+        }
+        tableCounts[table] = tableImported;
+      }
+
+      final invalidChampions = await transaction.rawQuery('''
+        SELECT model.model_version_id
+        FROM research_model_versions AS model
+        WHERE model.role = ?
+          AND NOT EXISTS (
+            SELECT 1 FROM research_model_review_audit AS audit
+            WHERE audit.model_version_id = model.model_version_id
+              AND audit.new_role = ?
+          )
+      ''', ['champion', 'champion']);
+      if (invalidChampions.isNotEmpty) {
+        throw StateError(
+          'Research backup contains a Champion without a human review audit.',
+        );
+      }
+    });
+
+    return ResearchBackupImportReport(
+      importedRecords: imported,
+      unchangedRecords: unchanged,
+      tableCounts: Map.unmodifiable(tableCounts),
+    );
+  }
+
+  static void _validateLimit(int limit) {
     if (limit < 1 || limit > 1000) {
       throw ArgumentError.value(
         limit,

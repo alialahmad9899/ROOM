@@ -17,6 +17,11 @@ void main() {
     );
     expect(plan.stages.map((stage) => stage.order), [1, 2, 3, 4]);
     expect(
+      plan.stages.every((stage) =>
+          stage.status == MarketExpansionDecisionStatus.pendingProviderVerification),
+      isTrue,
+    );
+    expect(
       plan.stages.every((stage) => !stage.enabledForPrivateUse),
       isTrue,
     );

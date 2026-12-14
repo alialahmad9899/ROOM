@@ -20,6 +20,7 @@ enum MarketInstrumentType {
 enum MarketDataCapability {
   restHistory,
   liveCandles,
+  liveQuotes,
   serverClock,
 }
 
@@ -164,9 +165,73 @@ class MarketCatalog {
     licenseStatus: MarketDataLicenseStatus.unverified,
   );
 
+
+  /// GCC Brokers MT5 symbols verified from its published instrument pages.
+  /// They remain disabled until a matching account-tier feed is integrated.
+  static const gccGoldXauUsd = MarketInstrument(
+    id: 'metal.cfd.gcc_brokers.XAU.USD',
+    symbol: 'XAUUSD',
+    displayName: 'Gold / US Dollar (Spot CFD)',
+    baseAsset: 'XAU',
+    quoteAsset: 'USD',
+    assetClass: MarketAssetClass.metal,
+    type: MarketInstrumentType.cfd,
+    venue: 'GCCBROKERS',
+  );
+
+  static const gccSilverXagUsd = MarketInstrument(
+    id: 'metal.cfd.gcc_brokers.XAG.USD',
+    symbol: 'XAGUSD',
+    displayName: 'Silver / US Dollar (Spot CFD)',
+    baseAsset: 'XAG',
+    quoteAsset: 'USD',
+    assetClass: MarketAssetClass.metal,
+    type: MarketInstrumentType.cfd,
+    venue: 'GCCBROKERS',
+  );
+
+  static const gccOilUsoil = MarketInstrument(
+    id: 'energy.cfd.gcc_brokers.USOIL',
+    symbol: 'USOIL',
+    displayName: 'WTI Crude Oil (Spot CFD)',
+    baseAsset: 'WTI',
+    quoteAsset: 'USD',
+    assetClass: MarketAssetClass.energy,
+    type: MarketInstrumentType.cfd,
+    venue: 'GCCBROKERS',
+  );
+
+  static const gccNasdaqUs100 = MarketInstrument(
+    id: 'index.cfd.gcc_brokers.US100',
+    symbol: 'US100',
+    displayName: 'US Tech 100 Cash Index CFD',
+    baseAsset: 'US100',
+    quoteAsset: 'USD',
+    assetClass: MarketAssetClass.marketIndex,
+    type: MarketInstrumentType.cfd,
+    venue: 'GCCBROKERS',
+  );
+
+  /// Public GCC Brokers pages stream Standard-account quotes from MT5.
+  /// This is a reference source only; account-tier equivalence and permission
+  /// for app ingestion are not yet verified.
+  static const gccBrokersPublicQuotes = MarketSourceDescriptor(
+    id: 'gcc_brokers_public_quotes',
+    displayName: 'GCC Brokers — Public MT5 Website Quotes (Standard reference)',
+    providerName: 'GCC Brokers',
+    capabilities: {MarketDataCapability.liveQuotes},
+    licenseStatus: MarketDataLicenseStatus.unverified,
+  );
+
   static final initial = MarketCatalog(
-    instruments: const [btcUsdtSpot],
-    sources: const [binancePublicSpot],
+    instruments: const [
+      btcUsdtSpot,
+      gccGoldXauUsd,
+      gccSilverXagUsd,
+      gccOilUsoil,
+      gccNasdaqUs100,
+    ],
+    sources: const [binancePublicSpot, gccBrokersPublicQuotes],
   );
 
   final List<MarketInstrument> instruments;

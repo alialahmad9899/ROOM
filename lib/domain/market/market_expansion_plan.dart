@@ -187,10 +187,10 @@ class MarketExpansionPlan {
           displayName: 'الذهب',
           assetClass: MarketAssetClass.metal,
           providerReviewNote:
-              'Twelve Data مرشح للفحص؛ يجب إثبات الرمز الدقيق ونوع الأداة '
-              'والجلسة ومصدر السعر وحقوق الاستخدام قبل التفعيل.',
+              'رمز GCC Brokers MT5 المؤكد XAUUSD؛ صفحة الوسيط تصفه ذهباً مقابل الدولار '
+              'كأداة Spot CFD. يلزم ربط feed مطابق لنوع الحساب ومراجعة الإذن.',
           instrumentDecisionNote:
-              'لم يُحسم بعد: Spot أو Future أو CFD، ولا رمز المزود.',
+              '',
         ),
         const MarketExpansionStage(
           order: 2,
@@ -198,10 +198,10 @@ class MarketExpansionPlan {
           displayName: 'الفضة',
           assetClass: MarketAssetClass.metal,
           providerReviewNote:
-              'Twelve Data مرشح للفحص؛ يجب التحقق من سوق الفضة والرمز '
-              'والجلسات والترخيص بصورة مستقلة عن الذهب.',
+              'رمز GCC Brokers MT5 المؤكد XAGUSD؛ صفحة الوسيط تصفه فضة مقابل الدولار '
+              'كأداة Spot CFD. يلزم ربط feed مطابق لنوع الحساب ومراجعة الإذن.',
           instrumentDecisionNote:
-              'لم يُحسم بعد نوع الأداة أو الرمز أو venue.',
+              '',
         ),
         const MarketExpansionStage(
           order: 3,
@@ -209,10 +209,10 @@ class MarketExpansionPlan {
           displayName: 'النفط',
           assetClass: MarketAssetClass.energy,
           providerReviewNote:
-              'لا يُفعّل مصدر قبل اختيار Benchmark ومقارنة مواصفات '
-              'مزود WTI وBrent وترخيص كل feed.',
+              'رمز GCC Brokers MT5 المؤكد USOIL لخام WTI Spot CFD؛ يلزم ربط feed '
+              'مطابق لنوع الحساب والتحقق من الترخيص.',
           instrumentDecisionNote:
-              'يلزم اختيار WTI أو Brent أولاً، ثم تحديد Spot أو Future أو CFD.',
+              '',
         ),
         const MarketExpansionStage(
           order: 4,
@@ -220,10 +220,10 @@ class MarketExpansionPlan {
           displayName: 'Nasdaq-100',
           assetClass: MarketAssetClass.marketIndex,
           providerReviewNote:
-              'يتطلب تحققاً مباشراً من Nasdaq أو مزود مخول، وموافقة '
-              'على استخدام بيانات المؤشر والقياس المرجعي إذا لزم.',
+              'رمز GCC Brokers MT5 المؤكد US100، ووصفه US Tech 100 Cash Index CFD؛ '
+              'يلزم ربط feed مطابق لنوع الحساب ومراجعة الإذن.',
           instrumentDecisionNote:
-              'يلزم حسم Cash Index أو Futures أو CFD والرمز وال venue.',
+              '',
         ),
       ]);
 
