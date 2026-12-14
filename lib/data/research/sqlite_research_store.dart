@@ -1023,7 +1023,9 @@ class SqliteResearchStore {
     }
     final recordedDigest = decoded['sha256'];
     if (recordedDigest is! String ||
-        !RegExp(r'^[0-9a-f]{64}
+        !RegExp(r'^[0-9a-f]{64}$').hasMatch(recordedDigest)) {
+      throw const FormatException('Research backup SHA-256 is missing or invalid.');
+    }
     final payload = Map<String, dynamic>.from(decoded)..remove('sha256');
     final computedDigest =
         sha256.convert(utf8.encode(jsonEncode(payload))).toString();
