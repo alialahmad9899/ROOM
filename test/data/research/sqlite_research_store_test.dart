@@ -191,8 +191,26 @@ void main() {
       datasetDigest: 'sha256:candle-window',
     );
     expect(reaction.observedReturnPercent, closeTo(1, 1e-12));
-    await store.saveMarketReaction(reaction);
-    expect(await store.countMarketReactions(), 1);
+    expect(await store.saveMarketReaction(reaction), isTrue);
+    expect(await store.saveMarketReaction(reaction), isFalse);
+
+    final revisedDatasetReaction = MarketReactionRecord(
+      reactionId: 'reaction-2',
+      referenceKind: reaction.referenceKind,
+      referenceId: reaction.referenceId,
+      instrumentId: reaction.instrumentId,
+      marketSourceId: reaction.marketSourceId,
+      interval: reaction.interval,
+      windowStartUtc: reaction.windowStartUtc,
+      windowEndUtc: reaction.windowEndUtc,
+      startPrice: reaction.startPrice,
+      endPrice: 90800,
+      calculatedAtUtc: DateTime.utc(2026, 12, 16, 14, 32),
+      closedCandleCount: reaction.closedCandleCount,
+      datasetDigest: 'sha256:revised-candle-window',
+    );
+    expect(await store.saveMarketReaction(revisedDatasetReaction), isTrue);
+    expect(await store.countMarketReactions(), 2);
   });
 
   test('records experiments and user trades as journal data only', () async {
@@ -215,6 +233,28 @@ void main() {
     );
     expect(await store.saveJournalEntry(userTradeNote), isTrue);
     expect(await store.saveJournalEntry(userTradeNote), isFalse);
+    await expectLater(
+      store.saveJournalEntry(
+        ResearchJournalEntry(
+          entryId: 'journal-trade-1',
+          kind: ResearchJournalEntryKind.userTrade,
+          createdAtUtc: receivedAt,
+          title: 'صفقة BTC سجلها المستخدم',
+          body: 'سجل توثيقي فقط؛ لا يعني أن التطبيق نفذ أمراً.',
+          instrumentId: 'crypto.spot.binance.BTC.USDT',
+          marketSourceId: 'binance_spot_public',
+          strategyCode: 'meanReversion',
+          modelVersionId: 'trend-v1',
+          details: const {
+            'direction': 'long',
+            'entryPrice': 90000,
+            'exitPrice': 90500,
+            'feesQuote': 2.5,
+          },
+        ),
+      ),
+      throwsStateError,
+    );
 
     final rows = await store.loadJournalEntries(
       kind: ResearchJournalEntryKind.userTrade,
@@ -222,6 +262,21 @@ void main() {
     expect(rows, hasLength(1));
     expect(rows.single.details['entryPrice'], 90000);
     expect(rows.single.title, 'صفقة BTC سجلها المستخدم');
+  });
+
+  test('a model cannot be saved as Champion without a human review audit', () async {
+    await expectLater(
+      store.saveModelVersion(
+        ResearchModelVersionRecord(
+          modelVersionId: 'unreviewed-champion',
+          strategyCode: 'trendFollowing',
+          versionLabel: 'unreviewed',
+          role: ResearchModelRole.champion,
+          createdAtUtc: receivedAt,
+        ),
+      ),
+      throwsStateError,
+    );
   });
 
   test('candidate eligibility only creates a human review request, never promotion', () async {
@@ -283,9 +338,17 @@ void main() {
         modelVersionId: 'trend-v1',
         strategyCode: 'trendFollowing',
         versionLabel: '1.0',
-        role: ResearchModelRole.champion,
+        role: ResearchModelRole.candidate,
         createdAtUtc: receivedAt,
       ),
+    );
+    await store.recordHumanModelReview(
+      modelVersionId: 'trend-v1',
+      newRole: ResearchModelRole.champion,
+      reviewerId: 'local-user',
+      reviewerNote: 'اعتماد بشري تجريبي موثق',
+      explicitHumanApproval: true,
+      reviewedAtUtc: receivedAt,
     );
     const monitor = ModelDriftMonitor(
       minimumTradesPerWindow: 20,

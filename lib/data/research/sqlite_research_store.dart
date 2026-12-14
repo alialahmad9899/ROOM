@@ -131,7 +131,7 @@ class SqliteResearchStore {
         dataset_digest TEXT NOT NULL,
         UNIQUE(
           reference_kind, reference_id, instrument_id, market_source_id,
-          interval_code, window_start_ms, window_end_ms
+          interval_code, window_start_ms, window_end_ms, dataset_digest
         )
       )
     ''');
@@ -366,16 +366,9 @@ class SqliteResearchStore {
     final providerUpdate =
         event.providerLastUpdateAtUtc?.millisecondsSinceEpoch;
     final received = event.receivedAtUtc.millisecondsSinceEpoch;
-    final signature = jsonEncode([
-      event.scheduledAtUtc.millisecondsSinceEpoch,
-      event.actual,
-      event.previous,
-      event.forecast,
-      event.providerForecast,
-      event.revised,
-      event.importance,
-      event.timePrecisionCode,
-    ]);
+    // Hash every persisted provider field so source/category/precision
+    // corrections are recorded as revisions too, not only value changes.
+    final signature = jsonEncode(_calendarDatabaseValues(event));
     final digest = sha256.convert(utf8.encode(signature)).toString();
     final revisionId = sha256
         .convert(
@@ -409,17 +402,9 @@ class SqliteResearchStore {
     Map<String, Object?> existing,
     EconomicCalendarEventRecord event,
   ) {
-    return existing['scheduled_at_ms'] !=
-            event.scheduledAtUtc.millisecondsSinceEpoch ||
-        existing['actual'] != event.actual ||
-        existing['previous'] != event.previous ||
-        existing['forecast'] != event.forecast ||
-        existing['provider_forecast'] != event.providerForecast ||
-        existing['revised'] != event.revised ||
-        existing['importance'] != event.importance ||
-        existing['time_precision_code'] != event.timePrecisionCode ||
-        existing['provider_last_update_ms'] !=
-            event.providerLastUpdateAtUtc?.millisecondsSinceEpoch;
+    return _calendarDatabaseValues(event).entries.any(
+      (entry) => existing[entry.key] != entry.value,
+    );
   }
 
   Map<String, Object?> _calendarDatabaseValues(
@@ -451,28 +436,65 @@ class SqliteResearchStore {
     };
   }
 
-  Future<void> saveMarketReaction(MarketReactionRecord reaction) async {
+  Future<bool> saveMarketReaction(MarketReactionRecord reaction) async {
     reaction.validate();
-    await _database.insert(
-      'market_event_reactions',
-      {
-        'reaction_id': reaction.reactionId,
-        'reference_kind': reaction.referenceKind.name,
-        'reference_id': reaction.referenceId,
-        'instrument_id': reaction.instrumentId,
-        'market_source_id': reaction.marketSourceId,
-        'interval_code': reaction.interval.exchangeCode,
-        'window_start_ms': reaction.windowStartUtc.millisecondsSinceEpoch,
-        'window_end_ms': reaction.windowEndUtc.millisecondsSinceEpoch,
-        'start_price': reaction.startPrice,
-        'end_price': reaction.endPrice,
-        'observed_return_percent': reaction.observedReturnPercent,
-        'calculated_at_ms': reaction.calculatedAtUtc.millisecondsSinceEpoch,
-        'closed_candle_count': reaction.closedCandleCount,
-        'dataset_digest': reaction.datasetDigest,
-      },
-      conflictAlgorithm: sqflite.ConflictAlgorithm.replace,
-    );
+    final values = <String, Object?>{
+      'reaction_id': reaction.reactionId,
+      'reference_kind': reaction.referenceKind.name,
+      'reference_id': reaction.referenceId,
+      'instrument_id': reaction.instrumentId,
+      'market_source_id': reaction.marketSourceId,
+      'interval_code': reaction.interval.exchangeCode,
+      'window_start_ms': reaction.windowStartUtc.millisecondsSinceEpoch,
+      'window_end_ms': reaction.windowEndUtc.millisecondsSinceEpoch,
+      'start_price': reaction.startPrice,
+      'end_price': reaction.endPrice,
+      'observed_return_percent': reaction.observedReturnPercent,
+      'calculated_at_ms': reaction.calculatedAtUtc.millisecondsSinceEpoch,
+      'closed_candle_count': reaction.closedCandleCount,
+      'dataset_digest': reaction.datasetDigest,
+    };
+    return _database.transaction((transaction) async {
+      final rows = await transaction.query(
+        'market_event_reactions',
+        where: '''
+          reaction_id = ? OR (
+            reference_kind = ? AND reference_id = ? AND instrument_id = ?
+            AND market_source_id = ? AND interval_code = ?
+            AND window_start_ms = ? AND window_end_ms = ? AND dataset_digest = ?
+          )
+        ''',
+        whereArgs: [
+          reaction.reactionId,
+          reaction.referenceKind.name,
+          reaction.referenceId,
+          reaction.instrumentId,
+          reaction.marketSourceId,
+          reaction.interval.exchangeCode,
+          reaction.windowStartUtc.millisecondsSinceEpoch,
+          reaction.windowEndUtc.millisecondsSinceEpoch,
+          reaction.datasetDigest,
+        ],
+        limit: 2,
+      );
+      if (rows.length > 1) {
+        throw StateError('Market reaction identity resolves to multiple rows.');
+      }
+      if (rows.isNotEmpty) {
+        final existing = rows.single;
+        final identical = values.entries.every(
+          (entry) => existing[entry.key] == entry.value,
+        );
+        if (!identical) {
+          throw StateError(
+            'Market reaction identity is already bound to different results.',
+          );
+        }
+        return false;
+      }
+      await transaction.insert('market_event_reactions', values);
+      return true;
+    });
   }
 
   Future<bool> saveJournalEntry(ResearchJournalEntry entry) async {
@@ -491,6 +513,12 @@ class SqliteResearchStore {
                 entry.createdAtUtc.millisecondsSinceEpoch &&
             row['title'] == entry.title &&
             row['body'] == entry.body &&
+            row['instrument_id'] == entry.instrumentId &&
+            row['market_source_id'] == entry.marketSourceId &&
+            row['strategy_code'] == entry.strategyCode &&
+            row['model_version_id'] == entry.modelVersionId &&
+            row['reference_kind'] == entry.referenceKind?.name &&
+            row['reference_id'] == entry.referenceId &&
             row['details_json'] == entry.detailsJson;
         if (!identical) {
           throw StateError(
@@ -519,6 +547,11 @@ class SqliteResearchStore {
 
   Future<bool> saveModelVersion(ResearchModelVersionRecord model) async {
     model.validate();
+    if (model.role == ResearchModelRole.champion) {
+      throw StateError(
+        'A Champion must be appointed through an explicit human review audit.',
+      );
+    }
     return _database.transaction((transaction) async {
       final existing = await transaction.query(
         'research_model_versions',
