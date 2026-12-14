@@ -350,6 +350,26 @@ void main() {
     );
   });
 
+  test('support and resistance zones remain stable across all timeframes', () {
+    final supports = <double>[];
+    final resistances = <double>[];
+
+    for (final interval in MarketInterval.values) {
+      final result = analyze(interval, zoneHistory(interval));
+
+      expect(result.isReady, isTrue, reason: interval.exchangeCode);
+      expect(result.nearestSupport, isNotNull, reason: interval.exchangeCode);
+      expect(result.nearestResistance, isNotNull, reason: interval.exchangeCode);
+      supports.add(result.nearestSupport!.level);
+      resistances.add(result.nearestResistance!.level);
+    }
+
+    expect(supports.reduce((a, b) => a < b ? a : b), closeTo(90, 0.001));
+    expect(supports.reduce((a, b) => a > b ? a : b), closeTo(90, 0.001));
+    expect(resistances.reduce((a, b) => a < b ? a : b), closeTo(110, 0.001));
+    expect(resistances.reduce((a, b) => a > b ? a : b), closeTo(110, 0.001));
+  });
+
   test('uses only closed candles for indicator values and count', () {
     final values = history(
       interval: MarketInterval.fourHours,
