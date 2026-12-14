@@ -86,7 +86,7 @@ class NewsArticleRecord {
       publisherDomain: row['publisher_domain']! as String,
       publishedAtUtc: _dateFromMs(row['published_at_ms']),
       providerObservedAtUtc: _dateFromMs(row['provider_observed_at_ms']),
-      receivedAtUtc: _dateFromMs(row['first_received_at_ms')! as int,
+      receivedAtUtc: _dateFromMs(row['first_received_at_ms'])!,
       language: row['language'] as String?,
       sourceCountry: row['source_country'] as String?,
       metadataJson: row['metadata_json']! as String,
@@ -654,7 +654,7 @@ class ModelDriftMonitor {
             ? ModelDriftStatus.underReview
             : decline! >= criticalDeclinePercent
                 ? ModelDriftStatus.critical
-                : decline >= reviewDeclinePercent
+                : decline! >= reviewDeclinePercent
                     ? ModelDriftStatus.underReview
                     : ModelDriftStatus.normal;
 
