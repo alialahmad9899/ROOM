@@ -150,7 +150,19 @@ void main() {
     );
   });
 
-  test('rejects split fractions that overlap the untouched test', () {
+  test('rejects overlapping validation windows and splits that overlap the untouched test', () {
+
+    expect(
+      () => ReplayWalkForwardPlan.build(
+        totalDecisionPoints: 100,
+        initialTrainingFraction: 0.5,
+        validationFraction: 0.2,
+        stepFraction: 0.1,
+        untouchedTestFraction: 0.2,
+      ),
+      throwsArgumentError,
+    );
+
     expect(
       () => ReplayWalkForwardPlan.build(
         totalDecisionPoints: 100,
@@ -175,4 +187,58 @@ void main() {
       throwsArgumentError,
     );
   });
+
+  test('uses the supplied mark-to-market equity curve for drawdown and ending equity', () {
+    final result = evaluator.evaluate(
+      trades: [
+        trade(index: 0, netPnl: 100),
+      ],
+      initialEquityQuote: 10000,
+      equityObservations: [
+        ReplayEquityObservation(atUtc: start, equityQuote: 10000),
+        ReplayEquityObservation(
+          atUtc: start.add(const Duration(hours: 1)),
+          equityQuote: 10500,
+        ),
+        ReplayEquityObservation(
+          atUtc: start.add(const Duration(hours: 2)),
+          equityQuote: 9800,
+        ),
+      ],
+    );
+
+    expect(result.endingEquityQuote, 9800);
+    expect(result.netReturnPercent, closeTo(-2, 1e-12));
+    expect(result.maximumDrawdownQuote, 700);
+    expect(result.maximumDrawdownPercent, closeTo(700 / 10500 * 100, 1e-12));
+    expect(result.equityCurveObservationCount, 3);
+  });
+
+  test('rejects unordered or non-finite equity observations', () {
+    expect(
+      () => evaluator.evaluate(
+        trades: const [],
+        initialEquityQuote: 10000,
+        equityObservations: [
+          ReplayEquityObservation(atUtc: start, equityQuote: 10000),
+          ReplayEquityObservation(
+            atUtc: start,
+            equityQuote: 9900,
+          ),
+        ],
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => evaluator.evaluate(
+        trades: const [],
+        initialEquityQuote: 10000,
+        equityObservations: [
+          ReplayEquityObservation(atUtc: start, equityQuote: double.infinity),
+        ],
+      ),
+      throwsArgumentError,
+    );
+  });
+
 }

@@ -247,9 +247,19 @@ class PointInTimeReplayPortfolioRunner {
         }
       }
 
-      final stepEquity = tradeUpdate?.status == ReplayTradeStatus.open
-          ? equity + tradeUpdate!.netRealizedPnlQuote
-          : equity;
+      // Mark open positions to market. Realized P&L already includes the
+      // allocated entry-fee share; subtract only the unallocated fee on the
+      // still-open quantity. Exit costs for an unclosed position are not
+      // invented here.
+      var stepEquity = equity;
+      final openTradeUpdate = tradeUpdate;
+      if (openTradeUpdate != null &&
+          openTradeUpdate.status == ReplayTradeStatus.open) {
+        stepEquity = equity +
+            openTradeUpdate.netRealizedPnlQuote +
+            openTradeUpdate.unrealizedGrossPnlQuote -
+            openTradeUpdate.unallocatedEntryFeesOnOpenQuantityQuote;
+      }
 
       yield PointInTimeReplayPortfolioStep(
         index: index,

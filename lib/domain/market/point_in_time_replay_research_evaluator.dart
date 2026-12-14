@@ -71,12 +71,12 @@ class ReplayWalkForwardPlan {
 
     if (initialTrain < 2 ||
         validationSize < 2 ||
-        stepSize < 1 ||
+        stepSize < validationSize ||
         testSize < 2 ||
         initialTrain + validationSize > testStart) {
       throw ArgumentError(
-        'The supplied fractions do not leave enough chronological data for '
-        'training, validation and an untouched test.',
+        'The supplied fractions must create non-overlapping validation windows '
+        'and leave enough chronological data for training and an untouched test.',
       );
     }
 
@@ -106,6 +106,17 @@ class ReplayWalkForwardPlan {
       folds: folds,
     );
   }
+}
+
+/// One mark-to-market quote-equity observation at a historical decision time.
+class ReplayEquityObservation {
+  const ReplayEquityObservation({
+    required this.atUtc,
+    required this.equityQuote,
+  });
+
+  final DateTime atUtc;
+  final double equityQuote;
 }
 
 class ReplayConfidenceInterval {
@@ -224,6 +235,7 @@ class ReplayResearchMetrics {
     required this.totalFeesQuote,
     required this.totalSlippageCostQuote,
     required this.endingEquityQuote,
+    required this.equityCurveObservationCount,
     required this.maximumDrawdownQuote,
     required this.maximumDrawdownPercent,
     required this.winRateConfidenceInterval,
@@ -255,7 +267,11 @@ class ReplayResearchMetrics {
   final double? averageLossQuote;
   final double totalFeesQuote;
   final double totalSlippageCostQuote;
+
+  /// Uses the supplied mark-to-market curve when present; otherwise falls
+  /// back to the closed-trade realized-equity curve.
   final double endingEquityQuote;
+  final int equityCurveObservationCount;
   final double maximumDrawdownQuote;
   final double maximumDrawdownPercent;
   final ReplayConfidenceInterval? winRateConfidenceInterval;
@@ -281,6 +297,7 @@ class ReplayResearchEvaluator {
     ReplayBuyAndHoldBenchmark? benchmark,
     int bootstrapSamples = 2000,
     int randomSeed = 42,
+    Iterable<ReplayEquityObservation> equityObservations = const [],
   }) {
     if (!initialEquityQuote.isFinite || initialEquityQuote <= 0) {
       throw ArgumentError.value(initialEquityQuote, 'initialEquityQuote');
@@ -353,10 +370,10 @@ class ReplayResearchEvaluator {
     final expectancy = tradeCount == 0 ? null : netProfit / tradeCount;
     final averageWin = winners.isEmpty
         ? null
-        : grossProfit / winners.length;
+        : netWinningProfit / winners.length;
     final averageLoss = losers.isEmpty
         ? null
-        : -grossLoss / losers.length;
+        : -netLosingLoss / losers.length;
 
     var totalFees = 0.0;
     var totalSlippage = 0.0;
@@ -365,19 +382,45 @@ class ReplayResearchEvaluator {
       totalSlippage += trade.totalSlippageCostQuote;
     }
 
+    final observations = equityObservations.toList(growable: false);
+    DateTime? previousObservationAt;
+    for (final observation in observations) {
+      if (!observation.atUtc.isUtc ||
+          !observation.equityQuote.isFinite ||
+          (previousObservationAt != null &&
+              !observation.atUtc.isAfter(previousObservationAt))) {
+        throw ArgumentError(
+          'Equity observations must have finite values and strictly increasing UTC timestamps.',
+        );
+      }
+      previousObservationAt = observation.atUtc;
+    }
+
     var equity = initialEquityQuote;
     var peakEquity = initialEquityQuote;
     var maximumDrawdown = 0.0;
     var maximumDrawdownPercent = 0.0;
-    for (var index = 0; index < closedTrades.length; index++) {
-      equity += netResults[index];
-      if (equity > peakEquity) peakEquity = equity;
-      final drawdown = peakEquity - equity;
+
+    void recordEquity(double value) {
+      if (value > peakEquity) peakEquity = value;
+      final drawdown = peakEquity - value;
       final drawdownPercent =
           peakEquity <= 0 ? 0.0 : drawdown / peakEquity * 100;
       if (drawdown > maximumDrawdown) maximumDrawdown = drawdown;
       if (drawdownPercent > maximumDrawdownPercent) {
         maximumDrawdownPercent = drawdownPercent;
+      }
+    }
+
+    if (observations.isNotEmpty) {
+      for (final observation in observations) {
+        equity = observation.equityQuote;
+        recordEquity(equity);
+      }
+    } else {
+      for (final netResult in netResults) {
+        equity += netResult;
+        recordEquity(equity);
       }
     }
 
@@ -418,6 +461,7 @@ class ReplayResearchEvaluator {
       totalFeesQuote: totalFees,
       totalSlippageCostQuote: totalSlippage,
       endingEquityQuote: equity,
+      equityCurveObservationCount: observations.length,
       maximumDrawdownQuote: maximumDrawdown,
       maximumDrawdownPercent: maximumDrawdownPercent,
       winRateConfidenceInterval: winRateInterval,
