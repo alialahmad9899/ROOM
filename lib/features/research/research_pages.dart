@@ -1,4 +1,6 @@
 import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/local/sqlite_candle_store.dart';
@@ -28,7 +30,7 @@ class ResearchCenterPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: Directionality(
         textDirection: TextDirection.rtl,
         child: Scaffold(
@@ -40,6 +42,7 @@ class ResearchCenterPage extends StatelessWidget {
                 Tab(icon: Icon(Icons.newspaper_rounded), text: 'الأخبار'),
                 Tab(icon: Icon(Icons.event_note_rounded), text: 'التقويم'),
                 Tab(icon: Icon(Icons.school_rounded), text: 'التعلم'),
+                Tab(icon: Icon(Icons.backup_rounded), text: 'النسخ'),
               ],
             ),
           ),
@@ -52,6 +55,7 @@ class ResearchCenterPage extends StatelessWidget {
               ),
               _CalendarTab(store: store),
               _LearningTab(store: store),
+              _ResearchBackupTab(store: store),
             ],
           ),
         ),
@@ -408,6 +412,145 @@ class _LearningTab extends StatelessWidget {
         ResearchModelRole.underReview => 'Under review',
         ResearchModelRole.retired => 'Retired',
       };
+}
+
+class _ResearchBackupTab extends StatefulWidget {
+  const _ResearchBackupTab({required this.store});
+
+  final SqliteResearchStore? store;
+
+  @override
+  State<_ResearchBackupTab> createState() => _ResearchBackupTabState();
+}
+
+class _ResearchBackupTabState extends State<_ResearchBackupTab> {
+  final _json = TextEditingController();
+  bool _busy = false;
+  String? _message;
+  bool _success = false;
+
+  @override
+  void dispose() {
+    _json.dispose();
+    super.dispose();
+  }
+
+  Future<void> _export() async {
+    final store = widget.store;
+    if (store == null || _busy) return;
+    setState(() => _busy = true);
+    try {
+      final result = await store.exportBackupJson();
+      if (!mounted) return;
+      setState(() {
+        _json.text = result;
+        _message = 'تم إنشاء نسخة احتياطية لقاعدة البحث.';
+        _success = true;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _message = error.toString();
+        _success = false;
+      });
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _restore() async {
+    final store = widget.store;
+    if (store == null || _busy || _json.text.trim().isEmpty) return;
+    setState(() => _busy = true);
+    try {
+      final report = await store.importBackupJson(_json.text);
+      if (!mounted) return;
+      setState(() {
+        _message = 'تم دمج ' +
+            report.importedRecords.toString() +
+            ' سجلاً؛ وبقي ' +
+            report.unchangedRecords.toString() +
+            ' دون تغيير.';
+        _success = true;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _message = error.toString();
+        _success = false;
+      });
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _copy() async {
+    await Clipboard.setData(ClipboardData(text: _json.text));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('تم نسخ نص النسخة الاحتياطية.')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.store == null) {
+      return const _UnavailablePanel(
+        title: 'النسخ الاحتياطي غير متاح',
+        detail: 'قاعدة البحث المحلية غير مهيأة.',
+      );
+    }
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const Text(
+          'نسخة قاعدة البحث والأخبار والتعلم',
+          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'هذه النسخة منفصلة عن أرشيف شموع السوق. انسخ نص JSON واحفظه في ملف خارجي.',
+          style: TextStyle(color: Color(0xFF8996A4), height: 1.5),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            FilledButton.icon(
+              onPressed: _busy ? null : _export,
+              icon: const Icon(Icons.file_download_outlined),
+              label: const Text('إنشاء نسخة'),
+            ),
+            OutlinedButton.icon(
+              onPressed: _busy || _json.text.isEmpty ? null : _copy,
+              icon: const Icon(Icons.copy_rounded),
+              label: const Text('نسخ النص'),
+            ),
+            OutlinedButton.icon(
+              onPressed: _busy || _json.text.isEmpty ? null : _restore,
+              icon: const Icon(Icons.restore_rounded),
+              label: const Text('استعادة'),
+            ),
+          ],
+        ),
+        if (_busy) const LinearProgressIndicator(),
+        if (_message != null)
+          _InfoBanner(text: _message!, success: _success),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _json,
+          minLines: 8,
+          maxLines: 16,
+          decoration: const InputDecoration(
+            labelText: 'نص نسخة البحث الاحتياطية JSON',
+            alignLabelWithHint: true,
+            border: OutlineInputBorder(),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class ResearchJournalPage extends StatefulWidget {
