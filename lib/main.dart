@@ -5,6 +5,8 @@ import 'data/local/android_storage_capacity_reader.dart';
 import 'data/local/sqlite_candle_store.dart';
 import 'data/local/storage_budget_guard.dart';
 import 'data/market_data/binance_market_data_source.dart';
+import 'data/research/research_data_sources.dart';
+import 'data/research/sqlite_research_store.dart';
 import 'domain/market/market_catalog.dart';
 
 Future<void> main() async {
@@ -35,6 +37,22 @@ Future<void> main() async {
       persistHistoricalPage: candleStore.upsertHistoricalPage,
       canGrowArchive: storageBudgetGuard.canGrowArchive,
     );
+    SqliteResearchStore? researchStore;
+    GdeltDocNewsSource? newsSource;
+    String? researchStartupError;
+    try {
+      researchStore = await SqliteResearchStore.open();
+    } catch (error) {
+      researchStartupError = error.toString();
+    }
+    try {
+      newsSource = GdeltDocNewsSource();
+    } catch (error) {
+      researchStartupError = researchStartupError == null
+          ? error.toString()
+          : researchStartupError + '\\n' + error.toString();
+    }
+
     debugPrint(
       'ORBIT_AI_STARTUP_READY: sqlite_version=$schemaVersion; resume state loaded',
     );
@@ -43,6 +61,9 @@ Future<void> main() async {
         candleStore: candleStore,
         marketDataSource: marketDataSource,
         storageBudgetGuard: storageBudgetGuard,
+        researchStore: researchStore,
+        newsSource: newsSource,
+        researchStartupError: researchStartupError,
       ),
     );
   } catch (error, stackTrace) {
