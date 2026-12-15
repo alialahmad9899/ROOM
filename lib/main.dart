@@ -25,7 +25,7 @@ Future<void> main() async {
       sourceId: sourceDescriptor.id,
     );
     final schemaVersion = await candleStore.schemaVersion;
-    if (schemaVersion != 6) {
+    if (schemaVersion != 7) {
       throw StateError(
         'Unsupported local database schema version: $schemaVersion.',
       );

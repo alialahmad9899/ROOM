@@ -33,18 +33,33 @@ class MarketQuote {
     return nowUtc.difference(asOfUtc);
   }
 
-  void validateAgainst(MarketInstrument instrument) {
-    if (instrumentId != instrument.id || symbol != instrument.symbol) {
-      throw const FormatException(
-        'Quote instrument identity does not match the selected market.',
-      );
-    }
-    if (sourceId.trim().isEmpty ||
+  factory MarketQuote.fromDatabase(Map<String, Object?> row) {
+    return MarketQuote(
+      instrumentId: row['instrument_id']! as String,
+      symbol: row['symbol']! as String,
+      sourceId: row['source_id']! as String,
+      bid: (row['bid']! as num).toDouble(),
+      ask: (row['ask']! as num).toDouble(),
+      asOfUtc: DateTime.fromMillisecondsSinceEpoch(
+        (row['as_of_ms']! as num).toInt(),
+        isUtc: true,
+      ),
+      receivedAtUtc: DateTime.fromMillisecondsSinceEpoch(
+        (row['received_at_ms']! as num).toInt(),
+        isUtc: true,
+      ),
+    );
+  }
+
+  void validate() {
+    if (instrumentId.trim().isEmpty ||
+        symbol.trim().isEmpty ||
+        sourceId.trim().isEmpty ||
         !bid.isFinite ||
         !ask.isFinite ||
         bid <= 0 ||
         ask < bid) {
-      throw const FormatException('Quote bid/ask values are invalid.');
+      throw const FormatException('Quote identity or bid/ask values are invalid.');
     }
     if (!asOfUtc.isUtc || !receivedAtUtc.isUtc) {
       throw const FormatException('Quote timestamps must be UTC.');
@@ -54,5 +69,14 @@ class MarketQuote {
         'Quote source time cannot be later than application receipt time.',
       );
     }
+  }
+
+  void validateAgainst(MarketInstrument instrument) {
+    if (instrumentId != instrument.id || symbol != instrument.symbol) {
+      throw const FormatException(
+        'Quote instrument identity does not match the selected market.',
+      );
+    }
+    validate();
   }
 }

@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit_ai/data/local/sqlite_candle_store.dart';
 import 'package:orbit_ai/domain/market/candle.dart';
 import 'package:orbit_ai/domain/market/market_interval.dart';
+import 'package:orbit_ai/domain/market/market_catalog.dart';
+import 'package:orbit_ai/domain/market/market_quote.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart' as sqflite;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -67,10 +69,64 @@ void main() {
   }
 
   group('SqliteCandleStore integration', () {
-    test('reports SQLite schema version 6 after opening', () async {
-      expect(await store.schemaVersion, 6);
+    test('reports SQLite schema version 7 after opening', () async {
+      expect(await store.schemaVersion, 7);
+      expect(await store.countLatestQuotes(), 0);
     });
 
+
+    test('stores only the latest quote per instrument/source and rejects older quotes', () async {
+      const instrument = MarketCatalog.gccGoldXauUsd;
+      final first = MarketQuote(
+        instrumentId: instrument.id,
+        symbol: instrument.symbol,
+        sourceId: 'gcc_brokers_public_quotes',
+        bid: 3662.60,
+        ask: 3662.98,
+        asOfUtc: DateTime.utc(2026, 12, 15, 10),
+        receivedAtUtc: DateTime.utc(2026, 12, 15, 10, 0, 1),
+      );
+      expect(
+        await store.saveLatestQuote(instrument: instrument, quote: first),
+        isTrue,
+      );
+
+      final newer = MarketQuote(
+        instrumentId: instrument.id,
+        symbol: instrument.symbol,
+        sourceId: first.sourceId,
+        bid: 3663.10,
+        ask: 3663.48,
+        asOfUtc: DateTime.utc(2026, 12, 15, 10, 0, 2),
+        receivedAtUtc: DateTime.utc(2026, 12, 15, 10, 0, 3),
+      );
+      expect(
+        await store.saveLatestQuote(instrument: instrument, quote: newer),
+        isTrue,
+      );
+
+      final stale = MarketQuote(
+        instrumentId: instrument.id,
+        symbol: instrument.symbol,
+        sourceId: first.sourceId,
+        bid: 3661,
+        ask: 3662,
+        asOfUtc: DateTime.utc(2026, 12, 15, 9, 59),
+        receivedAtUtc: DateTime.utc(2026, 12, 15, 10, 0, 4),
+      );
+      expect(
+        await store.saveLatestQuote(instrument: instrument, quote: stale),
+        isFalse,
+      );
+
+      final latest = await store.latestQuote(
+        instrument: instrument,
+        sourceId: first.sourceId,
+      );
+      expect(latest?.bid, 3663.10);
+      expect(latest?.ask, 3663.48);
+      expect(await store.countLatestQuotes(), 1);
+    });
 
     test(
       'keeps identical candle timestamps isolated by instrument and source',

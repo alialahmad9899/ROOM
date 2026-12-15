@@ -120,8 +120,8 @@ try:
         raise SystemExit(f"SQLite integrity_check failed: {integrity}")
 
     version = connection.execute("PRAGMA user_version").fetchone()[0]
-    if version != 6:
-        raise SystemExit(f"Expected SQLite schema v6, found v{version}")
+    if version != 7:
+        raise SystemExit(f"Expected SQLite schema v7, found v{version}")
 
     tables = {
         row[0]
@@ -185,7 +185,7 @@ try:
         "SELECT COUNT(*) FROM market_candles"
     ).fetchone()[0]
     print(
-        "SQLite smoke check passed: schema v6, integrity ok, "
+        "SQLite smoke check passed: schema v7, integrity ok, "
         f"{candle_count} persisted candle rows."
     )
 finally:
@@ -219,7 +219,7 @@ while (( release_elapsed < STARTUP_TIMEOUT_SECONDS )); do
     exit 1
   fi
 
-  release_ready="$(adb logcat -d -v time | grep -F 'ORBIT_AI_STARTUP_READY: sqlite_version=6' || true)"
+  release_ready="$(adb logcat -d -v time | grep -F 'ORBIT_AI_STARTUP_READY: sqlite_version=7' || true)"
   release_pid="$(adb shell pidof "$PACKAGE_NAME" | tr -d '\r' | xargs || true)"
   if [[ -n "$release_ready" && -n "$release_pid" ]]; then
     break

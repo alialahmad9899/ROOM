@@ -9,6 +9,8 @@ import 'package:sqflite/sqflite.dart' as sqflite;
 import '../../domain/market/candle.dart';
 import '../../domain/market/candle_storage_snapshot.dart';
 import '../../domain/market/market_interval.dart';
+import '../../domain/market/market_quote.dart';
+import '../../domain/market/market_catalog.dart';
 import '../../domain/market/local_backup_import_report.dart';
 import '../../domain/market/strategy_assessment.dart';
 import '../../domain/market/strategy_candidate_record.dart';
@@ -50,11 +52,12 @@ class SqliteCandleStore {
     final database = await selectedFactory.openDatabase(
       resolvedPath,
       options: sqflite.OpenDatabaseOptions(
-        version: 6,
+        version: 7,
         onCreate: (db, version) async {
           await _createCandleSchema(db);
           await _createSyncStateSchema(db);
           await _createStrategyCandidateSchema(db);
+          await _createMarketQuoteSchema(db);
         },
         onUpgrade: (db, oldVersion, newVersion) async {
           if (oldVersion < 2) await _createSyncStateSchema(db);
@@ -65,6 +68,7 @@ class SqliteCandleStore {
           } else if (oldVersion < 6) {
             await _migrateStrategyCandidateSchemaV6(db);
           }
+          if (oldVersion < 7) await _createMarketQuoteSchema(db);
         },
       ),
     );
@@ -378,6 +382,27 @@ class SqliteCandleStore {
     ''');
   }
 
+  static Future<void> _createMarketQuoteSchema(
+    sqflite.DatabaseExecutor db,
+  ) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS market_latest_quotes (
+        instrument_id TEXT NOT NULL,
+        source_id TEXT NOT NULL,
+        symbol TEXT NOT NULL,
+        bid REAL NOT NULL,
+        ask REAL NOT NULL,
+        as_of_ms INTEGER NOT NULL,
+        received_at_ms INTEGER NOT NULL,
+        PRIMARY KEY (instrument_id, source_id)
+      )
+    ''');
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_market_latest_quotes_symbol
+      ON market_latest_quotes(symbol, as_of_ms DESC)
+    ''');
+  }
+
   Future<Map<String, String>?> _resolveIdentity({
     required String symbol,
     String? instrumentId,
@@ -451,6 +476,78 @@ class SqliteCandleStore {
       clauses.add('source_id = ?');
       args.add(sourceId);
     }
+  }
+
+  /// Stores the newest Bid/Ask snapshot for an instrument/source pair.
+  ///
+  /// The table is intentionally bounded to one row per instrument and source.
+  /// Stale observations cannot overwrite a newer source timestamp.
+  Future<bool> saveLatestQuote({
+    required MarketInstrument instrument,
+    required MarketQuote quote,
+  }) async {
+    instrument.validate();
+    quote.validateAgainst(instrument);
+    return _database.transaction((transaction) async {
+      final existing = await transaction.query(
+        'market_latest_quotes',
+        where: 'instrument_id = ? AND source_id = ?',
+        whereArgs: [instrument.id, quote.sourceId],
+        limit: 1,
+      );
+      if (existing.isNotEmpty) {
+        final row = existing.single;
+        final existingAsOf = (row['as_of_ms']! as num).toInt();
+        final existingReceived = (row['received_at_ms']! as num).toInt();
+        if (existingAsOf > quote.asOfUtc.millisecondsSinceEpoch ||
+            (existingAsOf == quote.asOfUtc.millisecondsSinceEpoch &&
+                existingReceived >= quote.receivedAtUtc.millisecondsSinceEpoch)) {
+          return false;
+        }
+      }
+      await transaction.insert(
+        'market_latest_quotes',
+        {
+          'instrument_id': instrument.id,
+          'source_id': quote.sourceId,
+          'symbol': instrument.symbol,
+          'bid': quote.bid,
+          'ask': quote.ask,
+          'as_of_ms': quote.asOfUtc.millisecondsSinceEpoch,
+          'received_at_ms': quote.receivedAtUtc.millisecondsSinceEpoch,
+        },
+        conflictAlgorithm: sqflite.ConflictAlgorithm.replace,
+      );
+      return true;
+    });
+  }
+
+  /// Loads the latest quote snapshot for a specific instrument/provider pair.
+  Future<MarketQuote?> latestQuote({
+    required MarketInstrument instrument,
+    required String sourceId,
+  }) async {
+    instrument.validate();
+    if (sourceId.trim().isEmpty) {
+      throw ArgumentError.value(sourceId, 'sourceId', 'Cannot be empty.');
+    }
+    final rows = await _database.query(
+      'market_latest_quotes',
+      where: 'instrument_id = ? AND source_id = ?',
+      whereArgs: [instrument.id, sourceId],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    final quote = MarketQuote.fromDatabase(rows.single);
+    quote.validateAgainst(instrument);
+    return quote;
+  }
+
+  Future<int> countLatestQuotes() async {
+    final rows = await _database.rawQuery(
+      'SELECT COUNT(*) AS count FROM market_latest_quotes',
+    );
+    return (rows.single['count']! as num).toInt();
   }
 
   Future<void> upsert(Candle candle) => upsertAll([candle]);
