@@ -606,7 +606,9 @@ class GccBrokersMcpQuoteSource implements MarketQuoteSource {
   }
 
   void _ensureNotDisposed() {
-    if (_disposed) throw StateError('GCC Brokers quote source has been disposed.');
+    if (_disposed) {
+      throw StateError('GCC Brokers quote source has been disposed.');
+    }
   }
 
   @override
