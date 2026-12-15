@@ -89,7 +89,7 @@ class _NewsTabState extends State<_NewsTab> {
   @override
   void initState() {
     super.initState();
-    _reload();
+    unawaited(_reload());
   }
 
   @override
@@ -144,7 +144,7 @@ class _NewsTabState extends State<_NewsTab> {
       await _reload();
       if (!mounted) return;
       setState(() {
-        _message = 'وصلت ${rows.length} نتيجة، وحُفظ ${inserted} سجل جديد.';
+        _message = 'وصلت ${rows.length} نتيجة، وحُفظ $inserted سجل جديد.';
         _success = true;
       });
     } catch (error) {
@@ -242,15 +242,14 @@ class _NewsTabState extends State<_NewsTab> {
                   ),
                   const SizedBox(height: 5),
                   Text(
-                    'رصد المزود: ' +
-                        (article.providerObservedAtUtc?.toIso8601String() ?? 'غير متاح'),
+                    'رصد المزود: ${article.providerObservedAtUtc?.toIso8601String() ?? 'غير متاح'}',
                     style: const TextStyle(
                       color: Color(0xFF8996A4),
                       fontSize: 10,
                     ),
                   ),
                   Text(
-                    'استلام التطبيق: ' + article.receivedAtUtc.toIso8601String(),
+                    'استلام التطبيق: ${article.receivedAtUtc.toIso8601String()}',
                     style: const TextStyle(
                       color: Color(0xFF8996A4),
                       fontSize: 10,
@@ -385,9 +384,7 @@ class _LearningTab extends StatelessWidget {
                 child: ListTile(
                   title: Text(model.strategyCode),
                   subtitle: Text(
-                    model.versionLabel +
-                        ' • ' +
-                        model.createdAtUtc.toIso8601String(),
+                    '${model.versionLabel} • ${model.createdAtUtc.toIso8601String()}',
                   ),
                   trailing: Text(
                     _roleLabel(model.role),
@@ -466,11 +463,7 @@ class _ResearchBackupTabState extends State<_ResearchBackupTab> {
       final report = await store.importBackupJson(_json.text);
       if (!mounted) return;
       setState(() {
-        _message = 'تم دمج ' +
-            report.importedRecords.toString() +
-            ' سجلاً؛ وبقي ' +
-            report.unchangedRecords.toString() +
-            ' دون تغيير.';
+        _message = 'تم دمج ${report.importedRecords} سجلاً؛ وبقي ${report.unchangedRecords} دون تغيير.';
         _success = true;
       });
     } catch (error) {
@@ -573,7 +566,7 @@ class _ResearchJournalPageState extends State<ResearchJournalPage> {
   @override
   void initState() {
     super.initState();
-    _reload();
+    unawaited(_reload());
   }
 
   @override
@@ -614,7 +607,7 @@ class _ResearchJournalPageState extends State<ResearchJournalPage> {
       final now = DateTime.now().toUtc();
       await store.saveJournalEntry(
         ResearchJournalEntry(
-          entryId: 'journal-' + now.microsecondsSinceEpoch.toString(),
+          entryId: 'journal-${now.microsecondsSinceEpoch}',
           kind: _kind,
           createdAtUtc: now,
           title: _title.text.trim(),
@@ -830,7 +823,7 @@ class _RealityLabPageState extends State<RealityLabPage> {
   @override
   void initState() {
     super.initState();
-    _refreshCounts();
+    unawaited(_refreshCounts());
   }
 
   Future<void> _refreshCounts() async {
@@ -854,6 +847,7 @@ class _RealityLabPageState extends State<RealityLabPage> {
       setState(() => _error = 'مصدر السوق الحالي لا يدعم التوسعة التاريخية.');
       return;
     }
+    final archiveSource = source as HistoricalArchiveSource;
     if (_busy) return;
     setState(() {
       _busy = true;
@@ -872,7 +866,7 @@ class _RealityLabPageState extends State<RealityLabPage> {
           limit: 1,
         );
         if (oldest.isEmpty) {
-          result.add(interval.exchangeCode + ': لا توجد شموع محلية.');
+          result.add('${interval.exchangeCode}: لا توجد شموع محلية.');
           continue;
         }
         final batches = interval == MarketInterval.fifteenMinutes ? 3 : 1;
@@ -887,7 +881,7 @@ class _RealityLabPageState extends State<RealityLabPage> {
             limit: 1,
           );
           if (currentOldest.isEmpty) break;
-          final report = await source.fetchOlderCandles(
+          final report = await archiveSource.fetchOlderCandles(
             interval: interval,
             beforeOpenTimeMs: currentOldest.first.openTimeMs,
             pageSize: 1000,
@@ -897,7 +891,7 @@ class _RealityLabPageState extends State<RealityLabPage> {
           done = report.reachedBeginning || report.stoppedForStorage ||
               report.candlesDownloaded == 0;
         }
-        result.add(interval.exchangeCode + ': ' + added.toString() + ' شمعة أقدم.');
+        result.add('${interval.exchangeCode}: $added شمعة أقدم.');
       }
       await _refreshCounts();
       if (!mounted) return;
