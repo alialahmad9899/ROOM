@@ -13,6 +13,7 @@ class MarketQuote {
     required this.ask,
     required this.asOfUtc,
     required this.receivedAtUtc,
+    this.isLive = false,
   });
 
   final String instrumentId;
@@ -22,6 +23,7 @@ class MarketQuote {
   final double ask;
   final DateTime asOfUtc;
   final DateTime receivedAtUtc;
+  final bool isLive;
 
   double get spread => ask - bid;
   double get mid => (ask + bid) / 2;
@@ -48,6 +50,7 @@ class MarketQuote {
         (row['received_at_ms']! as num).toInt(),
         isUtc: true,
       ),
+      isLive: (row['is_live'] as num?)?.toInt() == 1,
     );
   }
 

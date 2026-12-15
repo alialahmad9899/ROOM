@@ -12,11 +12,13 @@ void main() {
       ask: 3662.98,
       asOfUtc: DateTime.utc(2026, 12, 15, 10),
       receivedAtUtc: DateTime.utc(2026, 12, 15, 10, 0, 1),
+      isLive: true,
     );
 
     quote.validateAgainst(MarketCatalog.gccGoldXauUsd);
     expect(quote.spread, closeTo(0.38, 1e-10));
     expect(quote.mid, closeTo(3662.79, 1e-10));
+    expect(quote.isLive, isTrue);
     expect(
       quote.ageAt(DateTime.utc(2026, 12, 15, 10, 0, 2)),
       const Duration(seconds: 2),

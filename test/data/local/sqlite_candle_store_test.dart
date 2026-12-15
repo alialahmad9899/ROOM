@@ -125,6 +125,7 @@ void main() {
       );
       expect(latest?.bid, 3663.10);
       expect(latest?.ask, 3663.48);
+      expect(latest?.isLive, isFalse);
       expect(await store.countLatestQuotes(), 1);
     });
 

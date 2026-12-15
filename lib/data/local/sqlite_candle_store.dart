@@ -394,6 +394,7 @@ class SqliteCandleStore {
         ask REAL NOT NULL,
         as_of_ms INTEGER NOT NULL,
         received_at_ms INTEGER NOT NULL,
+        is_live INTEGER NOT NULL DEFAULT 0,
         PRIMARY KEY (instrument_id, source_id)
       )
     ''');
@@ -515,6 +516,7 @@ class SqliteCandleStore {
           'ask': quote.ask,
           'as_of_ms': quote.asOfUtc.millisecondsSinceEpoch,
           'received_at_ms': quote.receivedAtUtc.millisecondsSinceEpoch,
+          'is_live': quote.isLive ? 1 : 0,
         },
         conflictAlgorithm: sqflite.ConflictAlgorithm.replace,
       );
