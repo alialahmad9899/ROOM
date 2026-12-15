@@ -695,7 +695,7 @@ class _ResearchJournalPageState extends State<ResearchJournalPage> {
               child: ListTile(
                 title: Text(entry.title),
                 subtitle: Text(
-                  '${_journalLabel(entry.kind)} • ${entry.createdAtUtc.toIso8601String()}${entry.body.isEmpty ? '' : '\n' + entry.body}',
+                  '${_journalLabel(entry.kind)} • ${entry.createdAtUtc.toIso8601String()}${entry.body.isEmpty ? '' : '\n${entry.body}'}',
                 ),
                 isThreeLine: entry.body.isNotEmpty,
               ),

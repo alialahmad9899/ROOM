@@ -597,7 +597,9 @@ class GccBrokersMcpQuoteSource implements MarketQuoteSource {
   }
 
   static String _contentText(Object? content) {
-    if (content is! List) return '';
+    if (content is! List) {
+      return '';
+    }
     return content
         .whereType<Map>()
         .where((item) => item['text'] is String)
