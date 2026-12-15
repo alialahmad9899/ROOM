@@ -12,6 +12,7 @@ import '../../domain/market/candle_storage_snapshot.dart';
 import '../../domain/market/device_storage_capacity.dart';
 import '../../domain/market/market_data_source.dart';
 import '../../domain/market/market_catalog.dart';
+import 'market_directory_page.dart';
 import '../../domain/market/baseline_strategy_engine.dart';
 import '../../domain/market/market_feed_event.dart';
 import '../../domain/market/market_interval.dart';
@@ -401,6 +402,25 @@ class _MarketHomePageState extends State<MarketHomePage> {
                 sliver: SliverList(
                   delegate: SliverChildListDelegate([
                     _buildHeader(),
+                    const SizedBox(height: 12),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => MarketDirectoryPage(
+                                activeInstrumentId: _instrument.id,
+                                activeSourceName: _source.descriptor.displayName,
+                              ),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.grid_view_rounded, size: 18),
+                        label: const Text('قائمة الأسواق ومصادر الأسعار'),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
                     const SizedBox(height: 22),
                     _buildConnectionCard(),
                     if (_qualityReport != null) ...[
