@@ -516,7 +516,7 @@ void main() {
       throwsArgumentError,
     );
   });
-  test('migrates a v4 database to v6 without losing candles or cursors',
+  test('migrates a v4 database to v7 without losing candles or cursors',
       () async {
     final legacyPath = p.join(temporaryDirectory.path, 'legacy_v4.db');
     final legacy = await databaseFactoryFfi.openDatabase(
@@ -595,7 +595,8 @@ void main() {
       databasePath: legacyPath,
     );
     try {
-      expect(await migrated.schemaVersion, 6);
+      expect(await migrated.schemaVersion, 7);
+      expect(await migrated.countLatestQuotes(), 0);
       final candles = await migrated.latestCandles(
         symbol: 'BTCUSDT',
         instrumentId: 'crypto.spot.binance.BTC.USDT',
@@ -717,7 +718,7 @@ void main() {
     expect(events.last.toStatus, StrategyLifecycleStatus.evaluated);
   });
 
-  test('migrates a v5 candidate record to v6 without losing its price plan',
+  test('migrates a v5 candidate record to v7 without losing its price plan',
       () async {
     final legacyPath = p.join(temporaryDirectory.path, 'legacy_v5_candidates.db');
     final legacy = await databaseFactoryFfi.openDatabase(
@@ -802,7 +803,8 @@ void main() {
       databasePath: legacyPath,
     );
     try {
-      expect(await migrated.schemaVersion, 6);
+      expect(await migrated.schemaVersion, 7);
+      expect(await migrated.countLatestQuotes(), 0);
       final record = await migrated.loadStrategyCandidate('btc-trend-1h-v5');
       expect(record, isNotNull);
       expect(record!.referenceEntryPrice, 100);
