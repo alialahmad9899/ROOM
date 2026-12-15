@@ -4,7 +4,7 @@ import 'package:orbit_ai/domain/market/market_quote.dart';
 
 void main() {
   test('validates a quote against its instrument and keeps bid/ask separate', () {
-    const quote = MarketQuote(
+    final quote = MarketQuote(
       instrumentId: 'metal.cfd.gcc_brokers.XAU.USD',
       symbol: 'XAUUSD',
       sourceId: 'gcc_brokers_public_quotes',
@@ -24,7 +24,7 @@ void main() {
   });
 
   test('rejects a quote whose ticker or instrument identity is mismatched', () {
-    const quote = MarketQuote(
+    final quote = MarketQuote(
       instrumentId: 'metal.cfd.gcc_brokers.XAG.USD',
       symbol: 'XAUUSD',
       sourceId: 'gcc_brokers_public_quotes',
@@ -40,7 +40,7 @@ void main() {
   });
 
   test('rejects crossed or future-dated quotes', () {
-    const crossed = MarketQuote(
+    final crossed = MarketQuote(
       instrumentId: 'metal.cfd.gcc_brokers.XAU.USD',
       symbol: 'XAUUSD',
       sourceId: 'gcc_brokers_public_quotes',
@@ -54,7 +54,7 @@ void main() {
       throwsFormatException,
     );
 
-    const future = MarketQuote(
+    final future = MarketQuote(
       instrumentId: 'metal.cfd.gcc_brokers.XAU.USD',
       symbol: 'XAUUSD',
       sourceId: 'gcc_brokers_public_quotes',

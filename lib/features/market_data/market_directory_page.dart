@@ -102,7 +102,7 @@ class MarketDirectoryPage extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'المصدر الحالي: ' + activeSourceName,
+            'المصدر الحالي: $activeSourceName',
             style: const TextStyle(color: Color(0xFFB4C4D0), fontSize: 12),
           ),
           const SizedBox(height: 8),
@@ -160,7 +160,7 @@ class MarketDirectoryPage extends StatelessWidget {
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 5),
           child: Text(
-            instrument.symbol + '  •  ' + instrument.typeLabel,
+            '${instrument.symbol}  •  ${instrument.typeLabel}',
             style: const TextStyle(color: Color(0xFF8996A4), fontSize: 11),
           ),
         ),
@@ -227,9 +227,7 @@ class MarketDirectoryPage extends StatelessWidget {
       builder: (context) => AlertDialog(
         title: Text(instrument.displayName),
         content: Text(
-          'الرمز ' +
-              instrument.symbol +
-              ' مسجّل في ORBIT، لكن موصل السعر التاريخي والحي لم يُعتمد بعد. لن نعرض سعراً بديلاً على أنه سعر GCC Brokers.',
+          'الرمز ${instrument.symbol} مسجّل في ORBIT، لكن موصل السعر التاريخي والحي لم يُعتمد بعد. لن نعرض سعراً بديلاً على أنه سعر GCC Brokers.',
         ),
         actions: [
           TextButton(
