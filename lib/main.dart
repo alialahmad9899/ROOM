@@ -50,7 +50,7 @@ Future<void> main() async {
     } catch (error) {
       researchStartupError = researchStartupError == null
           ? error.toString()
-          : researchStartupError + '\n' + error.toString();
+          : '${researchStartupError}\n$error';
     }
 
     debugPrint(

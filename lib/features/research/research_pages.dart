@@ -323,11 +323,7 @@ class _CalendarTab extends StatelessWidget {
                 child: ListTile(
                   title: Text(event.eventName),
                   subtitle: Text(
-                    event.country +
-                        ' • ' +
-                        event.category +
-                        '\n' +
-                        event.scheduledAtUtc.toIso8601String(),
+                    '${event.country} • ${event.category}\n${event.scheduledAtUtc.toIso8601String()}',
                   ),
                   isThreeLine: true,
                   trailing: Text(event.importance?.toString() ?? '—'),
@@ -699,10 +695,7 @@ class _ResearchJournalPageState extends State<ResearchJournalPage> {
               child: ListTile(
                 title: Text(entry.title),
                 subtitle: Text(
-                  _journalLabel(entry.kind) +
-                      ' • ' +
-                      entry.createdAtUtc.toIso8601String() +
-                      (entry.body.isEmpty ? '' : '\n' + entry.body),
+                  '${_journalLabel(entry.kind)} • ${entry.createdAtUtc.toIso8601String()}${entry.body.isEmpty ? '' : '\n' + entry.body}',
                 ),
                 isThreeLine: entry.body.isNotEmpty,
               ),
