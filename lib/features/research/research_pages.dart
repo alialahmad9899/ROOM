@@ -1,4 +1,4 @@
-import 'package:flutter/services.dart';
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/local/sqlite_candle_store.dart';
@@ -45,7 +45,11 @@ class ResearchCenterPage extends StatelessWidget {
           ),
           body: TabBarView(
             children: [
-              _NewsTab(store: store, source: newsSource),
+              _NewsTab(
+                store: store,
+                source: newsSource,
+                startupError: startupError,
+              ),
               _CalendarTab(store: store),
               _LearningTab(store: store),
             ],
@@ -57,10 +61,15 @@ class ResearchCenterPage extends StatelessWidget {
 }
 
 class _NewsTab extends StatefulWidget {
-  const _NewsTab({required this.store, required this.source});
+  const _NewsTab({
+    required this.store,
+    required this.source,
+    this.startupError,
+  });
 
   final SqliteResearchStore? store;
   final NewsArticleSource? source;
+  final String? startupError;
 
   @override
   State<_NewsTab> createState() => _NewsTabState();
