@@ -1292,6 +1292,46 @@ class SqliteCandleStore {
     return rows.map(Candle.fromDatabaseMap).toList(growable: false);
   }
 
+
+  /// Reads the earliest stored candles for a specific instrument/source.
+  ///
+  /// This is used to extend a local historical archive backwards without
+  /// altering the live forward-resume cursor.
+  Future<List<Candle>> oldestCandles({
+    required String symbol,
+    required MarketInterval interval,
+    String? instrumentId,
+    String? sourceId,
+    int limit = 1,
+  }) async {
+    if (limit < 1 || limit > 1000) {
+      throw ArgumentError.value(limit, 'limit', 'Must be between 1 and 1000.');
+    }
+
+    final identity = await _resolveIdentity(
+      symbol: symbol,
+      instrumentId: instrumentId,
+      sourceId: sourceId,
+    );
+    final clauses = <String>['symbol = ?', 'interval_code = ?'];
+    final args = <Object?>[symbol, interval.exchangeCode];
+    _appendIdentityFilter(
+      clauses,
+      args,
+      instrumentId: identity?['instrument_id'],
+      sourceId: identity?['source_id'],
+    );
+    final rows = await _database.query(
+      'market_candles',
+      where: clauses.join(' AND '),
+      whereArgs: args,
+      orderBy: 'open_time_ms ASC',
+      limit: limit,
+    );
+    return rows.map(Candle.fromDatabaseMap).toList(growable: false);
+  }
+
+
   /// Reads a bounded, time-ordered history window for charting and replay.
   ///
   /// Both bounds are inclusive. The result is limited to protect mobile memory.

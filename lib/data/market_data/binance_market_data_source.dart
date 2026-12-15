@@ -10,6 +10,7 @@ import '../../domain/market/candle_integrity_report.dart';
 import '../../domain/market/candle_sequence_tracker.dart';
 import '../../domain/market/market_data_source.dart';
 import '../../domain/market/market_feed_event.dart';
+import '../../domain/market/historical_archive_source.dart';
 import '../../domain/market/market_catalog.dart';
 import '../../domain/market/market_interval.dart';
 
@@ -68,7 +69,7 @@ Duration _boundedRetryAfter(Duration delay) {
 const int _estimatedBytesPerCandle = 4 * 1024;
 
 /// Public market-data-only adapter. It never authenticates or submits orders.
-class BinanceMarketDataSource implements MarketDataSource {
+class BinanceMarketDataSource implements MarketDataSource, HistoricalArchiveSource {
   BinanceMarketDataSource({
     this.instrument = MarketCatalog.btcUsdtSpot,
     this.descriptor = MarketCatalog.binancePublicSpot,
@@ -187,6 +188,7 @@ class BinanceMarketDataSource implements MarketDataSource {
 
   bool _started = false;
   bool _backfillRunning = false;
+  bool _archiveBackfillRunning = false;
   bool _initialBackfillCompleted = false;
   int _pendingBackfillLimit = 0;
   int _backfillRetryAttempt = 0;
@@ -699,6 +701,145 @@ class BinanceMarketDataSource implements MarketDataSource {
           _scheduleStorageRetry(limit);
         }
       },
+    );
+  }
+
+  /// Downloads older closed candles without moving the live resume cursor.
+  /// Each call is bounded to at most ten REST pages.
+  @override
+  Future<HistoricalArchiveBackfillResult> fetchOlderCandles({
+    required MarketInterval interval,
+    required int beforeOpenTimeMs,
+    int pageSize = 1000,
+    int maxPages = 10,
+  }) async {
+    if (!_started) {
+      throw StateError('Start the market source before archive backfill.');
+    }
+    if (!intervals.contains(interval)) {
+      throw ArgumentError.value(interval, 'interval', 'Not enabled by this source.');
+    }
+    if (beforeOpenTimeMs <= 0 ||
+        pageSize < 1 ||
+        pageSize > 1000 ||
+        maxPages < 1 ||
+        maxPages > 10) {
+      throw ArgumentError('Historical archive page configuration is invalid.');
+    }
+    if (persistHistoricalPage == null) {
+      throw StateError('Historical archive persistence is not configured.');
+    }
+    if (_archiveBackfillRunning || _backfillRunning) {
+      throw StateError('Another market history operation is already running.');
+    }
+
+    if (!_serverClockSynchronized) {
+      final syncFailure = await _synchronizeServerClock();
+      if (syncFailure != null || !_serverClockSynchronized) {
+        throw StateError('Source clock must be synchronized before archive backfill.');
+      }
+    }
+
+    _archiveBackfillRunning = true;
+    var pagesDownloaded = 0;
+    var candlesDownloaded = 0;
+    var earliestOpenTimeMs = beforeOpenTimeMs;
+    var reachedBeginning = false;
+    var stoppedForStorage = false;
+    var cursor = beforeOpenTimeMs - 1;
+
+    try {
+      for (var pageIndex = 0; pageIndex < maxPages; pageIndex++) {
+        if (!_started) break;
+        if (!await _canGrowArchive(
+          forceRefresh: true,
+          requiredBytes: pageSize * _estimatedBytesPerCandle,
+        )) {
+          stoppedForStorage = true;
+          break;
+        }
+
+        final payload = await _getJson(
+          _buildRestUri('/api/v3/klines', {
+            'symbol': symbol,
+            'interval': interval.exchangeCode,
+            'endTime': '$cursor',
+            'limit': '$pageSize',
+          }),
+        );
+        if (payload is! List) {
+          throw const FormatException('Invalid older-history response.');
+        }
+
+        final receivedAt = DateTime.now().toUtc();
+        final candles = <Candle>[];
+        for (final row in payload) {
+          if (row is! List) {
+            throw const FormatException('Older-history page contains an invalid row.');
+          }
+          final candle = Candle.fromBinanceRestRow(
+            row,
+            symbol: symbol,
+            interval: interval,
+            receivedAt: receivedAt,
+            sourceClockOffsetMs: _serverClockOffsetMs,
+            instrumentId: instrument.id,
+            transport: MarketDataTransport.rest,
+            sourceId: descriptor.id,
+          );
+          if (candle.isClosed) candles.add(candle);
+        }
+        candles.sort((left, right) => left.openTimeMs.compareTo(right.openTimeMs));
+        if (candles.isEmpty) {
+          reachedBeginning = true;
+          break;
+        }
+
+        final report = _integrityAnalyzer.analyze(candles);
+        if (!report.isClean || report.checkedCandles != candles.length) {
+          throw StateError('Older-history page failed the candle integrity check.');
+        }
+        if (!await _canGrowArchive(
+          forceRefresh: true,
+          requiredBytes: candles.length * _estimatedBytesPerCandle,
+        )) {
+          stoppedForStorage = true;
+          break;
+        }
+
+        final pageEarliest = candles.first.openTimeMs;
+        await persistHistoricalPage!(
+          candles,
+          nextOpenTimeMs: candles.last.openTimeMs,
+        );
+
+        pagesDownloaded++;
+        candlesDownloaded += candles.length;
+        earliestOpenTimeMs = pageEarliest;
+        _emitQuality(report);
+        _emitCandles(candles);
+
+        if (candles.length < pageSize || pageEarliest <= 1) {
+          reachedBeginning = true;
+          break;
+        }
+        cursor = pageEarliest - 1;
+
+        if (pageIndex + 1 < maxPages) {
+          await Future<void>.delayed(const Duration(milliseconds: 300));
+        }
+      }
+    } finally {
+      _archiveBackfillRunning = false;
+    }
+
+    return HistoricalArchiveBackfillResult(
+      interval: interval,
+      pagesDownloaded: pagesDownloaded,
+      candlesDownloaded: candlesDownloaded,
+      earliestOpenTimeMs: earliestOpenTimeMs,
+      reachedBeginning: reachedBeginning,
+      stoppedForStorage: stoppedForStorage,
     );
   }
 

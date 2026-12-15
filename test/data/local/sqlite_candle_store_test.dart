@@ -1194,5 +1194,26 @@ void main() {
       }
     });
 
+    test('oldestCandles returns earliest records in ascending order', () async {
+      final values = [
+        makeCandle(openTimeMs: 1796258700000, eventTimeMs: 1796258700100),
+        makeCandle(openTimeMs: 1796259600000, eventTimeMs: 1796259600100),
+        makeCandle(openTimeMs: 1796260500000, eventTimeMs: 1796260500100),
+      ];
+      await store.upsertAll(values);
+      final oldest = await store.oldestCandles(
+        symbol: 'BTCUSDT',
+        instrumentId: 'crypto.spot.binance.BTC.USDT',
+        sourceId: 'binance_spot_public',
+        interval: MarketInterval.fifteenMinutes,
+        limit: 2,
+      );
+      expect(oldest.map((candle) => candle.openTimeMs), [
+        1796258700000,
+        1796259600000,
+      ]);
+    });
+
+
   });
 }
