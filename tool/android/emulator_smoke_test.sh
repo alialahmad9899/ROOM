@@ -134,6 +134,7 @@ try:
         "market_sync_state",
         "strategy_candidates",
         "strategy_candidate_events",
+        "market_latest_quotes",
     }
     missing_tables = required_tables - tables
     if missing_tables:
@@ -166,6 +167,25 @@ try:
         raise SystemExit("strategy_candidates primary key does not match SQLite v6")
     if primary_key_columns("strategy_candidate_events") != ["event_id"]:
         raise SystemExit("strategy_candidate_events primary key does not match SQLite v6")
+    if primary_key_columns("market_latest_quotes") != [
+        "instrument_id",
+        "source_id",
+    ]:
+        raise SystemExit("market_latest_quotes primary key is invalid")
+    quote_columns = {
+        row[1] for row in connection.execute("PRAGMA table_info(market_latest_quotes)")
+    }
+    required_quote_columns = {
+        "symbol",
+        "bid",
+        "ask",
+        "as_of_ms",
+        "received_at_ms",
+        "is_live",
+    }
+    missing_quote_columns = required_quote_columns - quote_columns
+    if missing_quote_columns:
+        raise SystemExit(f"market_latest_quotes columns missing: {sorted(missing_quote_columns)}")
     candidate_columns = {
         row[1] for row in connection.execute("PRAGMA table_info(strategy_candidates)")
     }
