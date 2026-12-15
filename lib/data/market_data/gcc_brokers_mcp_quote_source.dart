@@ -396,9 +396,15 @@ class GccBrokersMcpQuoteSource implements MarketQuoteSource {
 
   static Object? _parseTextPayload(String text) {
     var value = text.trim();
+    if (value.startsWith('"""')) {
+      value = value.substring(3).trimLeft();
+    }
     if (value.startsWith('```')) {
-      value = value.replaceFirst(RegExp(r'^\`\`\`(?:json)?\s*'), '');
-      value = value.replaceFirst(RegExp(r'\s*\`\`\`$'), '');
+      value = value.substring(3).trimLeft();
+      if (value.startsWith('json')) value = value.substring(4).trimLeft();
+      if (value.endsWith('```')) {
+        value = value.substring(0, value.length - 3).trimRight();
+      }
     }
     try {
       return jsonDecode(value);
@@ -406,6 +412,7 @@ class GccBrokersMcpQuoteSource implements MarketQuoteSource {
       return _parseMarkdownTable(value);
     }
   }
+
 
   static List<Map<String, Object?>>? _parseMarkdownTable(String text) {
     final lines = text
@@ -513,9 +520,12 @@ class GccBrokersMcpQuoteSource implements MarketQuoteSource {
     }.contains(symbol)) {
       target = 'US100';
     } else {
-      target = requested.where(
-        (instrument) => _normalizeKey(instrument.symbol) == symbol,
-      ).firstOrNull?.symbol;
+      for (final instrument in requested) {
+        if (_normalizeKey(instrument.symbol) == symbol) {
+          target = instrument.symbol;
+          break;
+        }
+      }
     }
     if (target == null) return null;
     for (final instrument in requested) {

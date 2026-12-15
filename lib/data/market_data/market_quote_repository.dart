@@ -5,11 +5,11 @@ import '../local/sqlite_candle_store.dart';
 
 /// Validates broker snapshots and persists them separately from OHLC candles.
 class MarketQuoteRepository {
-  const MarketQuoteRepository({
+  MarketQuoteRepository({
     required this.store,
     required this.source,
-    this.catalog = MarketCatalog.initial,
-  });
+    MarketCatalog? catalog,
+  }) : catalog = catalog ?? MarketCatalog.initial;
 
   final SqliteCandleStore store;
   final MarketQuoteSource source;
