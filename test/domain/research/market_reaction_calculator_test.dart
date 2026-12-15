@@ -59,9 +59,9 @@ void main() {
       interval: interval,
       historicalCandles: [
         for (var index = 0; index < 6; index++)
-          candle(index, close: 100 + index),
-        candle(6, close: 106, isClosed: false),
-        candle(7, close: 999),
+          candle(index, close: 100.0 + index),
+        candle(6, close: 106.0, isClosed: false),
+        candle(7, close: 999.0),
       ],
       calculatedAtUtc: calculatedAt,
     );
@@ -90,9 +90,9 @@ void main() {
   test('future and open candles cannot leak into the reaction result', () {
     final candles = [
       for (var index = 0; index < 6; index++)
-        candle(index, close: 100 + index),
-      candle(6, close: 106, isClosed: false),
-      candle(7, close: 999),
+        candle(index, close: 100.0 + index),
+      candle(6, close: 106.0, isClosed: false),
+      candle(7, close: 999.0),
     ];
     final first = calculator.calculate(
       reactionId: 'reaction-a',
@@ -117,7 +117,7 @@ void main() {
       instrumentId: instrumentId,
       marketSourceId: sourceId,
       interval: interval,
-      historicalCandles: [...candles, candle(8, close: 5000)],
+      historicalCandles: [...candles, candle(8, close: 5000.0)],
       calculatedAtUtc: calculatedAt,
     );
 

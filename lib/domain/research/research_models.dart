@@ -384,6 +384,22 @@ class ResearchModelVersionRecord {
   final String? datasetDigest;
   final String description;
 
+  factory ResearchModelVersionRecord.fromDatabase(
+    Map<String, Object?> row,
+  ) {
+    return ResearchModelVersionRecord(
+      modelVersionId: row['model_version_id']! as String,
+      strategyCode: row['strategy_code']! as String,
+      versionLabel: row['version_label']! as String,
+      role: ResearchModelRole.values.byName(row['role']! as String),
+      createdAtUtc: _dateFromMs(row['created_at_ms'])!,
+      parentVersionId: row['parent_version_id'] as String?,
+      parameterDigest: row['parameter_digest'] as String?,
+      datasetDigest: row['dataset_digest'] as String?,
+      description: row['description']! as String,
+    );
+  }
+
   void validate() {
     if (modelVersionId.trim().isEmpty ||
         strategyCode.trim().isEmpty ||
@@ -730,7 +746,7 @@ class ModelDriftMonitor {
             ? ModelDriftStatus.underReview
             : decline! >= criticalDeclinePercent
                 ? ModelDriftStatus.critical
-                : decline! >= reviewDeclinePercent
+                : decline >= reviewDeclinePercent
                     ? ModelDriftStatus.underReview
                     : ModelDriftStatus.normal;
 

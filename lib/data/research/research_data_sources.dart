@@ -102,7 +102,7 @@ class GdeltDocNewsSource implements NewsArticleSource {
     if (response.statusCode != HttpStatus.ok) {
       await response.drain<void>();
       throw HttpException(
-        'GDELT returned HTTP ' + response.statusCode.toString() + '.',
+        'GDELT returned HTTP ${response.statusCode}.',
         uri: uri,
       );
     }
@@ -149,7 +149,7 @@ class GdeltDocNewsSource implements NewsArticleSource {
       }
       final observedAt = _parseGdeltSeenDate(seendate);
       final articleId =
-          sha256.convert(utf8.encode('gdelt_doc_2|' + url)).toString();
+          sha256.convert(utf8.encode('gdelt_doc_2|$url')).toString();
       final article = NewsArticleRecord(
         articleId: articleId,
         sourceId: 'gdelt_doc_2',
@@ -196,7 +196,7 @@ class GdeltDocNewsSource implements NewsArticleSource {
     final match = RegExp(r'^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$')
         .firstMatch(value);
     if (match == null) {
-      throw FormatException('Invalid GDELT seendate: ' + value);
+      throw FormatException('Invalid GDELT seendate: $value');
     }
     return DateTime.utc(
       int.parse(match.group(1)!),
@@ -270,7 +270,7 @@ class TradingEconomicsCalendarSource implements EconomicCalendarSource {
     final end = _formatDate(endUtc);
     final uri = Uri.https(
       _host,
-      '/calendar/country/' + countryPath + '/' + start + '/' + end,
+      '/calendar/country/$countryPath/$start/$end',
       {'f': 'json'},
     );
     final request = await _client.getUrl(uri).timeout(
@@ -284,8 +284,7 @@ class TradingEconomicsCalendarSource implements EconomicCalendarSource {
     if (response.statusCode != HttpStatus.ok) {
       await response.drain<void>();
       throw HttpException(
-        'Trading Economics returned HTTP ' +
-            response.statusCode.toString() + '.',
+        'Trading Economics returned HTTP ${response.statusCode}.',
         uri: Uri.https(_host, '/calendar'),
       );
     }
@@ -339,11 +338,11 @@ class TradingEconomicsCalendarSource implements EconomicCalendarSource {
           ? null
           : Uri.https(
               'tradingeconomics.com',
-              eventPath.startsWith('/') ? eventPath : '/' + eventPath,
+              eventPath.startsWith('/') ? eventPath : '/$eventPath',
             ).toString();
       final sourceUrl = raw['SourceURL'] as String?;
       final record = EconomicCalendarEventRecord(
-        eventId: 'te_calendar:' + calendarId.toString(),
+        eventId: 'te_calendar:$calendarId',
         sourceId: 'trading_economics_calendar',
         country: country,
         category: category,
@@ -381,9 +380,7 @@ class TradingEconomicsCalendarSource implements EconomicCalendarSource {
 
   static String _formatDate(DateTime value) {
     final utc = value.toUtc();
-    return utc.year.toString().padLeft(4, '0') + '-' +
-        utc.month.toString().padLeft(2, '0') + '-' +
-        utc.day.toString().padLeft(2, '0');
+    return '${utc.year.toString().padLeft(4, '0')}-${utc.month.toString().padLeft(2, '0')}-${utc.day.toString().padLeft(2, '0')}';
   }
 
   static DateTime _parseProviderUtc(String value) {
@@ -414,7 +411,7 @@ class TradingEconomicsCalendarSource implements EconomicCalendarSource {
       final parsed = int.tryParse(value);
       if (parsed != null) return parsed;
     }
-    throw FormatException('Calendar ' + field + ' is invalid.');
+    throw FormatException('Calendar $field is invalid.');
   }
 
   static String? _optionalString(Object? value) {

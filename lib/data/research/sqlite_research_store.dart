@@ -389,8 +389,7 @@ class SqliteResearchStore {
     final revisionId = sha256
         .convert(
           utf8.encode(
-            event.sourceId + '|' + event.eventId + '|' +
-                providerUpdate.toString() + '|' + digest,
+            '${event.sourceId}|${event.eventId}|$providerUpdate|$digest',
           ),
         )
         .toString();
