@@ -216,8 +216,8 @@ class MarketCatalog {
   /// This is a reference source only; account-tier equivalence and permission
   /// for app ingestion are not yet verified.
   static const gccBrokersPublicQuotes = MarketSourceDescriptor(
-    id: 'gcc_brokers_public_quotes',
-    displayName: 'GCC Brokers — Public MT5 Website Quotes (Standard reference)',
+    id: 'gcc_brokers_mcp_standard_quotes',
+    displayName: 'GCC Brokers Official MCP — Standard account quotes (reference)',
     providerName: 'GCC Brokers',
     capabilities: {MarketDataCapability.liveQuotes},
     licenseStatus: MarketDataLicenseStatus.unverified,

@@ -7,6 +7,8 @@ abstract interface class MarketQuoteSource {
 
   Future<MarketQuote> loadQuote(MarketInstrument instrument);
 
+  Future<List<MarketQuote>> loadQuotes(Iterable<MarketInstrument> instruments);
+
   /// Loads a bounded batch of quotes in one provider request when supported.
   Future<List<MarketQuote>> loadQuotes(Iterable<MarketInstrument> instruments);
 
