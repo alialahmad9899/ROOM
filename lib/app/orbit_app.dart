@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/local/sqlite_candle_store.dart';
 import '../data/local/storage_budget_guard.dart';
+import '../data/market_data/market_quote_repository.dart';
 import '../data/research/research_data_sources.dart';
 import '../data/research/sqlite_research_store.dart';
 import '../domain/market/market_data_source.dart';
@@ -18,6 +19,7 @@ class OrbitApp extends StatefulWidget {
     this.researchStore,
     this.newsSource,
     this.researchStartupError,
+    this.quoteRepository,
     super.key,
   });
 
@@ -27,6 +29,7 @@ class OrbitApp extends StatefulWidget {
   final SqliteResearchStore? researchStore;
   final NewsArticleSource? newsSource;
   final String? researchStartupError;
+  final MarketQuoteRepository? quoteRepository;
 
   @override
   State<OrbitApp> createState() => _OrbitAppState();
@@ -37,6 +40,8 @@ class _OrbitAppState extends State<OrbitApp> {
 
   @override
   void dispose() {
+    final quoteRepository = widget.quoteRepository;
+    if (quoteRepository != null) unawaited(quoteRepository.dispose());
     final researchStore = widget.researchStore;
     if (researchStore != null) unawaited(researchStore.close());
     final newsSource = widget.newsSource;
@@ -52,6 +57,7 @@ class _OrbitAppState extends State<OrbitApp> {
         candleStore: widget.candleStore,
         marketDataSource: widget.marketDataSource,
         storageBudgetGuard: widget.storageBudgetGuard,
+        quoteRepository: widget.quoteRepository,
       ),
       RealityLabPage(
         candleStore: widget.candleStore,

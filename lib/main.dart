@@ -5,6 +5,8 @@ import 'data/local/android_storage_capacity_reader.dart';
 import 'data/local/sqlite_candle_store.dart';
 import 'data/local/storage_budget_guard.dart';
 import 'data/market_data/binance_market_data_source.dart';
+import 'data/market_data/gcc_brokers_mcp_quote_source.dart';
+import 'data/market_data/market_quote_repository.dart';
 import 'data/research/research_data_sources.dart';
 import 'data/research/sqlite_research_store.dart';
 import 'domain/market/market_catalog.dart';
@@ -30,6 +32,10 @@ Future<void> main() async {
         'Unsupported local database schema version: $schemaVersion.',
       );
     }
+    final quoteRepository = MarketQuoteRepository(
+      store: candleStore,
+      source: GccBrokersMcpQuoteSource(),
+    );
     final marketDataSource = BinanceMarketDataSource(
       instrument: instrument,
       descriptor: sourceDescriptor,
@@ -64,6 +70,7 @@ Future<void> main() async {
         researchStore: researchStore,
         newsSource: newsSource,
         researchStartupError: researchStartupError,
+        quoteRepository: quoteRepository,
       ),
     );
   } catch (error, stackTrace) {

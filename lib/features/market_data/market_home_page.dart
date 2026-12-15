@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/local/local_backup_service.dart';
 import '../../data/local/sqlite_candle_store.dart';
 import '../../data/local/storage_budget_guard.dart';
+import '../../data/market_data/market_quote_repository.dart';
 import '../../data/local/strategy_candidate_lifecycle_service.dart';
 import '../../domain/market/candle.dart';
 import '../../domain/market/candle_integrity_report.dart';
@@ -25,12 +26,14 @@ class MarketHomePage extends StatefulWidget {
     required this.candleStore,
     required this.marketDataSource,
     required this.storageBudgetGuard,
+    this.quoteRepository,
     super.key,
   });
 
   final SqliteCandleStore candleStore;
   final MarketDataSource marketDataSource;
   final StorageBudgetGuard storageBudgetGuard;
+  final MarketQuoteRepository? quoteRepository;
 
   @override
   State<MarketHomePage> createState() => _MarketHomePageState();
@@ -412,6 +415,7 @@ class _MarketHomePageState extends State<MarketHomePage> {
                               builder: (_) => MarketDirectoryPage(
                                 activeInstrumentId: _instrument.id,
                                 activeSourceName: _source.descriptor.displayName,
+                                quoteRepository: widget.quoteRepository,
                               ),
                             ),
                           );
