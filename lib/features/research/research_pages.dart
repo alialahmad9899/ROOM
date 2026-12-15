@@ -993,9 +993,9 @@ class _RealityLabPageState extends State<RealityLabPage> {
           .toList(growable: false);
       if (shortIntervals.isNotEmpty) {
         final detail = shortIntervals
-            .map((entry) => entry.key.exchangeCode + ': ' + entry.value.length.toString())
+            .map((entry) => '${entry.key.exchangeCode}: ${entry.value.length}')
             .join('، ');
-        throw StateError('لا توجد 220 شمعة على الأقل في الفترة المشتركة لكل إطار. المتوفر: ' + detail);
+        throw StateError('لا توجد 220 شمعة على الأقل في الفترة المشتركة لكل إطار. المتوفر: $detail');
       }
 
       var firstReady = DateTime.fromMillisecondsSinceEpoch(overlapStart, isUtc: true);
@@ -1077,7 +1077,7 @@ class _RealityLabPageState extends State<RealityLabPage> {
               child: Column(
                 children: [
                   Text(
-                    _symbol + ' • ' + widget.marketDataSource.descriptor.displayName,
+                    '$_symbol • ${widget.marketDataSource.descriptor.displayName}',
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 10),
@@ -1087,7 +1087,7 @@ class _RealityLabPageState extends State<RealityLabPage> {
                       child: Row(
                         children: [
                           Expanded(child: Text(interval.exchangeCode)),
-                          Text((_counts[interval] ?? 0).toString() + ' شمعة'),
+                          Text('${_counts[interval] ?? 0} شمعة'),
                         ],
                       ),
                     ),
